@@ -201,7 +201,10 @@ input[type="date"]::-webkit-date-and-time-value{text-align:left;min-width:0}
 .switch[aria-checked="true"]{background:var(--accent);border-color:var(--accent)}
 .switch[aria-checked="true"]::after{transform:translateX(20px);background:#fff}
 .stepper{display:flex;align-items:center;gap:6px}
-.stepper button{width:32px;height:32px;border-radius:50%;background:var(--surface-2);font-weight:700}
+.stepper button{width:44px;height:44px;border-radius:50%;background:var(--surface-2);font-weight:700;font-size:20px}
+.sheet{overflow-x:hidden;overscroll-behavior:contain}
+.sheet input,.sheet select,.sheet textarea{max-width:100%;min-width:0}
+.banner.warnb{background:var(--warn-soft);box-shadow:inset 0 0 0 1.5px var(--warn)}
 .line-item{display:grid;grid-template-columns:1fr 90px;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
 .line-item .chips{grid-column:1/-1}
 .line-item .chip{min-height:30px;padding:0 10px;font-size:var(--fs-sm)}
@@ -394,7 +397,7 @@ const CFG = window.TRIPTAB_CONFIG || {};
 const APP = CFG.appName || "Ted's Tab";
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const VERSION = "2.4.13";
+const VERSION = "2.4.14";
 // Stop pinch zoom from the iPhone gesture system. Double-tap zoom is stopped by touch-action in the CSS.
 document.addEventListener("gesturestart", e => e.preventDefault(), { passive: false });
 // Everything in a trip is typed by people who hold the trip code, so nothing from the database goes on screen unchecked.
@@ -465,6 +468,17 @@ const initials = n => String(n || "?").split(/\s+/).filter(Boolean).slice(0, 2).
 const firstName = n => String(n || "").split(/\s+/)[0];
 const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const isStandalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+// v2.4.14: on iPhone, Chrome, Firefox, Edge, the Google app and in-app browsers cannot install the app properly (K15 T24).
+const iosOther = isIOS && !isStandalone && /CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|GSA\/|DuckDuckGo|YaBrowser|FBAN|FBAV|Instagram|Line\/|Snapchat|LinkedInApp|Twitter/i.test(navigator.userAgent);
+const otherName = (() => { const u = navigator.userAgent; return /CriOS/.test(u) ? "Chrome" : /FxiOS/.test(u) ? "Firefox" : /EdgiOS/.test(u) ? "Edge" : /GSA\//.test(u) ? "the Google app" : /DuckDuckGo/.test(u) ? "DuckDuckGo" : /FBAN|FBAV|Instagram|Line\/|Snapchat|LinkedInApp|Twitter/i.test(u) ? "an app's built-in browser" : "another browser"; })();
+const ENTRY_JOIN = (() => { try { const q = new URLSearchParams(location.search); return (q.get("join") || q.get("trip") || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 12); } catch { return ""; } })();
+function installUrl() { const c = (typeof S !== "undefined" && S.tripId) || ENTRY_JOIN; return location.origin + location.pathname + (c ? "?join=" + c : ""); }
+const IOS_STEPS = "In Safari, tap the menu button in the address bar (three lines on the newest iPhones, three dots on some), then Share, then Add to Home Screen. Keep Open as Web App switched on, then tap Add.";
+function otherBrowserBanner() {
+  if (!iosOther) return "";
+  return `<div class="banner warnb"><div><b>Open this in Safari to install</b><div class="muted">You're in ${esc(otherName)}. On iPhone, ${esc(APP)} only installs properly from Safari. Tap Open in Safari, or copy the link and paste it into Safari's address bar.</div><div class="row" style="flex-wrap:wrap;gap:8px"><a class="btn small strong" href="x-safari-${esc(installUrl())}">Open in Safari</a><button class="btn small" data-act="copy-install-link">Copy link</button></div></div></div>`;
+}
+async function copyInstallLink() { try { await navigator.clipboard.writeText(installUrl()); toast("Link copied. Open Safari, tap the address bar and paste it.", 5000); } catch { toast(installUrl(), 8000); } }
 
 const ICON = {
   cal: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
@@ -671,26 +685,129 @@ const SFX = {
   ping() { blip(1568, 0, .16, "sine", .07); }
 };
 function sfx(name) { if (S.settings.sound) try { SFX[name](); } catch {} }
-function say(text) {
+function say(text, voice) {
   if (!S.settings.voice || !("speechSynthesis" in window)) return;
-  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.rate = 1.03; u.pitch = 1; speechSynthesis.speak(u); } catch {}
+  const [rate, pitch] = ROAST_VOICES[voice] || [1.03, 1];
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.rate = rate; u.pitch = pitch; speechSynthesis.speak(u); } catch {}
 }
-const TEASE = [
-  (n, a) => `${n}, you are down ${a}. The group would like a word.`,
-  (n, a) => `Attention please. ${n} has not reached for a check since boarding.`,
-  (n, a) => `${n}, your wallet has been reported missing. Reward offered: ${a}.`,
-  (n, a) => `Breaking news. ${n} owes ${a}. Venmo is standing by.`,
-  (n, a) => `${n}, the next round is on you. So were the last few.`,
-  (n, a) => `Flight attendants, please collect ${a} from ${n} before landing.`,
-  (n, a) => `${n}, the bar tab called. It knows your name.`,
-  (n, a) => `This is your captain speaking. ${n}, please settle ${a} at your earliest convenience.`
+/* v2.4.14 Roast library (K31): [id, heat 0 Clean to 3 Unhinged, pack A any / G guys / W girls, voice, o owes most / b big spender, line]
+   The organizer sets the heat and pack for the trip. Lines only ever target money habits. */
+const ROAST_LEVELS = ["Clean", "Spicy", "Rude", "Unhinged"];
+const ROAST_PACKS = [["A", "Anyone"], ["G", "Guys trip"], ["W", "Girls trip"]];
+const ROAST_VOICES = {"Bartender": [1.0, 1.0], "Best Man": [1.05, 1.0], "Bouncer": [0.9, 0.7], "Bro": [1.1, 0.9], "Captain": [0.95, 0.8], "Disappointed Mom": [0.9, 1.2], "Flight Attendant": [1.05, 1.15], "Front Desk": [1.05, 1.1], "Golf Whisperer": [0.8, 0.9], "Hype Bestie": [1.15, 1.3], "Judge": [0.85, 0.75], "Nature Narrator": [0.85, 0.85], "News Anchor": [1.0, 0.95], "Pit Boss": [0.95, 0.75], "Sports Announcer": [1.2, 1.1], "Therapist": [0.9, 1.0], "Trailer Voice": [0.8, 0.6], "True Crime Host": [0.85, 0.9], "Wedding DJ": [1.15, 1.0]};
+const ROASTS = [
+  ["RS001", 0, "A", "Captain", "o", "This is your captain. On the right, you can see the Grand Canyon. On the left, {n}'s balance. Somehow it's deeper. {a}."],
+  ["RS002", 0, "A", "News Anchor", "b", "{n} covered {d}. {a}. Mark the date. Tell your grandkids."],
+  ["RS003", 0, "A", "Trailer Voice", "b", "{n} paid {a} for {d}. Ladies and gentlemen, the wallet has awakened. And it's angry."],
+  ["RS004", 0, "A", "Pit Boss", "o", "{n} threw a hundred on red without blinking, then split a cab and suddenly became an accountant. {a}."],
+  ["RS005", 0, "A", "Pit Boss", "o", "Pit boss here. {n}, we reviewed the tapes. You weren't counting cards. You weren't counting anything. Especially not the {a} you owe."],
+  ["RS006", 0, "A", "Judge", "o", "The court finds {n} guilty of reaching for a wallet and never arriving. Sentence: {a}."],
+  ["RS007", 0, "A", "News Anchor", "o", "{n}'s credit score just called. It wants to be seen with other people."],
+  ["RS008", 0, "A", "News Anchor", "o", "{n} isn't in debt. {n} is in a long-term, committed relationship with other people's money. {a}."],
+  ["RS009", 0, "A", "News Anchor", "o", "{n} is the reason the group chat has a pinned message. {a}."],
+  ["RS010", 0, "A", "Best Man", "o", "I've known {n} for twenty years. In twenty years, {n} has bought one round. We still talk about it. It was a Tuesday. {a}."],
+  ["RS011", 0, "A", "Front Desk", "o", "Front desk here. {n}, your late checkout has been approved. Your late payment has not. {a}."],
+  ["RS012", 0, "A", "Disappointed Mom", "o", "{n}, I'm not angry. I'm just disappointed. Also, you owe {a}."],
+  ["RS013", 0, "A", "Disappointed Mom", "o", "{n}, it's Mom. I saw the group chat. I'm not mad. I'm calling your grandmother. {a}."],
+  ["RS014", 0, "A", "Disappointed Mom", "o", "{n}, I spent nineteen hours in labor so you could owe your friends {a}? Call me when you've paid."],
+  ["RS015", 0, "A", "Trailer Voice", "o", "{n} is holding on to {a} like Rose on that door. There was room for everyone to pay."],
+  ["RS016", 0, "A", "Captain", "o", "{n} has called shotgun every day and paid for gas zero days. {a}."],
+  ["RS017", 0, "A", "News Anchor", "o", "{n} has opened Venmo four times this trip. All four times, it was to request money."],
+  ["RS018", 0, "A", "News Anchor", "o", "Ski patrol has located {n}. Not on the mountain. At the lodge bar, on our tab. {a}."],
+  ["RS019", 0, "A", "Nature Narrator", "o", "{n} has hit the hot tub, the apres bar and the fondue. The only thing {n} hasn't hit is the pay button. {a}."],
+  ["RS020", 0, "A", "Sports Announcer", "o", "Replay shows {n} saw the check, made eye contact, and still went to the bathroom. The ruling on the field stands. {a}."],
+  ["RS021", 0, "A", "Sports Announcer", "o", "And {n} fakes the reach for the check! The crowd goes mild!"],
+  ["RS022", 0, "A", "Therapist", "o", "{n}, let's talk about why you need to hold on to {a}. Is it your childhood? It's your childhood. Your parents paid for that too."],
+  ["RS023", 0, "A", "Nature Narrator", "o", "Here we observe the rare {n} in its natural habitat. It approaches the bill. It sniffs it. It retreats to the bathroom."],
+  ["RS024", 0, "W", "Flight Attendant", "o", "{n} was forty minutes late to the airport, an hour late to brunch, and is now three days late on {a}. Consistent queen."],
+  ["RS025", 0, "W", "Hype Bestie", "o", "{n} took two hundred photos of brunch. Not one of them was of the receipt. {a}."],
+  ["RS026", 0, "W", "Hype Bestie", "o", "{n}, babe, love you, mean it, but you owe {a} and the group chat has started a second group chat about it."],
+  ["RS027", 0, "W", "Hype Bestie", "o", "{n}, you're a ten. A ten who owes {a}. So, like, a six."],
+  ["RS028", 0, "W", "Hype Bestie", "o", "Okay, queen {n}. You look amazing, your hair is perfect, and you owe {a}. Two of those were compliments."],
+  ["RS029", 0, "W", "Hype Bestie", "o", "{n} has said I'll Venmo you in the morning six times this trip. Babe. It has been morning six times. {a}."],
+  ["RS030", 0, "W", "Hype Bestie", "o", "{n}, you've been voted most likely to say Venmo me later and then go full airplane mode. {a}."],
+  ["RS031", 0, "W", "Disappointed Mom", "o", "{n}, I did not drive you to dance recitals for twelve years so you could stiff the bridesmaids for {a}. Your sister pays her share. I'm just saying."],
+  ["RS032", 0, "W", "Hype Bestie", "o", "{n}, stop trying to make I'll pay you back happen. It's not going to happen. {a}."],
+  ["RS033", 0, "G", "Best Man", "o", "Best man speech. I've known {n} for thirty years. Great guy. Loyal friend. Owes me {a}. That's the speech."],
+  ["RS034", 0, "G", "Bro", "o", "Bro. Bro. {n}. Bro. {a}. Bro."],
+  ["RS035", 0, "G", "Golf Whisperer", "o", "{n} wants a mulligan on {a}. Denied. Mulligans are for people who bought the beer."],
+  ["RS036", 1, "A", "Bartender", "o", "{n} drinks like it's a bachelor party and pays like it's a funeral. {a}."],
+  ["RS037", 1, "A", "Bartender", "o", "{n} has the drinking habits of a rock star and the payment history of a raccoon. {a}."],
+  ["RS038", 1, "A", "Bouncer", "o", "{n}, you're cut off. Not from the booze. From the group. The booze still likes you. {a}."],
+  ["RS039", 1, "A", "News Anchor", "b", "{n} spent {a} on {d}. Either {n} won big, or {n} is drunk as hell. Either way, nobody wake {n} up."],
+  ["RS040", 1, "A", "Therapist", "o", "{n}, your partner has been covering for you all trip. That's not love. That's a payment plan. {a}."],
+  ["RS041", 1, "A", "Hype Bestie", "o", "{n}'s wallet is like a bad first date. Shows up, looks good, leaves without paying."],
+  ["RS042", 1, "A", "Hype Bestie", "o", "{n} is treating this trip like a sugar daddy arrangement. Nobody agreed to be the daddy. {a}."],
+  ["RS043", 1, "A", "Bro", "o", "{n}, pay the {a}, or we read your texts from last night out loud. All of them."],
+  ["RS044", 1, "A", "Judge", "o", "{n} came. {n} saw. {n} did not pay. {a}."],
+  ["RS045", 1, "A", "Hype Bestie", "o", "{n} pays like a one-night stand. Says call me. Never does. {a}."],
+  ["RS046", 1, "A", "True Crime Host", "o", "{n} woke up with no wallet, no memory and {a} in debt. So, a normal Tuesday."],
+  ["RS047", 1, "A", "True Crime Host", "o", "This is the story of {n}, who looked a group of friends in the eye and said, I don't have cash on me. Every damn time. Part two is called {a}."],
+  ["RS048", 1, "W", "Wedding DJ", "o", "What happens on the party bus stays on the party bus. Except {n}'s {a}. That follows her home."],
+  ["RS049", 1, "W", "Hype Bestie", "o", "{n}, you've had more shots than a vaccine clinic and paid for none of them. {a}, you thirsty thing."],
+  ["RS050", 1, "W", "Hype Bestie", "b", "{n} just paid {a} for {d}. Main character energy. Somebody's daddy's card energy too."],
+  ["RS051", 1, "G", "Bro", "o", "The only thing {n} picked up this trip was a bar tab he didn't pay. {a}."],
+  ["RS052", 1, "G", "Bro", "b", "{n} just dropped {a} on {d}. Trying to impress someone? It isn't working, but we'll take the money."],
+  ["RS053", 1, "G", "Sports Announcer", "o", "{n} can spot the beer cart from four hundred yards, but can't find {a} in his own damn pocket."],
+  ["RS054", 1, "G", "Bro", "o", "{n} has gone longer without paying than he's gone without, actually, you know what, never mind. {a}."],
+  ["RS055", 1, "G", "Nature Narrator", "o", "The older male {n} returns to his college watering hole, believing he is still twenty-two. His liver disagrees. So does his wallet. {a}."],
+  ["RS056", 2, "A", "Captain", "o", "Ladies and gentlemen, {n} owes {a}. We'll be circling until that shit gets paid. Current fuel: four minutes."],
+  ["RS057", 2, "A", "Bro", "b", "{a} on {d}. {n}, you magnificent bastard."],
+  ["RS058", 2, "A", "Bro", "b", "{n} paid {a} for {d}. Holy shit. Somebody call the bank. I think {n} got hacked."],
+  ["RS059", 2, "A", "Golf Whisperer", "o", "{n} spends twenty minutes looking for a two dollar ball and zero minutes looking for {a}. Cheap bastard."],
+  ["RS060", 2, "A", "Front Desk", "o", "Front desk calling. {n}, your minibar, room service and one pay-per-view titled Hot Tub Nurses Three have been charged to the group. {a}."],
+  ["RS061", 2, "A", "Front Desk", "o", "Front desk. {n}, room four twelve has a noise complaint. It's your friends, screaming about {a}. Also, we need to talk about the headboard."],
+  ["RS062", 2, "A", "Bro", "o", "{n}, you've been fingering that payment app for ten minutes. Just hit send. {a}."],
+  ["RS063", 2, "A", "Disappointed Mom", "o", "{n}, I gave you life, and you can't give your friends {a}? Shit. I should have gotten a cat."],
+  ["RS064", 2, "A", "True Crime Host", "o", "Wanted. {n}. Last seen leaving the restaurant through the kitchen. Reward: {a}, which is exactly what this asshole owes."],
+  ["RS065", 2, "A", "Nature Narrator", "o", "{n} has evolved past the need for a wallet. Darwin would be fascinated. The group is just pissed. {a}."],
+  ["RS066", 2, "W", "Hype Bestie", "o", "{n}, the penis straws were your idea. So is paying for them. {a}."],
+  ["RS067", 2, "W", "Hype Bestie", "o", "{n} put more singles in a G-string last night than in the group pot. {a}, sweetie."],
+  ["RS068", 2, "W", "Hype Bestie", "o", "{n} has ridden the mechanical bull four times this weekend and the payment app zero times. Saddle up, cowgirl. {a}."],
+  ["RS069", 2, "W", "Bartender", "o", "{n}, babe, you've hooked up with more open bars than open wallets. Pay the {a}, you beautiful disaster."],
+  ["RS070", 2, "W", "Hype Bestie", "o", "{n}, you ordered the bottle service, the sparklers and the bartender. You paid for none of them. The bartender is also asking. {a}."],
+  ["RS071", 2, "W", "Hype Bestie", "o", "{n} went home with nobody last night, and somehow everyone else still got screwed. {a}."],
+  ["RS072", 2, "W", "Hype Bestie", "o", "{n}, bestie, I say this with love, and with screenshots. Pay the {a}, you gorgeous bitch."],
+  ["RS073", 2, "W", "Hype Bestie", "o", "{n}'s wallet is like her ex. Small, disappointing and never there when you need it. {a}."],
+  ["RS074", 2, "G", "Best Man", "o", "The dancer got tipped more by {n} than the group did. Pay the {a}, you generous bastard."],
+  ["RS075", 2, "G", "Best Man", "o", "Gentlemen, a moment of silence for {n}'s wallet. It came on this trip a bachelor. It's leaving a virgin. {a}."],
+  ["RS076", 2, "G", "Bro", "o", "{n} owes {a}. At this point we're not his friends, we're his investors, and this investment is shit."],
+  ["RS077", 2, "G", "Bro", "o", "{n}'s wallet is like his love life. Rarely opened, and over in under a minute. {a}."],
+  ["RS078", 2, "G", "Bro", "o", "{n} has two things he never takes out in public. One of them is his wallet. {a}."],
+  ["RS079", 2, "G", "Bro", "o", "{n} has told the fish story nine times. The fish was four inches. So is his share of the bill. {a}."],
+  ["RS080", 2, "G", "Bro", "o", "{n}, a wallet is like a condom. You keep it on you, and every once in a while you actually use it. {a}."],
+  ["RS081", 2, "G", "Sports Announcer", "o", "{n} has called a timeout every time the check came. Ref, check the rule book. Cheap bastards only get three. {a}."],
+  ["RS082", 3, "A", "Captain", "o", "This is your captain. {n} owes {a}. I've locked the cockpit door, and I am not fucking landing."],
+  ["RS083", 3, "A", "Captain", "o", "Ladies and gentlemen, we've lost cabin pressure. Oxygen masks will now drop. {n}'s wallet will not, the cheap fuck. {a}."],
+  ["RS084", 3, "A", "Bouncer", "o", "{n} has had eleven drinks and paid for zero. That's not a tab, that's a fucking hostage situation. {a}."],
+  ["RS085", 3, "A", "Bro", "b", "{n} just paid {a} for {d}. Who the fuck are you, and what did you do with {n}?"],
+  ["RS086", 3, "A", "News Anchor", "o", "Breaking news. {n} owes {a}. Our reporter on the scene has seen the receipt and is just screaming what the fuck. Back to you."],
+  ["RS087", 3, "A", "News Anchor", "o", "This just in. {n} has finally paid {a}. Correction. That was a dream I had. A very wet one. Back to you."],
+  ["RS088", 3, "A", "Pit Boss", "o", "{n} got comped drinks, comped buffets, and now the group is comping {n}'s whole fucking life. {a}."],
+  ["RS089", 3, "A", "Judge", "o", "This court sentences {n} to pay {a} immediately, plus whatever the fuck happened to the minibar cashews."],
+  ["RS090", 3, "A", "Judge", "o", "The court has reviewed the evidence, {n}. You fucked around. And now, to the tune of {a}, you will find out."],
+  ["RS091", 3, "A", "Bro", "o", "{n} has been fucking the group all trip. Not in the fun way. In the way where only one of us finishes. {a}."],
+  ["RS092", 3, "A", "Sports Announcer", "o", "Unbelievable! {n} owes {a} and is still ordering wings! Somebody get this motherfucker a jersey!"],
+  ["RS093", 3, "A", "True Crime Host", "o", "Investigators now believe {n} acted alone. No accomplices. No remorse. No fucking wallet. {a}."],
+  ["RS094", 3, "W", "Wedding DJ", "o", "{n}, the bride is getting dicked down for the rest of her life. You're getting a bill for {a}. Congratulations to you both."],
+  ["RS095", 3, "W", "Hype Bestie", "o", "{n} packed three wigs, a sash and a tiara, and the one thing she forgot was her fucking share. {a}."],
+  ["RS096", 3, "W", "Hype Bestie", "o", "{n}, pay the {a}, or I tell the group chat what you said about the groomsmen. All of it. Every filthy fucking word."],
+  ["RS097", 3, "W", "Hype Bestie", "o", "{n}, you've been faking it all weekend. Not with him. With your wallet. Finish for once. {a}."],
+  ["RS098", 3, "G", "Bro", "o", "{n} has been jerking us around longer than he's ever lasted doing anything else. {a}, you two-pump chump."],
+  ["RS099", 3, "G", "Bro", "o", "{n}, you said this weekend you'd get lucky. Congratulations. You're fucking lucky we didn't leave you at the gas station. {a}."],
+  ["RS100", 3, "G", "Nature Narrator", "o", "Watch closely. The male {n} has spotted the check. And like every male of its species, it pulls out at the last possible second. {a}."]
 ];
-const BIG = [
-  (n, a, d) => `Big spender! ${n} just dropped ${a} on ${d}.`,
-  (n, a, d) => `Make it rain. ${n} covers ${d}. ${a}.`,
-  (n, a, d) => `${n} is buying. ${a}. Somebody frame this receipt.`,
-  (n, a, d) => `Ladies and gentlemen, ${n}. ${a}. Hold your applause.`
-];
+function roastCfg() { const r = (typeof S !== "undefined" && S.trip?.roast) || {}; return { heat: Math.min(3, Math.max(0, Math.floor(+r.heat || 0))), pack: ["A", "G", "W"].includes(r.pack) ? r.pack : "A" }; }
+let lastRoast = "";
+function roastLine(kind, n, a, d, maxHeat = 3) {
+  const c = roastCfg(), h = Math.min(c.heat, maxHeat);
+  let L = ROASTS.filter(x => x[4] === kind && x[1] <= h && (x[2] === "A" || x[2] === c.pack));
+  if (L.length > 1) L = L.filter(x => x[0] !== lastRoast);
+  const x = L[Math.floor(Math.random() * L.length)]; lastRoast = x[0];
+  return { id: x[0], voice: x[3], text: x[5].replaceAll("{n}", n).replaceAll("{a}", a).replaceAll("{d}", d || "that") };
+}
+window.__roast = { roastLine: (...a) => roastLine(...a), count: () => ROASTS.length }; // test hook, like window.__math
+function roastLabel() { const h = roastCfg().heat; return h ? "Roast · " + ROAST_LEVELS[h] : "Roast"; }
 const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 function spokenMoney(n, cur) { const w = Math.round(Math.abs(n)); const names = { USD: "dollars", EUR: "euros", GBP: "pounds", SEK: "kronor", CAD: "dollars", CHF: "francs", JPY: "yen", MXN: "pesos" }; return `${w} ${names[cur] || cur}`; }
 
@@ -719,11 +836,38 @@ function openSheet(html, { onMount, onClose, skin } = {}) {
   const host = $("#sheets");
   const scrim = document.createElement("div"); scrim.className = "scrim";
   scrim.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"${skin ? ` data-skin="${esc(skin)}"` : ""}><div class="sheet-grip"></div>${html}</div>`;
-  scrim.addEventListener("click", e => { if (e.target === scrim) closeSheet(); });
-  host.append(scrim); sheetStack.push({ scrim, onClose });
+  scrim.addEventListener("click", e => { if (e.target === scrim) requestClose(); });
+  const entry = { scrim, onClose, snap: null, touched: false };
+  host.append(scrim); sheetStack.push(entry);
   document.body.style.overflow = "hidden";
-  onMount?.(scrim.querySelector(".sheet"));
-  return scrim.querySelector(".sheet");
+  const sh = scrim.querySelector(".sheet");
+  onMount?.(sh);
+  // v2.4.14 (K15 T18): forms with a Save button remember how they opened, so closing with changes asks first
+  // (some forms draw their fields just after opening, so every sheet is watched and the Save button is checked on close)
+  setTimeout(() => { entry.snap = sheetState(sh); }, 350);
+  const touch = e => { if (!e.target.closest?.('[data-act="close"]')) entry.touched = true; };
+  sh.addEventListener("input", touch); sh.addEventListener("change", touch); sh.addEventListener("click", touch);
+  return sh;
+}
+function sheetState(sh) {
+  const v = [...sh.querySelectorAll("input,select,textarea")].map(e => e.type === "checkbox" || e.type === "radio" ? e.checked : e.type === "file" ? "" : e.value);
+  const a = [...sh.querySelectorAll("[aria-pressed],[aria-checked]")].map(e => (e.getAttribute("aria-pressed") || "") + (e.getAttribute("aria-checked") || ""));
+  const st = [...sh.querySelectorAll(".stepper")].map(e => e.textContent);
+  return JSON.stringify([v, a, st]);
+}
+function requestClose(fromBack) {
+  const top = sheetStack.at(-1); if (!top) return;
+  const sh = top.scrim.querySelector(".sheet"), save = sh.querySelector('button[id$="Save"]');
+  if (save && !save.disabled && top.touched && top.snap != null && sheetState(sh) !== top.snap) {
+    if (fromBack === true) histPush(); // the back step was used up; the form stays open, so take one again
+    openSheet(`${sheetHead("Save changes?")}<p class="muted" style="margin:0 0 12px">You changed something here. Save it before closing?</p><div class="stack"><button class="btn primary block" id="dgYes">Save</button><button class="btn ghost block" id="dgDrop">Discard changes</button><button class="btn quiet block" id="dgKeep">Keep editing</button></div>`, { onMount(s2) {
+      $("#dgYes", s2).onclick = () => { closeSheet(); save.click(); };
+      $("#dgDrop", s2).onclick = () => { closeSheet(); closeSheet(); };
+      $("#dgKeep", s2).onclick = () => closeSheet();
+    } });
+    return;
+  }
+  closeSheet(fromBack);
 }
 function closeSheet(fromBack) {
   const s = sheetStack.pop(); if (!s) return;
@@ -990,7 +1134,7 @@ function cardFigure(id) {
 }
 function renderHome() {
   const trips = S.tripIds.map(id => S.trips[id] && { id, ...S.trips[id] }).filter(Boolean).sort((a, b) => (b.start || "").localeCompare(a.start || ""));
-  const installTip = !isStandalone ? `<div class="banner"><div><b>Put ${esc(APP)} on your Home Screen</b><div class="muted" style="font-size:var(--fs-sm)">${isIOS ? "In Safari, tap the three dots at the bottom right, then Share, then Add to Home Screen. (On older iPhones, Share is right on the bottom bar.) Open it from the new icon from now on; your trips live inside the installed app." : "Open your browser menu, then Install app or Add to Home screen."}</div></div><button class="btn small ghost" data-act="install-help">Show me how</button></div>` : "";
+  const installTip = iosOther ? otherBrowserBanner() : !isStandalone ? `${ENTRY_JOIN ? `<div class="banner"><div><b>Already have ${esc(APP)}?</b><div class="muted">Open it from your Home Screen instead, tap Join with code and enter ${esc(ENTRY_JOIN)}. Adding it a second time makes a second copy that does not know you.</div></div></div>` : ""}<div class="banner"><div><b>Put ${esc(APP)} on your Home Screen</b><div class="muted" style="font-size:var(--fs-sm)">${isIOS ? IOS_STEPS + " Open it from the new icon from now on; your trips live inside the installed app." : "Open your browser menu, then Install app or Add to Home screen."}</div></div><button class="btn small ghost" data-act="install-help">Show me how</button></div>` : "";
   const localNote = S.store?.mode === "local" ? `<div class="banner"><b>Single-phone mode</b><span class="muted" style="font-size:var(--fs-sm)">Sync is not set up yet, so trips stay on this phone. Finish the Firebase step in the setup guide to share trips with your crew.</span></div>` : "";
   return `<div class="wrap">
     <div class="top-actions"><div></div><button class="icon-btn" data-act="settings" aria-label="Settings">${ICON.gear}</button></div>
@@ -1040,7 +1184,7 @@ function renderTrip() {
   const reqBanner = isOrganizer() ? (S.requests || []).filter(r => S.people.some(p => p.id === r.pid) && personById(r.pid).uid !== r.uid).map(r => { const p = personById(r.pid), mine = p.uid && p.uid === S.uid, dup = S.people.find(x => x.uid && x.uid === r.uid && x.id !== r.pid);
     return mine ? `<div class="banner bad"><b>Someone asked to use your name</b><span class="muted" style="font-size:var(--fs-sm)">A phone asked to be ${esc(p.name)}. That's you, so it can't be moved.</span><button class="btn small ghost" data-act="req-no" data-id="${esc(r.id)}">Turn it down</button></div>`
     : `<div class="banner act req"><div class="grow"><b>${esc(dn(p))} is on a new phone</b><div class="muted">${dup ? `They also added themselves as ${esc(dup.name)}; that gets merged in. ` : ""}Allow if it's them.</div></div><div class="row" style="gap:8px;margin:0"><button class="btn small quiet" data-act="req-no" data-id="${esc(r.id)}">Not them</button><button class="btn small strong" data-act="req-ok" data-id="${esc(r.id)}">Allow</button></div></div>`; }).join("") : "";
-  const safariNote = isIOS && !isStandalone && S.store.mode === "cloud" ? `<button class="banner" data-act="install-help" style="display:flex;align-items:center;gap:12px;text-align:left;width:100%"><div class="grow"><b>Add to your Home Screen</b><div class="muted">Safari can forget you after a week.</div></div>${ICON.chev}</button>` : "";
+  const safariNote = iosOther ? otherBrowserBanner() : isIOS && !isStandalone && S.store.mode === "cloud" ? `<button class="banner" data-act="install-help" style="display:flex;align-items:center;gap:12px;text-align:left;width:100%"><div class="grow"><b>Add to your Home Screen</b><div class="muted">Safari can forget you after a week.</div></div>${ICON.chev}</button>` : "";
   const header = `<div class="top-actions"><button class="icon-btn" data-act="home" aria-label="All trips">${ICON.back}</button>${newbie ? "<div></div>" : `<div class="row"><button class="icon-btn" data-act="plan" aria-label="Plan">${ICON.cal}</button><button class="icon-btn" data-act="invite" aria-label="Invite">${ICON.users}</button><button class="icon-btn" data-act="trip-settings" aria-label="Trip settings">${ICON.gear}</button></div>`}</div>
   <header class="pass">
     ${SCENE[skinOf(t)] ? `<div class="pass-scene">${sceneSvg(skinOf(t), false)}</div>` : ""}
@@ -1085,10 +1229,10 @@ function tripDays(t) {
 function payButtons(person, amount, cur, note) {
   const p = person.kitty ? personById(S.trip.kitty?.holder) : person;
   const pay = [], h = s => encodeURIComponent(String(s).replace(/^@/, "").trim());
-  if (p.venmo) pay.push(`<a class="btn small" target="_blank" rel="noopener" href="https://venmo.com/?txn=pay&recipients=${h(p.venmo)}&amount=${amount.toFixed(2)}&note=${encodeURIComponent(note)}">Venmo</a>`);
-  if (p.revolut) pay.push(`<a class="btn small" target="_blank" rel="noopener" href="https://revolut.me/${h(p.revolut)}">Revolut</a>`);
-  if (p.paypal) pay.push(`<a class="btn small" target="_blank" rel="noopener" href="https://paypal.me/${h(p.paypal)}/${amount.toFixed(2)}${cur}">PayPal</a>`);
-  if (p.zelle) pay.push(`<button class="btn small" data-act="copy" data-text="${esc(p.zelle)}">Copy Zelle</button>`);
+  if (p.venmo) pay.push(`<a class="btn small" target="_blank" rel="noopener" href="https://venmo.com/?txn=pay&recipients=${h(p.venmo)}&amount=${amount.toFixed(2)}&note=${encodeURIComponent(note)}">Pay in Venmo</a>`);
+  if (p.revolut) pay.push(`<a class="btn small" target="_blank" rel="noopener" href="https://revolut.me/${h(p.revolut)}">Pay in Revolut</a>`);
+  if (p.paypal) pay.push(`<a class="btn small" target="_blank" rel="noopener" href="https://paypal.me/${h(p.paypal)}/${amount.toFixed(2)}${cur}">Pay in PayPal</a>`);
+  if (p.zelle) pay.push(`<button class="btn small" data-act="copy" data-text="${esc(p.zelle)}">Copy Zelle for your bank app</button>`);
   if (p.other) pay.push(`<button class="btn small" data-act="copy" data-text="${esc(p.other)}">Copy details</button>`);
   if (!pay.length && p.id && !p.kitty) pay.push(`<button class="btn small quiet" style="padding-left:0" data-act="edit-person" data-pid="${p.id}">Add payment details</button>`);
   return pay.join("");
@@ -1119,7 +1263,7 @@ function renderFeed(bal) {
   const nudge = S.people.length > 1 && myPid() ? `<div class="nudge">${ICON.dice}<div class="grow">${debtors.length && S.expenses.length > 2
       ? `<div class="lr-t">Next round: ${esc(short(debtors[0][0]))}</div><div class="lr-s num">Behind by ${fmt(-debtors[0][1].net, cur)}</div>`
       : `<div class="lr-t">Who's buying?</div><div class="lr-s">Let the app pick</div>`}</div>
-${S.settings.tease && debtors.length && S.expenses.length > 2 ? `<button class="btn small quiet" data-act="tease" data-pid="${esc(debtors[0][0])}">Roast</button>` : ""}<button class="btn small" data-act="spin">${diceOK(S.trip) && LS.get("picker:" + S.tripId, S.trip.picker || "wheel") === "dice" ? "Roll" : "Spin"}</button></div>` : "";
+${S.settings.tease && debtors.length && S.expenses.length > 2 ? `<button class="btn small quiet" data-act="tease" data-pid="${esc(debtors[0][0])}">${esc(roastLabel())}</button>` : ""}<button class="btn small" data-act="spin">${diceOK(S.trip) && LS.get("picker:" + S.tripId, S.trip.picker || "wheel") === "dice" ? "Roll" : "Spin"}</button></div>` : "";
   if (!myPid() && !isOrganizer() && S.people.length) return inbox;  // WS9: someone who hasn't picked a name sees only the picker
   const kitty = kittyOn() ? `<div class="section">${kittyCard(bal)}</div>` : "";
   const strip = kittyOn() || nudge ? `<div class="section"><div class="card strip">${kittyCard(bal, true)}${kittyOn() && nudge ? '<div class="strip-div"></div>' : ""}${nudge}</div></div>` : "";
@@ -1367,7 +1511,8 @@ function renderCrew(bal) {
 
 /* ===================== Actions ===================== */
 const ACT = {
-  close: () => closeSheet(),
+  close: () => requestClose(),
+  "copy-install-link": () => copyInstallLink(),
   home: () => goHome(),
   "open-trip": el => openTrip(el.dataset.id),
   tab: el => { S.tab = el.dataset.tab; LS.set("tab", S.tab); render(); scrollTo(0, 0); },
@@ -1391,7 +1536,7 @@ const ACT = {
   "mark-paid": el => { if (el.disabled) return; el.disabled = true; markPaid(el.dataset.from, el.dataset.to, +el.dataset.amount); },
   "undo-pay": el => write(S.store.del(`trips/${S.tripId}/payments/${el.dataset.id}`)),
   tease: el => tease(el.dataset.pid),
-  "tease-worst": () => { const bal = computeBalances(S.people, S.expenses, S.payments); const w = Object.entries(bal).filter(([k]) => k !== KITTY).sort((a, b) => a[1].net - b[1].net)[0]; if (w && w[1].net < 0) tease(w[0]); else toast("Nobody to roast. Everyone is square."); },
+  "tease-worst": () => { const bal = computeBalances(S.people, S.expenses, S.payments); const w = Object.entries(bal).filter(([k]) => k !== KITTY && !personById(k).noRoast).sort((a, b) => a[1].net - b[1].net)[0]; if (w && w[1].net < 0) tease(w[0]); else toast("Nobody to roast. Everyone is square, or asked to be left out."); },
   copy: el => copyText(el.dataset.text),
   export: () => exportXlsx()
 };
@@ -1409,10 +1554,15 @@ async function shareText(text, title, label) {
 }
 function tease(pid) {
   const bal = computeBalances(S.people, S.expenses, S.payments);
+  if (personById(pid).noRoast) {
+    const next = Object.entries(bal).filter(([k, b]) => k !== KITTY && b.net < 0 && !personById(k).noRoast).sort((a, b) => a[1].net - b[1].net)[0];
+    if (!next) { toast(`${short(pid)} asked to be left out of roasts. Nobody else owes.`); return; }
+    pid = next[0];
+  }
   const v = bal[pid]?.net || 0;
   if (v >= 0) { toast(`${short(pid)} is square. No roast today.`); return; }
-  const line = pick(TEASE)(short(pid), spokenMoney(v, tripCur()));
-  sfx("sad"); toast(line, 5000); setTimeout(() => say(line), 600);
+  const r = roastLine("o", short(pid), spokenMoney(v, tripCur()));
+  sfx("sad"); toast(r.text, 6500); setTimeout(() => say(r.text, r.voice), 600);
 }
 // Before anyone adds an expense the app needs to know who they are, so the payer defaults correctly
 /* ---------- Getting back in on a new phone (v2.4.8) ---------- */
@@ -1890,7 +2040,7 @@ function openExpenseForm(d, opts = {}) {
     if (!d.id && !rec.refund && rec.paidBy !== KITTY && !["Deposit", "Lodging"].includes(rec.category) && tot >= bigThreshold()) {
       const who = short(rec.paidBy);
       sfx("big"); stamp("Big spender", `${who} · ${fmt(tot, cur)}`);
-      if (S.settings.tease) setTimeout(() => say(pick(BIG)(who, spokenMoney(tot, cur), rec.description)), 700);
+      if (S.settings.tease && !personById(rec.paidBy).noRoast) { const r = roastLine("b", who, spokenMoney(tot, cur), rec.description, 1); setTimeout(() => say(r.text, r.voice), 700); }
     } else { sfx("add"); toast(d.id ? "Saved" : `Added ${fmt(expTotal(rec), cur)}`); }
   }
   draw(); ensureRate();
@@ -1961,6 +2111,9 @@ function openTripForm(t) {
 ` : ""}
       <div class="group-h">Fun</div>
       <div class="field" id="tPickF" ${t.skin === "vegas" ? "" : "hidden"}><span class="label">Who's buying picker</span><div class="seg"><button type="button" aria-pressed="${t.picker !== "dice"}" data-pk="wheel">Wheel</button><button type="button" aria-pressed="${t.picker === "dice"}" data-pk="dice">Dice</button></div></div>
+      <div class="field"><span class="label">Roast heat</span><div class="chips">${ROAST_LEVELS.map((n, i) => `<button type="button" class="chip" aria-pressed="${(t.roast?.heat || 0) === i}" data-heat="${i}">${n}</button>`).join("")}</div>
+        <span class="hint">Clean is safe for anyone. Rude and Unhinged swear and get crude. Everyone sees the level on the Roast button, and anyone can leave themselves out on their own name.</span></div>
+      <div class="field"><span class="label">Roast pack</span><div class="chips">${ROAST_PACKS.map(([k, n]) => `<button type="button" class="chip" aria-pressed="${(t.roast?.pack || "A") === k}" data-rpack="${k}">${n}</button>`).join("")}</div></div>
       <div class="field"><span class="label">Look</span><div class="chips">${SKINS.map(([k, n]) => `<button class="chip" aria-pressed="${t.skin === k}" data-skin-pick="${k}">${n}</button>`).join("")}</div></div>
       ${!editing && past.length ? `<label class="field"><span class="label">Bring the crew from</span><select class="input" id="tCrew"><option value="">Start fresh</option>${past.map(id => `<option value="${id}">${esc(S.trips[id].name)}</option>`).join("")}</select></label>` : ""}
       <div class="sheet-foot"><button class="btn primary block" id="tSave">${editing ? "Save" : "Create trip"}</button></div>
@@ -1970,6 +2123,14 @@ function openTripForm(t) {
     </div>`, {
     skin: t.skin,
     onMount(sh) {
+      t.roast = { heat: t.roast?.heat || 0, pack: t.roast?.pack || "A" };
+      const setHeat = i => { t.roast.heat = i; sh.querySelectorAll("[data-heat]").forEach(x => x.setAttribute("aria-pressed", +x.dataset.heat === i)); };
+      sh.querySelectorAll("[data-heat]").forEach(b => b.onclick = () => {
+        const i = +b.dataset.heat;
+        if (i < 2 || LS.get("adult18", false)) return setHeat(i);
+        openSheet(`${sheetHead("Adults only")}<p style="margin:0 0 12px">${ROAST_LEVELS[i]} roasts swear and make crude jokes, including sex jokes, about whoever owes the most. Turn this on only if you and everyone on this trip are 18 or older.</p><div class="stack"><button class="btn primary block" id="a18Y">We're all 18 or older</button><button class="btn ghost block" data-act="close">Cancel</button></div>`, { onMount(s2) { $("#a18Y", s2).onclick = () => { LS.set("adult18", true); closeSheet(); setHeat(i); }; } });
+      });
+      sh.querySelectorAll("[data-rpack]").forEach(b => b.onclick = () => { t.roast.pack = b.dataset.rpack; sh.querySelectorAll("[data-rpack]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
       sh.querySelectorAll("[data-pk]").forEach(b => b.onclick = () => { t.picker = b.dataset.pk; sh.querySelectorAll("[data-pk]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
       sh.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { t.rateMode = b.dataset.rm; sh.querySelectorAll("[data-rm]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
       $("#tMulti", sh).onclick = e => { t.multiCurrency = !t.multiCurrency; e.currentTarget.setAttribute("aria-checked", t.multiCurrency); };
@@ -1978,7 +2139,7 @@ function openTripForm(t) {
         if ($("#tStart", sh).value && $("#tEnd", sh).value && $("#tEnd", sh).value < $("#tStart", sh).value) { const a = $("#tStart", sh).value; $("#tStart", sh).value = $("#tEnd", sh).value; $("#tEnd", sh).value = a; toast("The end date was before the start, so I swapped them."); }
         const myName = $("#tMe", sh)?.value.trim() || "";
         if (!editing && !myName && !$("#tCrew", sh)?.value) { toast("Enter your name first."); $("#tMe", sh)?.focus(); return; }
-        const rec = { name: $("#tName", sh).value.trim() || "Trip", from: $("#tFrom", sh).value.trim().toUpperCase(), to: $("#tTo", sh).value.trim().toUpperCase(), start: $("#tStart", sh).value || null, end: $("#tEnd", sh).value || null, currency: $("#tCur", sh).value, skin: t.skin || "passport", multiCurrency: !!t.multiCurrency, rateMode: t.rateMode === "fixed" ? "fixed" : "daily", picker: t.picker === "dice" ? "dice" : "wheel", budget: parseAmount($("#tBudget", sh).value) || null };
+        const rec = { name: $("#tName", sh).value.trim() || "Trip", from: $("#tFrom", sh).value.trim().toUpperCase(), to: $("#tTo", sh).value.trim().toUpperCase(), start: $("#tStart", sh).value || null, end: $("#tEnd", sh).value || null, currency: $("#tCur", sh).value, skin: t.skin || "passport", multiCurrency: !!t.multiCurrency, rateMode: t.rateMode === "fixed" ? "fixed" : "daily", picker: t.picker === "dice" ? "dice" : "wheel", budget: parseAmount($("#tBudget", sh).value) || null, roast: { heat: t.roast.heat, pack: t.roast.pack } };
         const editedRates = {}; sh.querySelectorAll("[data-ratecur]").forEach(i => { const v = parseFloat(String(i.value).replace(",", ".")); if (v > 0) editedRates[i.dataset.ratecur] = v; });
         if (Object.keys(editedRates).length) rec.rates = { ...(t.rates || {}), ...editedRates };
         if (editing) {
@@ -2026,14 +2187,17 @@ function inviteText(url) {
   const c = S.tripId, by = myPid() ? short(myPid()) : "";
   return `${by ? by + " added you to" : "Join"} ${S.trip.name} on ${APP}, for tracking and splitting trip costs. Takes 2 minutes.
 
+Already have ${APP}? Open it from your Home Screen, tap Join with code and enter ${c}. Skip the rest.
+
 Link: ${url}
 Trip code: ${c}
 
 iPHONE
-1. Open the link in Safari.
-2. Tap the three dots at the bottom right, then Share, then Add to Home Screen, then Add.
-3. Open ${APP} from the new icon (always use the icon, not Safari).
-4. Tap Join with code, enter ${c}, then tap your name.
+1. Open the link in Safari. If it opens in Chrome, Gmail or another app, copy the link and paste it into Safari.
+2. Tap the menu button in the address bar (three lines, or three dots on some iPhones), then Share, then Add to Home Screen.
+3. Keep "Open as Web App" on, then tap Add.
+4. Open ${APP} from the new icon (always use the icon, not Safari).
+5. Tap Join with code, enter ${c}, then tap your name.
 
 ANDROID
 1. Open the link in Chrome.
@@ -2075,6 +2239,7 @@ function openPersonForm(p, claimSelf) {
         ${hhNames.length ? `<div class="chips" id="pHHchips">${hhNames.map(h => `<button type="button" class="chip" aria-pressed="${(p.household || "").trim().toLowerCase() === h.toLowerCase()}" data-hhpick="${esc(h)}">${esc(h)}</button>`).join("")}<button type="button" class="chip" aria-pressed="${!(p.household || "").trim()}" data-hhpick="">None</button></div>` : ""}
         <input class="input" id="pHH" maxlength="60" placeholder="${hhNames.length ? "Or type a new one" : "e.g. The Browns"}" value="${esc(p.household || "")}">
         <span class="hint">People with the same household name can be picked together in one tap and can settle up as one.</span></div>
+      ${claimSelf || (editing && (p.uid === S.uid || isOrganizer())) ? `<label class="toggle"><span>Leave me out of roasts<br><span class="hint">The Roast button and big spender calls skip ${claimSelf || p.uid === S.uid ? "you" : esc(dn(p))}.</span></span><button type="button" class="switch" role="switch" aria-checked="${!!p.noRoast}" id="pNoRoast"></button></label>` : ""}
       <span class="label" style="margin-top:4px">Get paid by</span>
       <input class="input" id="pV" maxlength="200" placeholder="Venmo username (@name)" value="${esc(p.venmo || "")}" autocapitalize="off">
       <input class="input" id="pR" maxlength="200" placeholder="Revolut username (revolut.me/...)" value="${esc(p.revolut || "")}" autocapitalize="off">
@@ -2084,7 +2249,7 @@ function openPersonForm(p, claimSelf) {
       <div class="field"><span class="label">Card last 4 digits (optional)</span>
         <input class="input mono" id="pCard" inputmode="numeric" placeholder="e.g. 4821 (add more with a space)" value="${esc(p.cards || "")}" autocomplete="off">
         <span class="hint">When a scanned receipt shows a card ending in these digits, this person is picked as the payer. Only the last 4 digits, never the full number.</span></div>
-      ${isOrganizer() ? `<label class="toggle"><span>Pays for<br><span class="hint">Leave at 1 for most people. Set to 2 if this person also covers someone not listed in the app, like a partner or a child. Their share of each split grows to match.</span></span><span class="stepper"><button type="button" id="wM">-</button><span id="wV" class="num" style="min-width:28px;text-align:center">${p.weight || 1}</span><button type="button" id="wP">+</button></span></label>
+      ${isOrganizer() ? `<div class="field"><span class="label">Pays for</span><span class="stepper"><button type="button" id="wM" aria-label="Less">-</button><span id="wV" class="num" style="min-width:36px;text-align:center;font-size:var(--fs-lg)">${p.weight || 1}</span><button type="button" id="wP" aria-label="More">+</button></span><span class="hint">People this share covers. Count only people not on the crew list, like a child who isn't in the app. Anyone listed pays their own share.</span></div>
       ` : (+p.weight || 1) !== 1 || p.away?.length ? `<p class="hint" style="margin:0">Pays for ${+p.weight || 1}${p.away?.length ? ` · out ${p.away.length} day${p.away.length > 1 ? "s" : ""}` : ""}. Set by the organizer.</p>` : ""}
       ${isOrganizer() && days.length ? `<div class="field"><span class="label">Days out (left off that day's expenses)</span><div class="chips">${days.map(d => `<button class="chip" aria-pressed="${p.away.includes(d)}" data-away="${d}">${esc(new Date(d + "T12:00:00").toLocaleDateString(undefined, { weekday: "short", day: "numeric" }))}</button>`).join("")}</div></div>` : ""}
       <button class="btn primary block" id="pSave">Save</button>
@@ -2094,6 +2259,7 @@ function openPersonForm(p, claimSelf) {
     </div>`, {
     skin: skinOf(S.trip),
     onMount(sh) {
+      if ($("#pNoRoast", sh)) $("#pNoRoast", sh).onclick = e => { p.noRoast = !p.noRoast; e.currentTarget.setAttribute("aria-checked", p.noRoast); };
       if ($("#wM", sh)) $("#wM", sh).onclick = () => { p.weight = Math.max(.5, (+p.weight || 1) - .5); $("#wV", sh).textContent = p.weight; };
       if ($("#wP", sh)) $("#wP", sh).onclick = () => { p.weight = (+p.weight || 1) + .5; $("#wV", sh).textContent = p.weight; };
       sh.querySelectorAll("[data-hhpick]").forEach(b => b.onclick = () => { $("#pHH", sh).value = b.dataset.hhpick; sh.querySelectorAll("[data-hhpick]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
@@ -2263,8 +2429,8 @@ function openSettings() {
   });
 }
 function openInstallHelp() {
-  openSheet(`${sheetHead("Home Screen")}<div class="stack">
-    <div class="card"><b>iPhone</b><ol style="margin:8px 0 0;padding-left:20px;display:grid;gap:6px"><li>Open this page in Safari.</li><li>Tap the three dots at the bottom right, then Share (the square with an arrow). On older iPhones, Share is right on the bottom bar.</li><li>Scroll down and tap Add to Home Screen, then Add.</li><li>Open ${esc(APP)} from the new icon. Use the icon from now on; trips you join in Safari stay in Safari.</li></ol></div>
+  openSheet(`${sheetHead("Home Screen")}<div class="stack">${otherBrowserBanner()}
+    <div class="card"><b>iPhone</b><ol style="margin:8px 0 0;padding-left:20px;display:grid;gap:6px"><li>Open this page in Safari. If it opened in Chrome or another app, copy the link and paste it into Safari. In Gmail and some apps, tap the compass icon to switch to Safari.</li><li>Tap the menu button in the address bar: three lines on the newest iPhones, three dots on some. On older iPhones, Share is right on the bottom bar.</li><li>Tap Share (the square with an arrow), scroll down and tap Add to Home Screen. If it is not in the list, tap More or Edit Actions.</li><li>Keep Open as Web App switched on, then tap Add. If it is off, the icon opens a browser instead of the app.</li><li>Open ${esc(APP)} from the new icon. Use the icon from now on; trips you join in Safari stay in Safari.</li></ol></div>
     <div class="card"><b>Android</b><ol style="margin:8px 0 0;padding-left:20px;display:grid;gap:6px"><li>Open this page in Chrome.</li><li>Tap the three-dot menu.</li><li>Tap Install app or Add to Home screen.</li></ol></div>
   </div>`);
 }
@@ -2535,7 +2701,7 @@ function openWheel() {
       <div id="diceView" class="stack hidden"><div class="dice-grid" id="dGrid"></div>
       <p class="hint" style="text-align:center;margin:0">Everyone rolls. Lowest roll buys.</p>
       <button class="btn primary block" id="dRoll" style="min-height:54px;font-size:17px">Roll</button></div>
-      ${S.settings.tease ? `<button class="btn small quiet" style="justify-self:center" data-act="tease-worst">Roast whoever owes the most</button>` : ""}
+      ${S.settings.tease ? `<button class="btn small quiet" style="justify-self:center" data-act="tease-worst">${esc(roastLabel())}: whoever owes the most</button>` : ""}
       <button class="btn ghost block" id="dShake">Turn on shake</button>${LS.get("shakeNo", false) ? `<p class="hint" style="margin:6px 0 0">Shake is blocked on this phone. Tap Spin instead.</p>` : ""}
       <div id="wRes"></div>
     </div>`, { skin: skinOf(S.trip) });
@@ -2752,9 +2918,10 @@ async function shareCard(c, sh) {
 
 /* ===================== Start ===================== */
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+if (iosOther) setTimeout(() => { if (!sheetStack.length) openSheet(`${sheetHead("Open in Safari")}<div class="stack">${otherBrowserBanner()}<p class="muted" style="margin:0">Then follow the steps there to add ${esc(APP)} to your Home Screen. The icon you add from Safari opens the app; one added from ${esc(otherName)} opens a browser and forgets your trip.</p></div>`); }, 900);
 addEventListener("popstate", () => {
   if (histSkip > 0) { histSkip--; return; }           // a step the app itself handed back
-  if (sheetStack.length) closeSheet(true); else if (S.view === "trip" && S.histTrip) goHome(true);
+  if (sheetStack.length) requestClose(true); else if (S.view === "trip" && S.histTrip) goHome(true);
 });
 boot();
 
@@ -2814,14 +2981,34 @@ function icsFor(items, calName) {
   L.push("END:VCALENDAR");
   return L.map(icsFold).join("\r\n") + "\r\n";
 }
-// On iPhone the share sheet offers "Add to Calendar" for the file; elsewhere it downloads.
-async function shareCalendar(items, calName) {
+// v2.4.14 (K15 T21): pick a calendar. iPhone opens the file for its own Add to Calendar screen; Google and Outlook get links.
+function shareCalendar(items, calName) {
   const dated = items.filter(it => planStart(it) != null || DAY_RE.test(it.day || ""));
   if (!dated.length) return toast("Give the item a date first.");
+  const one = dated.length === 1 ? dated[0] : null, links = [];
+  if (one) {
+    const s = planStart(one), allDay = s == null;
+    const gd = allDay ? one.day.replace(/-/g, "") + "/" + nextDayISO(one.day).replace(/-/g, "") : icsUTC(s) + "/" + icsUTC(planEnd(one));
+    const desc = [one.notes, allDay ? "" : "Time zone: " + one.tz].filter(Boolean).join("\n");
+    links.push(`<a class="btn ghost block" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(one.title)}&dates=${gd}&details=${encodeURIComponent(desc)}&location=${encodeURIComponent(one.place || "")}">Google Calendar</a>`);
+    const od = allDay ? `startdt=${one.day}&enddt=${nextDayISO(one.day)}&allday=true` : `startdt=${new Date(s).toISOString()}&enddt=${new Date(planEnd(one)).toISOString()}`;
+    links.push(`<a class="btn ghost block" target="_blank" rel="noopener" href="https://outlook.live.com/calendar/0/deeplink/compose?path=/calendar/action/compose&rru=addevent&subject=${encodeURIComponent(one.title)}&${od}&location=${encodeURIComponent(one.place || "")}&body=${encodeURIComponent(desc)}">Outlook</a>`);
+  }
+  openSheet(`${sheetHead("Add to calendar")}<div class="stack">
+    <button class="btn primary block" id="calApple">${isIOS ? "iPhone Calendar" : "Calendar file (.ics)"}</button>
+    ${links.join("")}
+    <button class="btn quiet block" id="calShare">Share the calendar file</button>
+    ${one ? "" : `<span class="hint">Google and Outlook take one item at a time; tap the calendar icon on an item to add it there.</span>`}</div>`, { onMount(sh) {
+    $("#calApple", sh).onclick = () => { closeSheet(); calendarFile(dated, calName, isIOS ? "open" : "download"); };
+    $("#calShare", sh).onclick = () => { closeSheet(); calendarFile(dated, calName, "share"); };
+  } });
+}
+async function calendarFile(dated, calName, how) {
   const text = icsFor(dated, calName);
   const safe = (calName || "Trip plan").replace(/[^\w ()-]/g, "").trim().slice(0, 60) || "Trip plan", fname = safe + ".ics";
+  if (how === "open") { location.href = "data:text/calendar;charset=utf-8," + encodeURIComponent(text); return; }
   const file = new File([text], fname, { type: "text/calendar" });
-  try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: safe }); return; } } catch (e) { if (e?.name === "AbortError") return; }
+  if (how === "share") try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: safe }); return; } } catch (e) { if (e?.name === "AbortError") return; }
   const url = URL.createObjectURL(new Blob([text], { type: "text/calendar" }));
   const a = Object.assign(document.createElement("a"), { href: url, download: fname });
   document.body.append(a); a.click(); a.remove();
@@ -2843,9 +3030,13 @@ function textCrew() {
   const nums = others.filter(p => (p.phone || "").replace(/\D/g, "").length >= 7).map(p => p.phone.replace(/[^+0-9]/g, ""));
   if (!nums.length) return toast("No numbers yet. On Crew, tap a name and add a mobile number.", 4500);
   const missing = others.length - nums.length;
-  if (missing > 0) toast(`${missing} ${missing > 1 ? "people have" : "person has"} no number yet and won't be in the text.`, 4500);
-  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
-  location.href = `sms:${nums.join(",")}${ios ? "&" : "?"}body=${encodeURIComponent(groupTextBody())}`;
+  // v2.4.14 (K15 T23): iPhone needs its own group format or it keeps only the first number. Copy buttons are the fallback.
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent), body = groupTextBody();
+  const href = ios ? `sms://open?addresses=${nums.join(",")}&body=${encodeURIComponent(body)}` : `sms:${nums.join(",")}?body=${encodeURIComponent(body)}`;
+  openSheet(`${sheetHead("Text the crew")}<div class="stack"><p class="muted" style="margin:0">${nums.length} ${nums.length > 1 ? "numbers" : "number"} go in the group text.${missing > 0 ? ` ${missing} ${missing > 1 ? "people have" : "person has"} no number yet.` : ""}</p>
+    <a class="btn primary block" href="${esc(href)}">Open Messages</a>
+    <span class="hint">If Messages shows only one person, copy the numbers and the message instead.</span>
+    <div class="two"><button class="btn ghost" data-act="copy" data-text="${esc(nums.join(", "))}">Copy numbers</button><button class="btn ghost" data-act="copy" data-text="${esc(body)}">Copy message</button></div></div>`);
 }
 
 /* ---- the plan view ---- */
