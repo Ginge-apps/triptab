@@ -286,6 +286,8 @@ details.more[open]>summary svg{transform:rotate(90deg)}
 .brand span{color:var(--accent)}
 
 /* Overlays */
+.roast-card{position:fixed;left:50%;bottom:calc(84px + var(--safe-b));transform:translateX(-50%);z-index:61;background:var(--fg);color:var(--bg);padding:12px 14px;border-radius:14px;width:min(440px,calc(100% - 24px));box-shadow:0 8px 24px rgba(0,0,0,.3);display:grid;gap:10px}
+.roast-card.top{top:calc(12px + var(--safe-t, 0px));bottom:auto}.roast-card[hidden]{display:none}.roast-card .rc-row{display:flex;gap:8px;flex-wrap:wrap}.roast-card .btn{min-height:40px}
 .toast{position:fixed;left:50%;bottom:calc(84px + var(--safe-b));transform:translateX(-50%);z-index:60;background:var(--fg);color:var(--bg);padding:11px 16px;border-radius:12px;font-weight:500;max-width:calc(100% - 32px);box-shadow:0 8px 24px rgba(0,0,0,.25);pointer-events:none}
 /* A toast never blocks a tap, and with a sheet open it moves to the top so it can't cover the sheet's buttons (K17 R42) */
 .toast.top{bottom:auto;top:calc(12px + var(--safe-t))}
@@ -397,7 +399,7 @@ const CFG = window.TRIPTAB_CONFIG || {};
 const APP = CFG.appName || "Ted's Tab";
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const VERSION = "2.4.14";
+const VERSION = "2.4.15";
 // Stop pinch zoom from the iPhone gesture system. Double-tap zoom is stopped by touch-action in the CSS.
 document.addEventListener("gesturestart", e => e.preventDefault(), { passive: false });
 // Everything in a trip is typed by people who hold the trip code, so nothing from the database goes on screen unchecked.
@@ -685,117 +687,136 @@ const SFX = {
   ping() { blip(1568, 0, .16, "sine", .07); }
 };
 function sfx(name) { if (S.settings.sound) try { SFX[name](); } catch {} }
-function say(text, voice) {
+/* v2.4.15: a roast lands the joke first, then a short beat, then the money as its own line ("Pay up. 200 dollars. Scott.").
+   ROAST_BEAT_MS is the pause between the two. Most phones add a little of their own before a new line starts. */
+const ROAST_BEAT_MS = 250;
+let sayToken = 0;
+function say(text, voice, tag) {
   if (!S.settings.voice || !("speechSynthesis" in window)) return;
   const [rate, pitch] = ROAST_VOICES[voice] || [1.03, 1];
-  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.rate = rate; u.pitch = pitch; speechSynthesis.speak(u); } catch {}
+  const my = ++sayToken;
+  const mk = t => { const u = new SpeechSynthesisUtterance(t); u.rate = rate; u.pitch = pitch; return u; };
+  try {
+    speechSynthesis.cancel();
+    const u = mk(text);
+    if (tag) {
+      let done = false;
+      const next = () => { if (done || my !== sayToken) return; done = true; setTimeout(() => { if (my === sayToken) try { speechSynthesis.speak(mk(tag)); } catch {} }, ROAST_BEAT_MS); };
+      u.onend = next;
+      // Backup for phones that skip the end signal: watch for speech to start and then stop
+      let seen = false, waits = 0;
+      const poll = setInterval(() => { if (done || my !== sayToken) return clearInterval(poll); if (speechSynthesis.speaking) seen = true; else if (seen || ++waits > 40) { clearInterval(poll); next(); } }, 100);
+    }
+    speechSynthesis.speak(u);
+  } catch {}
 }
-/* v2.4.14 Roast library (K31): [id, heat 0 Clean to 3 Unhinged, pack A any / G guys / W girls, voice, o owes most / b big spender, line]
+/* v2.4.15 Roast library v3 (K31): [id, heat 0 Clean to 3 Unhinged, pack A any / G guys / W girls, voice, o owes most / b big spender, joke, money tag]
+   The joke never carries the amount; the money tag does, spoken after a short pause (ROAST_BEAT_MS).
    The organizer sets the heat and pack for the trip. Lines only ever target money habits. */
 const ROAST_LEVELS = ["Clean", "Spicy", "Rude", "Unhinged"];
 const ROAST_PACKS = [["A", "Anyone"], ["G", "Guys trip"], ["W", "Girls trip"]];
 const ROAST_VOICES = {"Bartender": [1.0, 1.0], "Best Man": [1.05, 1.0], "Bouncer": [0.9, 0.7], "Bro": [1.1, 0.9], "Captain": [0.95, 0.8], "Disappointed Mom": [0.9, 1.2], "Flight Attendant": [1.05, 1.15], "Front Desk": [1.05, 1.1], "Golf Whisperer": [0.8, 0.9], "Hype Bestie": [1.15, 1.3], "Judge": [0.85, 0.75], "Nature Narrator": [0.85, 0.85], "News Anchor": [1.0, 0.95], "Pit Boss": [0.95, 0.75], "Sports Announcer": [1.2, 1.1], "Therapist": [0.9, 1.0], "Trailer Voice": [0.8, 0.6], "True Crime Host": [0.85, 0.9], "Wedding DJ": [1.15, 1.0]};
 const ROASTS = [
-  ["RS001", 0, "A", "Captain", "o", "This is your captain. On the right, you can see the Grand Canyon. On the left, {n}'s balance. Somehow it's deeper. {a}."],
-  ["RS002", 0, "A", "News Anchor", "b", "{n} covered {d}. {a}. Mark the date. Tell your grandkids."],
-  ["RS003", 0, "A", "Trailer Voice", "b", "{n} paid {a} for {d}. Ladies and gentlemen, the wallet has awakened. And it's angry."],
-  ["RS004", 0, "A", "Pit Boss", "o", "{n} threw a hundred on red without blinking, then split a cab and suddenly became an accountant. {a}."],
-  ["RS005", 0, "A", "Pit Boss", "o", "Pit boss here. {n}, we reviewed the tapes. You weren't counting cards. You weren't counting anything. Especially not the {a} you owe."],
-  ["RS006", 0, "A", "Judge", "o", "The court finds {n} guilty of reaching for a wallet and never arriving. Sentence: {a}."],
-  ["RS007", 0, "A", "News Anchor", "o", "{n}'s credit score just called. It wants to be seen with other people."],
-  ["RS008", 0, "A", "News Anchor", "o", "{n} isn't in debt. {n} is in a long-term, committed relationship with other people's money. {a}."],
-  ["RS009", 0, "A", "News Anchor", "o", "{n} is the reason the group chat has a pinned message. {a}."],
-  ["RS010", 0, "A", "Best Man", "o", "I've known {n} for twenty years. In twenty years, {n} has bought one round. We still talk about it. It was a Tuesday. {a}."],
-  ["RS011", 0, "A", "Front Desk", "o", "Front desk here. {n}, your late checkout has been approved. Your late payment has not. {a}."],
-  ["RS012", 0, "A", "Disappointed Mom", "o", "{n}, I'm not angry. I'm just disappointed. Also, you owe {a}."],
-  ["RS013", 0, "A", "Disappointed Mom", "o", "{n}, it's Mom. I saw the group chat. I'm not mad. I'm calling your grandmother. {a}."],
-  ["RS014", 0, "A", "Disappointed Mom", "o", "{n}, I spent nineteen hours in labor so you could owe your friends {a}? Call me when you've paid."],
-  ["RS015", 0, "A", "Trailer Voice", "o", "{n} is holding on to {a} like Rose on that door. There was room for everyone to pay."],
-  ["RS016", 0, "A", "Captain", "o", "{n} has called shotgun every day and paid for gas zero days. {a}."],
-  ["RS017", 0, "A", "News Anchor", "o", "{n} has opened Venmo four times this trip. All four times, it was to request money."],
-  ["RS018", 0, "A", "News Anchor", "o", "Ski patrol has located {n}. Not on the mountain. At the lodge bar, on our tab. {a}."],
-  ["RS019", 0, "A", "Nature Narrator", "o", "{n} has hit the hot tub, the apres bar and the fondue. The only thing {n} hasn't hit is the pay button. {a}."],
-  ["RS020", 0, "A", "Sports Announcer", "o", "Replay shows {n} saw the check, made eye contact, and still went to the bathroom. The ruling on the field stands. {a}."],
-  ["RS021", 0, "A", "Sports Announcer", "o", "And {n} fakes the reach for the check! The crowd goes mild!"],
-  ["RS022", 0, "A", "Therapist", "o", "{n}, let's talk about why you need to hold on to {a}. Is it your childhood? It's your childhood. Your parents paid for that too."],
-  ["RS023", 0, "A", "Nature Narrator", "o", "Here we observe the rare {n} in its natural habitat. It approaches the bill. It sniffs it. It retreats to the bathroom."],
-  ["RS024", 0, "W", "Flight Attendant", "o", "{n} was forty minutes late to the airport, an hour late to brunch, and is now three days late on {a}. Consistent queen."],
-  ["RS025", 0, "W", "Hype Bestie", "o", "{n} took two hundred photos of brunch. Not one of them was of the receipt. {a}."],
-  ["RS026", 0, "W", "Hype Bestie", "o", "{n}, babe, love you, mean it, but you owe {a} and the group chat has started a second group chat about it."],
-  ["RS027", 0, "W", "Hype Bestie", "o", "{n}, you're a ten. A ten who owes {a}. So, like, a six."],
-  ["RS028", 0, "W", "Hype Bestie", "o", "Okay, queen {n}. You look amazing, your hair is perfect, and you owe {a}. Two of those were compliments."],
-  ["RS029", 0, "W", "Hype Bestie", "o", "{n} has said I'll Venmo you in the morning six times this trip. Babe. It has been morning six times. {a}."],
-  ["RS030", 0, "W", "Hype Bestie", "o", "{n}, you've been voted most likely to say Venmo me later and then go full airplane mode. {a}."],
-  ["RS031", 0, "W", "Disappointed Mom", "o", "{n}, I did not drive you to dance recitals for twelve years so you could stiff the bridesmaids for {a}. Your sister pays her share. I'm just saying."],
-  ["RS032", 0, "W", "Hype Bestie", "o", "{n}, stop trying to make I'll pay you back happen. It's not going to happen. {a}."],
-  ["RS033", 0, "G", "Best Man", "o", "Best man speech. I've known {n} for thirty years. Great guy. Loyal friend. Owes me {a}. That's the speech."],
-  ["RS034", 0, "G", "Bro", "o", "Bro. Bro. {n}. Bro. {a}. Bro."],
-  ["RS035", 0, "G", "Golf Whisperer", "o", "{n} wants a mulligan on {a}. Denied. Mulligans are for people who bought the beer."],
-  ["RS036", 1, "A", "Bartender", "o", "{n} drinks like it's a bachelor party and pays like it's a funeral. {a}."],
-  ["RS037", 1, "A", "Bartender", "o", "{n} has the drinking habits of a rock star and the payment history of a raccoon. {a}."],
-  ["RS038", 1, "A", "Bouncer", "o", "{n}, you're cut off. Not from the booze. From the group. The booze still likes you. {a}."],
-  ["RS039", 1, "A", "News Anchor", "b", "{n} spent {a} on {d}. Either {n} won big, or {n} is drunk as hell. Either way, nobody wake {n} up."],
-  ["RS040", 1, "A", "Therapist", "o", "{n}, your partner has been covering for you all trip. That's not love. That's a payment plan. {a}."],
-  ["RS041", 1, "A", "Hype Bestie", "o", "{n}'s wallet is like a bad first date. Shows up, looks good, leaves without paying."],
-  ["RS042", 1, "A", "Hype Bestie", "o", "{n} is treating this trip like a sugar daddy arrangement. Nobody agreed to be the daddy. {a}."],
-  ["RS043", 1, "A", "Bro", "o", "{n}, pay the {a}, or we read your texts from last night out loud. All of them."],
-  ["RS044", 1, "A", "Judge", "o", "{n} came. {n} saw. {n} did not pay. {a}."],
-  ["RS045", 1, "A", "Hype Bestie", "o", "{n} pays like a one-night stand. Says call me. Never does. {a}."],
-  ["RS046", 1, "A", "True Crime Host", "o", "{n} woke up with no wallet, no memory and {a} in debt. So, a normal Tuesday."],
-  ["RS047", 1, "A", "True Crime Host", "o", "This is the story of {n}, who looked a group of friends in the eye and said, I don't have cash on me. Every damn time. Part two is called {a}."],
-  ["RS048", 1, "W", "Wedding DJ", "o", "What happens on the party bus stays on the party bus. Except {n}'s {a}. That follows her home."],
-  ["RS049", 1, "W", "Hype Bestie", "o", "{n}, you've had more shots than a vaccine clinic and paid for none of them. {a}, you thirsty thing."],
-  ["RS050", 1, "W", "Hype Bestie", "b", "{n} just paid {a} for {d}. Main character energy. Somebody's daddy's card energy too."],
-  ["RS051", 1, "G", "Bro", "o", "The only thing {n} picked up this trip was a bar tab he didn't pay. {a}."],
-  ["RS052", 1, "G", "Bro", "b", "{n} just dropped {a} on {d}. Trying to impress someone? It isn't working, but we'll take the money."],
-  ["RS053", 1, "G", "Sports Announcer", "o", "{n} can spot the beer cart from four hundred yards, but can't find {a} in his own damn pocket."],
-  ["RS054", 1, "G", "Bro", "o", "{n} has gone longer without paying than he's gone without, actually, you know what, never mind. {a}."],
-  ["RS055", 1, "G", "Nature Narrator", "o", "The older male {n} returns to his college watering hole, believing he is still twenty-two. His liver disagrees. So does his wallet. {a}."],
-  ["RS056", 2, "A", "Captain", "o", "Ladies and gentlemen, {n} owes {a}. We'll be circling until that shit gets paid. Current fuel: four minutes."],
-  ["RS057", 2, "A", "Bro", "b", "{a} on {d}. {n}, you magnificent bastard."],
-  ["RS058", 2, "A", "Bro", "b", "{n} paid {a} for {d}. Holy shit. Somebody call the bank. I think {n} got hacked."],
-  ["RS059", 2, "A", "Golf Whisperer", "o", "{n} spends twenty minutes looking for a two dollar ball and zero minutes looking for {a}. Cheap bastard."],
-  ["RS060", 2, "A", "Front Desk", "o", "Front desk calling. {n}, your minibar, room service and one pay-per-view titled Hot Tub Nurses Three have been charged to the group. {a}."],
-  ["RS061", 2, "A", "Front Desk", "o", "Front desk. {n}, room four twelve has a noise complaint. It's your friends, screaming about {a}. Also, we need to talk about the headboard."],
-  ["RS062", 2, "A", "Bro", "o", "{n}, you've been fingering that payment app for ten minutes. Just hit send. {a}."],
-  ["RS063", 2, "A", "Disappointed Mom", "o", "{n}, I gave you life, and you can't give your friends {a}? Shit. I should have gotten a cat."],
-  ["RS064", 2, "A", "True Crime Host", "o", "Wanted. {n}. Last seen leaving the restaurant through the kitchen. Reward: {a}, which is exactly what this asshole owes."],
-  ["RS065", 2, "A", "Nature Narrator", "o", "{n} has evolved past the need for a wallet. Darwin would be fascinated. The group is just pissed. {a}."],
-  ["RS066", 2, "W", "Hype Bestie", "o", "{n}, the penis straws were your idea. So is paying for them. {a}."],
-  ["RS067", 2, "W", "Hype Bestie", "o", "{n} put more singles in a G-string last night than in the group pot. {a}, sweetie."],
-  ["RS068", 2, "W", "Hype Bestie", "o", "{n} has ridden the mechanical bull four times this weekend and the payment app zero times. Saddle up, cowgirl. {a}."],
-  ["RS069", 2, "W", "Bartender", "o", "{n}, babe, you've hooked up with more open bars than open wallets. Pay the {a}, you beautiful disaster."],
-  ["RS070", 2, "W", "Hype Bestie", "o", "{n}, you ordered the bottle service, the sparklers and the bartender. You paid for none of them. The bartender is also asking. {a}."],
-  ["RS071", 2, "W", "Hype Bestie", "o", "{n} went home with nobody last night, and somehow everyone else still got screwed. {a}."],
-  ["RS072", 2, "W", "Hype Bestie", "o", "{n}, bestie, I say this with love, and with screenshots. Pay the {a}, you gorgeous bitch."],
-  ["RS073", 2, "W", "Hype Bestie", "o", "{n}'s wallet is like her ex. Small, disappointing and never there when you need it. {a}."],
-  ["RS074", 2, "G", "Best Man", "o", "The dancer got tipped more by {n} than the group did. Pay the {a}, you generous bastard."],
-  ["RS075", 2, "G", "Best Man", "o", "Gentlemen, a moment of silence for {n}'s wallet. It came on this trip a bachelor. It's leaving a virgin. {a}."],
-  ["RS076", 2, "G", "Bro", "o", "{n} owes {a}. At this point we're not his friends, we're his investors, and this investment is shit."],
-  ["RS077", 2, "G", "Bro", "o", "{n}'s wallet is like his love life. Rarely opened, and over in under a minute. {a}."],
-  ["RS078", 2, "G", "Bro", "o", "{n} has two things he never takes out in public. One of them is his wallet. {a}."],
-  ["RS079", 2, "G", "Bro", "o", "{n} has told the fish story nine times. The fish was four inches. So is his share of the bill. {a}."],
-  ["RS080", 2, "G", "Bro", "o", "{n}, a wallet is like a condom. You keep it on you, and every once in a while you actually use it. {a}."],
-  ["RS081", 2, "G", "Sports Announcer", "o", "{n} has called a timeout every time the check came. Ref, check the rule book. Cheap bastards only get three. {a}."],
-  ["RS082", 3, "A", "Captain", "o", "This is your captain. {n} owes {a}. I've locked the cockpit door, and I am not fucking landing."],
-  ["RS083", 3, "A", "Captain", "o", "Ladies and gentlemen, we've lost cabin pressure. Oxygen masks will now drop. {n}'s wallet will not, the cheap fuck. {a}."],
-  ["RS084", 3, "A", "Bouncer", "o", "{n} has had eleven drinks and paid for zero. That's not a tab, that's a fucking hostage situation. {a}."],
-  ["RS085", 3, "A", "Bro", "b", "{n} just paid {a} for {d}. Who the fuck are you, and what did you do with {n}?"],
-  ["RS086", 3, "A", "News Anchor", "o", "Breaking news. {n} owes {a}. Our reporter on the scene has seen the receipt and is just screaming what the fuck. Back to you."],
-  ["RS087", 3, "A", "News Anchor", "o", "This just in. {n} has finally paid {a}. Correction. That was a dream I had. A very wet one. Back to you."],
-  ["RS088", 3, "A", "Pit Boss", "o", "{n} got comped drinks, comped buffets, and now the group is comping {n}'s whole fucking life. {a}."],
-  ["RS089", 3, "A", "Judge", "o", "This court sentences {n} to pay {a} immediately, plus whatever the fuck happened to the minibar cashews."],
-  ["RS090", 3, "A", "Judge", "o", "The court has reviewed the evidence, {n}. You fucked around. And now, to the tune of {a}, you will find out."],
-  ["RS091", 3, "A", "Bro", "o", "{n} has been fucking the group all trip. Not in the fun way. In the way where only one of us finishes. {a}."],
-  ["RS092", 3, "A", "Sports Announcer", "o", "Unbelievable! {n} owes {a} and is still ordering wings! Somebody get this motherfucker a jersey!"],
-  ["RS093", 3, "A", "True Crime Host", "o", "Investigators now believe {n} acted alone. No accomplices. No remorse. No fucking wallet. {a}."],
-  ["RS094", 3, "W", "Wedding DJ", "o", "{n}, the bride is getting dicked down for the rest of her life. You're getting a bill for {a}. Congratulations to you both."],
-  ["RS095", 3, "W", "Hype Bestie", "o", "{n} packed three wigs, a sash and a tiara, and the one thing she forgot was her fucking share. {a}."],
-  ["RS096", 3, "W", "Hype Bestie", "o", "{n}, pay the {a}, or I tell the group chat what you said about the groomsmen. All of it. Every filthy fucking word."],
-  ["RS097", 3, "W", "Hype Bestie", "o", "{n}, you've been faking it all weekend. Not with him. With your wallet. Finish for once. {a}."],
-  ["RS098", 3, "G", "Bro", "o", "{n} has been jerking us around longer than he's ever lasted doing anything else. {a}, you two-pump chump."],
-  ["RS099", 3, "G", "Bro", "o", "{n}, you said this weekend you'd get lucky. Congratulations. You're fucking lucky we didn't leave you at the gas station. {a}."],
-  ["RS100", 3, "G", "Nature Narrator", "o", "Watch closely. The male {n} has spotted the check. And like every male of its species, it pulls out at the last possible second. {a}."]
+  ["RS001", 0, "A", "Captain", "o", "This is your captain. On the right, you can see the Grand Canyon. On the left, {n}'s balance. Somehow it's deeper.", "Current altitude: {a} in the hole."],
+  ["RS002", 0, "A", "News Anchor", "b", "{n} covered {d}. Mark the date. Tell your grandkids.", "{n} paid {a}. More at eleven."],
+  ["RS003", 0, "A", "Trailer Voice", "b", "{n} just paid for {d}. Ladies and gentlemen, the wallet has awakened. And it's angry.", "Now playing: {n} pays {a}. Rated R for Receipt."],
+  ["RS004", 0, "A", "Pit Boss", "o", "{n} threw a hundred on red without blinking, then split a cab and suddenly became an accountant.", "The house has you down {a}. Even Danny Ocean paid his crew."],
+  ["RS005", 0, "A", "Pit Boss", "o", "Pit boss here. {n}, we reviewed the tapes. You weren't counting cards. You weren't counting anything. Especially not what you owe.", "So we counted for you. You owe {a}. You're welcome."],
+  ["RS006", 0, "A", "Judge", "o", "The court finds {n} guilty of reaching for a wallet and never arriving. Sentence to follow.", "Bail is set at {a}. No payment plans."],
+  ["RS007", 0, "A", "News Anchor", "o", "{n}'s credit score just called. It wants to be seen with other people.", "Sources put the damage at {a}. The credit score declined to comment."],
+  ["RS008", 0, "A", "News Anchor", "o", "{n} isn't in debt. {n} is in a long-term, committed relationship with other people's money.", "Relationship status: it's complicated. About {a} complicated."],
+  ["RS009", 0, "A", "News Anchor", "o", "{n} is the reason the group chat has a pinned message.", "The pinned message reads {a}. Please advise."],
+  ["RS010", 0, "A", "Best Man", "o", "I've known {n} for twenty years. In twenty years, {n} has bought one round. We still talk about it. It was a Tuesday.", "You owe {a}. Next round's on you, buddy."],
+  ["RS011", 0, "A", "Front Desk", "o", "Front desk here. {n}, your late checkout has been approved. Your late payment has not.", "Your folio shows {a}. No, {n}, we expect you to pay."],
+  ["RS012", 0, "A", "Disappointed Mom", "o", "{n}, I'm not angry. I'm just disappointed. Also, you owe money.", "{a}, sweetheart. I raised you better than that."],
+  ["RS013", 0, "A", "Disappointed Mom", "o", "{n}, it's Mom. I saw the group chat. I'm not mad. I'm calling your grandmother.", "Grandma says it's {a}, and she's bringing the wooden spoon."],
+  ["RS014", 0, "A", "Disappointed Mom", "o", "{n}, I spent nineteen hours in labor so you could stiff your friends? Call me when you've paid.", "{a}. I've added it to the labor bill."],
+  ["RS015", 0, "A", "Trailer Voice", "o", "{n} is holding on to that money like Rose on that door. There was room for everyone to pay.", "This winter, {n} owes {a}. And Jack would have paid his share."],
+  ["RS016", 0, "A", "Captain", "o", "{n} has called shotgun every day and paid for gas zero days.", "Roads? Where we're going, we need gas money. You owe {a}."],
+  ["RS017", 0, "A", "News Anchor", "o", "{n} has opened Venmo four times this trip. All four times, it was to request money.", "Tonight, the request goes the other way. You owe {a}."],
+  ["RS018", 0, "A", "News Anchor", "o", "Ski patrol has located {n}. Not on the mountain. At the lodge bar, on our tab.", "The lodge bar says you owe {a}. Avalanche warning in effect."],
+  ["RS019", 0, "A", "Nature Narrator", "o", "{n} has hit the hot tub, the apres bar and the fondue. The only thing {n} hasn't hit is the pay button.", "The pay button waits. {a}. It is very patient."],
+  ["RS020", 0, "A", "Sports Announcer", "o", "Replay shows {n} saw the check, made eye contact, and still went to the bathroom. The ruling on the field stands.", "Penalty assessed: {a}. Fifteen yards and your wallet."],
+  ["RS021", 0, "A", "Sports Announcer", "o", "And {n} fakes the reach for the check! The crowd goes mild!", "Pay the {a} and the crowd goes wild."],
+  ["RS022", 0, "A", "Therapist", "o", "{n}, let's talk about why you need to hold on to that money. Is it your childhood? It's your childhood. Your parents paid for that too.", "It's not your fault. The {a} you owe is, though."],
+  ["RS023", 0, "A", "Nature Narrator", "o", "Here we observe the rare {n} in its natural habitat. It approaches the bill. It sniffs it. It retreats to the bathroom.", "The rare {n} owes {a}. Nature is cruel."],
+  ["RS024", 0, "W", "Flight Attendant", "o", "{n} was forty minutes late to the airport, an hour late to brunch, and is now three days late paying the group. Consistent queen.", "Your late fee is {a}. Thank you for flying broke."],
+  ["RS025", 0, "W", "Hype Bestie", "o", "{n} took two hundred photos of brunch. Not one of them was of the receipt.", "Here's the receipt, babe. {a}. Use the good filter."],
+  ["RS026", 0, "W", "Hype Bestie", "o", "{n}, babe, love you, mean it, but you owe money and the group chat has started a second group chat about it.", "The second chat is called Where's Our {a}. Join it, babe."],
+  ["RS027", 0, "W", "Hype Bestie", "o", "{n}, you're a ten. A ten who owes money. So, like, a six.", "On Wednesdays we pay our share. You owe {a}, babe."],
+  ["RS028", 0, "W", "Hype Bestie", "o", "Okay, queen {n}. You look amazing, your hair is perfect, and you owe money. Two of those were compliments.", "{a}. That one's not a compliment."],
+  ["RS029", 0, "W", "Hype Bestie", "o", "{n} has said I'll Venmo you in the morning six times this trip. Babe. It has been morning six times.", "It's morning, babe. {a}. Rise and pay."],
+  ["RS030", 0, "W", "Hype Bestie", "o", "{n}, you've been voted most likely to say Venmo me later and then go full airplane mode.", "Airplane mode off, babe. Landing fee: {a}."],
+  ["RS031", 0, "W", "Disappointed Mom", "o", "{n}, I did not drive you to dance recitals for twelve years so you could stiff the bridesmaids. Your sister pays her share. I'm just saying.", "That's {a}. Don't make me call your father."],
+  ["RS032", 0, "W", "Hype Bestie", "o", "{n}, stop trying to make I'll pay you back happen. It's not going to happen.", "Paying the {a}? Now that would be so fetch."],
+  ["RS033", 0, "G", "Best Man", "o", "Best man speech. I've known {n} for thirty years. Great guy. Loyal friend. Owes me money. That's the speech.", "To the happy couple: {n}, and the {a} he owes me."],
+  ["RS034", 0, "G", "Bro", "o", "Bro. Bro. {n}. Bro. The money. Bro.", "{a}, bro. Bro."],
+  ["RS035", 0, "G", "Golf Whisperer", "o", "{n} wants a mulligan on the tab. Denied. Mulligans are for people who bought the beer.", "You owe {a}. Be the ball. Be the payment."],
+  ["RS036", 1, "A", "Bartender", "o", "{n} drinks like it's a bachelor party and pays like it's a funeral.", "The wake is over. The tab is {a}."],
+  ["RS037", 1, "A", "Bartender", "o", "{n} has the drinking habits of a rock star and the payment history of a raccoon.", "{a}. Cash only. No shiny bottle caps."],
+  ["RS038", 1, "A", "Bouncer", "o", "{n}, you're cut off. Not from the booze. From the group. The booze still likes you.", "Cover charge to get back in: {a}."],
+  ["RS039", 1, "A", "News Anchor", "b", "{n} just paid for {d}. Either {n} won big, or {n} is drunk as hell.", "{n} paid {a}. Nobody wake {n} up."],
+  ["RS040", 1, "A", "Therapist", "o", "{n}, your partner has been covering for you all trip. That's not love. That's a payment plan.", "The payment plan stands at {a}. Love is free. This isn't."],
+  ["RS041", 1, "A", "Hype Bestie", "o", "{n}'s wallet is like a bad first date. Shows up, looks good, leaves without paying.", "You had me at hello. You lost me at the check. {a}."],
+  ["RS042", 1, "A", "Hype Bestie", "o", "{n} is treating this trip like a sugar daddy arrangement. Nobody agreed to be the daddy.", "Your allowance is cut. You owe {a}."],
+  ["RS043", 1, "A", "Bro", "o", "{n}, settle up, or we read your texts from last night out loud. All of them.", "{a}, or we start reading. Out loud."],
+  ["RS044", 1, "A", "Judge", "o", "{n} came. {n} saw. {n} did not pay.", "Veni, vidi, Venmo. {a}."],
+  ["RS045", 1, "A", "Hype Bestie", "o", "{n} pays like a one-night stand. Says call me. Never does.", "This is us calling. {a}. Pick up."],
+  ["RS046", 1, "A", "True Crime Host", "o", "{n} woke up with no wallet, no memory and a pile of debt. So, a normal Tuesday.", "You owe {a}. Still no sign of your wallet. Somebody check the roof."],
+  ["RS047", 1, "A", "True Crime Host", "o", "This is the story of {n}, who looked a group of friends in the eye and said, I don't have cash on me. Every damn time. Part two is called The Bill.", "Part two is out now. Spoiler: you owe {a}."],
+  ["RS048", 1, "W", "Wedding DJ", "o", "What happens on the party bus stays on the party bus. Except {n}'s tab. That follows her home.", "This next song goes out to {n}. It's called You Owe {a}."],
+  ["RS049", 1, "W", "Hype Bestie", "o", "{n}, you've had more shots than a vaccine clinic and paid for none of them. You thirsty thing.", "Last call is {a}, babe. Bottoms up."],
+  ["RS050", 1, "W", "Hype Bestie", "b", "{n} just paid for {d}. Main character energy.", "{n} paid {a}. Somebody's daddy's card energy too."],
+  ["RS051", 1, "G", "Bro", "o", "The only thing {n} picked up this trip was a bar tab he didn't pay.", "You owe {a}. The only number you got all trip."],
+  ["RS052", 1, "G", "Bro", "b", "{n} just dropped serious money on {d}. Trying to impress someone?", "{n} dropped {a}. Nobody's impressed. Do it again."],
+  ["RS053", 1, "G", "Sports Announcer", "o", "{n} can spot the beer cart from four hundred yards, but can't find a dime in his own damn pocket.", "The pin's at four hundred yards. Your tab's at {a}."],
+  ["RS054", 2, "G", "Bro", "o", "{n} has gone longer without paying than he's gone without, actually, you know what, never mind.", "Anyway. He owes {a}. Let's leave it there."],
+  ["RS055", 1, "G", "Nature Narrator", "o", "The older male {n} returns to his college watering hole, believing he is still twenty-two. His liver disagrees. So does his wallet.", "The watering hole has billed him {a}. Last call, legend."],
+  ["RS056", 2, "A", "Captain", "o", "Ladies and gentlemen, {n} owes the group. We'll be circling until that shit gets paid. Current fuel: four minutes.", "Brace for impact. Or pay {a}. Your call."],
+  ["RS057", 2, "A", "Bro", "b", "{n} just bought {d}. You magnificent bastard.", "{a}. Marry me."],
+  ["RS058", 2, "A", "Bro", "b", "{n} just paid for {d}. Holy shit. Somebody call the bank.", "{a}. I think {n} got hacked."],
+  ["RS059", 2, "A", "Golf Whisperer", "o", "{n} spends twenty minutes looking for a two dollar ball and zero minutes looking for the money he owes. Cheap bastard.", "Ball found. {a}, still missing."],
+  ["RS060", 2, "A", "Front Desk", "o", "Front desk calling. {n}, your minibar, room service and one pay-per-view titled Hot Tub Nurses Three have been charged to the group.", "Total, Hot Tub Nurses included: {a}."],
+  ["RS061", 2, "A", "Front Desk", "o", "Front desk. {n}, room four twelve has a noise complaint. It's your friends, screaming about your tab. Also, we need to talk about the headboard.", "{a}. The headboard is billed separately."],
+  ["RS062", 2, "A", "Bro", "o", "{n}, you've been fingering that payment app for ten minutes. Just hit send.", "{a}. Finish the job already."],
+  ["RS063", 2, "A", "Disappointed Mom", "o", "{n}, I gave you life, and you can't give your friends their money? Shit. I should have gotten a cat.", "{a}. The cat would have paid by now."],
+  ["RS064", 2, "A", "True Crime Host", "o", "Wanted. {n}. Last seen leaving the restaurant through the kitchen. Reward: whatever this asshole owes.", "The reward is {a}, payable to the group."],
+  ["RS065", 2, "A", "Nature Narrator", "o", "{n} has evolved past the need for a wallet. Darwin would be fascinated. The group is just pissed.", "{a}. Survival of the cheapest."],
+  ["RS066", 2, "W", "Hype Bestie", "o", "{n}, the penis straws were your idea. So is paying for them.", "Straws and everything else: {a}. Suck it up."],
+  ["RS067", 2, "W", "Hype Bestie", "o", "{n} put more singles in a G-string last night than in the group pot. Cough it up, sweetie.", "{a} in singles. Make it rain on us."],
+  ["RS068", 2, "W", "Hype Bestie", "o", "{n} has ridden the mechanical bull four times this weekend and the payment app zero times. Saddle up, cowgirl.", "Eight seconds to pay {a}. Go."],
+  ["RS069", 2, "W", "Bartender", "o", "{n}, babe, you've hooked up with more open bars than open wallets. Pay the tab, you beautiful disaster.", "Close it out, disaster. {a}."],
+  ["RS070", 2, "W", "Hype Bestie", "o", "{n}, you ordered the bottle service, the sparklers and the fog machine. You paid for none of that shit.", "Your total: {a}. We're gonna need a bigger tip jar."],
+  ["RS071", 3, "W", "Hype Bestie", "o", "{n} went home with nobody last night, and somehow everyone else still got screwed.", "Total damage: {a}. Nobody even bought us dinner."],
+  ["RS072", 2, "W", "Hype Bestie", "o", "{n}, bestie, I say this with love, and with screenshots. Pay the tab, you gorgeous bitch.", "Screenshots attached. {a}, gorgeous."],
+  ["RS073", 3, "W", "Hype Bestie", "o", "{n}'s wallet is like her ex. Small, disappointing and never there when you need it.", "And this tab won't ghost you. {a}."],
+  ["RS074", 2, "G", "Best Man", "o", "The dancer got tipped more by {n} than the group did. Pay the tab, you generous bastard.", "Tip the group {a}. We'll even dance."],
+  ["RS075", 2, "G", "Best Man", "o", "Gentlemen, a moment of silence for {n}'s wallet. It came on this trip a bachelor. It's leaving a virgin.", "Time to pop its cherry. {a}."],
+  ["RS076", 2, "G", "Bro", "o", "{n} owes the group. At this point we're not his friends, we're his investors, and this investment is shit.", "Your investors want {a}. Or we go public."],
+  ["RS077", 3, "G", "Bro", "o", "{n}'s wallet is like his love life. Rarely opened, and over in under a minute.", "Open it up for once. {a}."],
+  ["RS078", 3, "G", "Bro", "o", "{n} has two things he never takes out in public. One of them is his wallet.", "Take it out. {a}. Not that one."],
+  ["RS079", 3, "G", "Bro", "o", "{n} has told the fish story nine times. The fish was four inches. So is his share of the bill.", "His real share: {a}. And that number is not exaggerated."],
+  ["RS080", 2, "G", "Bro", "o", "{n}, a wallet is like a condom. You keep it on you, and every once in a while you actually use it.", "{a}. Practice safe splits."],
+  ["RS081", 2, "G", "Sports Announcer", "o", "{n} has called a timeout every time the check came. Ref, check the rule book. Cheap bastards only get three.", "That's four timeouts. Pay {a} to get back in the game."],
+  ["RS082", 3, "A", "Captain", "o", "This is your captain. {n} owes the group. I've locked the cockpit door, and I am not fucking landing.", "We land when {a} hits the account. Fasten your fucking seatbelts."],
+  ["RS083", 3, "A", "Captain", "o", "Ladies and gentlemen, we've lost cabin pressure. Oxygen masks will now drop. {n}'s wallet will not, the cheap fuck.", "Oxygen costs {a}. Breathe responsibly."],
+  ["RS084", 3, "A", "Bouncer", "o", "{n} has had eleven drinks and paid for zero. That's not a tab, that's a fucking hostage situation.", "The ransom is {a}. Say hello to my little invoice."],
+  ["RS085", 3, "A", "Bro", "b", "{n} just paid for {d}. Who the fuck are you?", "{a}. And what did you do with {n}?"],
+  ["RS086", 3, "A", "News Anchor", "o", "Breaking news. {n} owes the group. Our reporter on the scene has seen the receipt and is just screaming what the fuck. Back to you.", "The receipt says {a}. Our reporter has stopped screaming and started crying."],
+  ["RS087", 3, "A", "News Anchor", "o", "This just in. {n} has finally paid up. Correction. That was a dream I had. A very wet one. Back to you.", "{n} still owes {a}. Wake me when it clears."],
+  ["RS088", 3, "A", "Pit Boss", "o", "{n} got comped drinks, comped buffets, and now the group is comping {n}'s whole fucking life.", "Total comps: {a}. The house wants its fucking money."],
+  ["RS089", 3, "A", "Judge", "o", "This court sentences {n} to pay up immediately, plus whatever the fuck happened to the minibar cashews.", "{a}, plus cashews. Court is adjourned."],
+  ["RS090", 3, "A", "Judge", "o", "The court has reviewed the evidence, {n}. You fucked around. And now, with interest, you will find out.", "Finding out costs {a}. Next case."],
+  ["RS091", 3, "A", "Bro", "o", "{n} has been fucking the group all trip. Not in the fun way. In the way where only one of us finishes.", "You finished. We're out {a}."],
+  ["RS092", 3, "A", "Sports Announcer", "o", "Unbelievable! {n} owes the group and is still ordering wings! Somebody get this motherfucker a jersey!", "The jersey's on us. The {a} is on you."],
+  ["RS093", 3, "A", "True Crime Host", "o", "Investigators now believe {n} acted alone. No accomplices. No remorse. No fucking wallet.", "Estimated damages: {a}. The case remains open."],
+  ["RS094", 3, "W", "Wedding DJ", "o", "{n}, the bride is getting dicked down for the rest of her life. You're getting a bill. Congratulations to you both.", "Here's your registry. One item. {a}."],
+  ["RS095", 3, "W", "Hype Bestie", "o", "{n} packed three wigs, a sash and a tiara, and the one thing she forgot was her fucking share.", "Your share is {a}. Wear it with the tiara."],
+  ["RS096", 3, "W", "Hype Bestie", "o", "{n}, settle up, or I tell the group chat what you said about the groomsmen. All of it. Every filthy fucking word.", "Hush money: {a}. Clock's ticking."],
+  ["RS097", 3, "W", "Hype Bestie", "o", "{n}, you've been faking it all weekend. Not with him. With your wallet. Finish for once.", "{a}. And this time, mean it."],
+  ["RS098", 3, "G", "Bro", "o", "{n} has been jerking us around longer than he's ever lasted doing anything else. You two-pump chump.", "{a}. One tap. Even you can manage that."],
+  ["RS099", 3, "G", "Bro", "o", "{n}, you said this weekend you'd get lucky. Congratulations. You're fucking lucky we didn't leave you at the gas station.", "Gas station's still open. {a}, or start walking."],
+  ["RS100", 3, "G", "Nature Narrator", "o", "Watch closely. The male {n} has spotted the check. And like every male of its species, it pulls out at the last possible second.", "Pull out the {a}, sir."]
 ];
 function roastCfg() { const r = (typeof S !== "undefined" && S.trip?.roast) || {}; return { heat: Math.min(3, Math.max(0, Math.floor(+r.heat || 0))), pack: ["A", "G", "W"].includes(r.pack) ? r.pack : "A" }; }
 let lastRoast = "";
@@ -804,7 +825,86 @@ function roastLine(kind, n, a, d, maxHeat = 3) {
   let L = ROASTS.filter(x => x[4] === kind && x[1] <= h && (x[2] === "A" || x[2] === c.pack));
   if (L.length > 1) L = L.filter(x => x[0] !== lastRoast);
   const x = L[Math.floor(Math.random() * L.length)]; lastRoast = x[0];
-  return { id: x[0], voice: x[3], text: x[5].replaceAll("{n}", n).replaceAll("{a}", a).replaceAll("{d}", d || "that") };
+  const fill = t => t.replaceAll("{n}", n).replaceAll("{a}", a).replaceAll("{d}", d || "that");
+  return { id: x[0], voice: x[3], text: fill(x[5]), tag: fill(x[6] || "Pay up. {a}. {n}.") };
+}
+/* v2.4.15 Trip-fact roasts (K31 DT01 to DT10): built from what actually happened on this trip. When one fits, it plays about one roast
+   in three, never the same one twice for the same person in a session. Guards from the standards review: expense names are cleaned before
+   they are read, private or sensitive expenses are never named, counts read as words, and other people are never named. */
+const ROAST_SENSITIVE = /pharm|cvs|walgreens|rite ?aid|doctor|hospital|clinic|urgent|medic|dentist|\bvet\b|\batm\b|cash|withdraw|gift|private|personal|condom|plan b|test/i;
+function roastName(e, cap, strict) {
+  if (!e || e.category === "Gift" || ROAST_SENSITIVE.test(e.description || "") || ROAST_SENSITIVE.test(e.note || "")) return null;
+  let t = String(e.description || "").replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}]/gu, " ").replace(/\b\d{1,2}(:\d{2})?\s*(am|pm)\b/gi, " ")
+    .replace(/#\s*\d+/g, " ").replace(/\b\d+([.,]\d+)?\b/g, " ").replace(/[^A-Za-z'&\- ]/g, " ").replace(/\s+/g, " ").trim();
+  if (t && t === t.toUpperCase()) t = t.toLowerCase();
+  let w = t.split(" ").filter(Boolean);
+  if (!w.length || w.length > 4) { if (strict) return null; const c = { Food: "a food run", Drinks: "a round", Lodging: "the lodging", Transport: "a ride", Activities: "an outing", Groceries: "the groceries", Tips: "a tip" }[e.category]; return c ? (cap ? c[0].toUpperCase() + c.slice(1) : c) : null; }
+  if (!/^(a|an|the|my|our|his|her|their)$/i.test(w[0])) w.unshift("the");
+  t = w.join(" "); return cap ? t[0].toUpperCase() + t.slice(1) : t;
+}
+const roastNum = n => n === 0 ? "none" : n === 1 ? "one" : String(n);
+const roastUsed = new Set();
+function roastFacts(pid) {
+  const ex = S.expenses.filter(e => !e.refund);
+  const paid = [], shared = [];
+  for (const e of ex) { const pm = payerMap(e), sm = shareMap(e); if ((pm[pid] || 0) > 0.005) paid.push(e); else if ((sm[pid] || 0) > 0.005) shared.push(e); }
+  const potIn = S.payments.filter(x => x.from === pid && x.to === KITTY).length;
+  const bal = computeBalances(S.people, S.expenses, S.payments)[pid] || { paid: 0, share: 0 };
+  const everyone = S.people.filter(p => !p.kitty).map(p => p.id);
+  const allIn = e => { const sm = shareMap(e); return everyone.every(id => (sm[id] || 0) > 0.005); };
+  const meal = e => e.category === "Food" && !/grocer|market|store|costco|walmart|target|kroger|meijer|aldi|trader|whole foods|supplies|snack/i.test(e.description || "");
+  let day = 0; if (S.trip.start) { day = Math.floor((new Date(todayISO()) - new Date(S.trip.start)) / 864e5) + 1; }
+  const inTrip = S.trip.end ? todayISO() <= S.trip.end : true;
+  const top = shared.filter(e => roastName(e, false, true)).sort((x, y) => Math.abs(expTotal(y)) - Math.abs(expTotal(x)))[0];
+  return { ex, paid, shared, np: paid.length + potIn, potIn, ne: ex.length, bal, day, inTrip, top,
+    drinks: shared.filter(e => e.category === "Drinks" && !allIn(e)), drinksPaid: paid.filter(e => e.category === "Drinks").length,
+    meals: ex.filter(e => meal(e) && (((shareMap(e)[pid]) || 0) > 0.005)), mealsPaid: paid.filter(meal).length };
+}
+function roastData(kind, pid, a, amt, d) {
+  const n = short(pid), h = roastCfg().heat, f = roastFacts(pid), c = [];
+  const add = (id, heat, voice, text, tag) => { if (heat <= h && !roastUsed.has(pid + id)) c.push({ id, voice, text, tag }); };
+  if (kind === "b") {
+    if (f.np >= 4 && d) add("DT09", 0, "News Anchor", `${n} has now paid for ${f.np} things on this trip. Somebody check on ${n}.`, `Latest: ${d}, ${a}. Seek help.`);
+  } else {
+    const one = f.paid.length === 1 && !f.potIn ? f.paid[0] : null, cheap = one && roastName(one), cheapAmt = one ? Math.abs(expTotal(one)) : 0;
+    if (f.np >= 1 && f.ne >= 8 && f.np / f.ne < 0.15) add("DT01", 0, "News Anchor", `${n} has paid for ${roastNum(f.np)} of the ${f.ne} things on this trip. The rest were apparently gifts.`, `You owe ${a}. Thank-you notes not accepted.`);
+    if (f.np === 0 && f.day >= 2 && f.inTrip && f.shared.length >= 3) add("DT02", 0, "News Anchor", `Day ${f.day} update. ${n} still hasn't paid for a single thing.`, `Running total: you owe ${a}. The streak is alive.`);
+    if (f.np === 0 && !f.inTrip && f.shared.length >= 3) add("DT02", 0, "News Anchor", `Trip's over. ${n} still hasn't paid for a single thing.`, `Running total: you owe ${a}. Any day now.`);
+    if (cheap) add("DT03", 0, "Best Man", `${n} paid for ${cheap}. That's it. That's the list.`, `And yet, you owe ${a}.`);
+    if (f.top) add("DT04", 0, "Nature Narrator", `${n} had a share of ${roastName(f.top)}. ${n} skipped the part where you pay for it.`, `You owe ${a}. ${roastName(f.top, true)} sends its regards.`);
+    if (f.drinks.length >= 3 && !f.drinksPaid) add("DT05", 1, "Bartender", `${f.drinks.length} rounds of drinks this trip. ${n} had a share of every one and bought exactly none.`, `You owe ${a}. This round's on you.`);
+    add("DT06", 0, "News Anchor", `The group has covered ${n} more than ${n}'s own bank has.`, `You owe the group ${a}. Overdraft fees apply.`);
+    if (f.meals.length >= 3 && f.mealsPaid <= 1) add("DT07", 0, "Bartender", `${n} has been to ${f.meals.length} group meals and picked up ${f.mealsPaid ? "one check" : "no checks"}.`, `Check, please. You owe ${a}.`);
+    const pct = f.bal.share > 0 ? Math.round(f.bal.paid / f.bal.share * 100) : 0;
+    if (f.paid.length >= 1 && pct >= 1 && pct <= 19) add("DT08", 0, "Sports Announcer", `${n} has a ${pct} percent payment rate this trip. Rookie numbers.`, `Let's pump those up. You owe ${a}.`);
+    if (cheap && cheapAmt >= 5 && f.top && Math.abs(expTotal(f.top)) >= 5 * cheapAmt) add("DT10", 1, "Sports Announcer", `${n} paid for ${cheap}. Then we paid for ${roastName(f.top)}. Fair trade, says ${n}.`, `Bold strategy. You owe ${a}.`);
+  }
+  if (!c.length || Math.random() >= 1 / 3) return null;
+  const x = c[Math.floor(Math.random() * c.length)]; roastUsed.add(pid + x.id); return x;
+}
+/* v2.4.15 Funny or not: after each roast the crew can tap Funny or Not funny. The vote is saved on the voter's own crew record
+   (roastVotes, keyed by line id), so no database rules change is needed. The organizer sees the tally under Trip settings. */
+let roastCardT;
+function roastCard(r, shownTag) {
+  let w = $("#roastCard"); if (!w) { w = document.createElement("div"); w.id = "roastCard"; w.className = "roast-card"; w.setAttribute("role", "status"); document.body.append(w); }
+  w.innerHTML = `<div class="rc-text">${esc(r.text)} <b>${esc(shownTag)}</b></div><div class="rc-row"><button class="btn small" data-rv="u">Funny</button><button class="btn small quiet" data-rv="d">Not funny</button><button class="btn small quiet" data-rv="x" aria-label="Close">Close</button></div>`;
+  w.classList.toggle("top", sheetStack.length > 0); w.hidden = false; clearTimeout(roastCardT); roastCardT = setTimeout(() => w.hidden = true, 15000);
+  w.querySelectorAll("[data-rv]").forEach(b => b.onclick = () => {
+    w.hidden = true; clearTimeout(roastCardT); const v = b.dataset.rv; if (v === "x") return;
+    LS.set("rv:" + S.tripId + ":" + r.id, v);
+    const me = myPid(), p = me && S.people.find(x => x.id === me);
+    if (p && (p.uid === S.uid || isOrganizer())) write(S.store.update("trips/" + S.tripId + "/people/" + me, { ["roastVotes." + r.id]: v }), "Could not save your vote.");
+    toast(v === "u" ? "Noted. More like that." : "Noted. That one gets benched.", 2200);
+  });
+}
+function roastScores() {
+  const t = {}; for (const p of S.people) for (const [id, v] of Object.entries(p.roastVotes || {})) { if (!/^(RS|DT)\d{2,3}$/.test(id)) continue; (t[id] ||= { u: 0, d: 0 }); if (v === "u") t[id].u++; else if (v === "d") t[id].d++; }
+  return t;
+}
+function openRoastScores() {
+  const t = roastScores(), ids = Object.keys(t).sort((a, b) => (t[b].u - t[b].d) - (t[a].u - t[a].d) || t[b].u - t[a].u);
+  const line = id => { const x = ROASTS.find(r => r[0] === id); return x ? x[5] : ({ DT01: "Paid for X of Y things", DT02: "Day X update, paid for nothing", DT03: "That's the list", DT04: "Had a share of the big one", DT05: "Rounds of drinks", DT06: "The group has covered", DT07: "Group meals, no checks", DT08: "Payment rate", DT09: "Big spender count", DT10: "Fair trade" }[id] || id); };
+  openSheet(`${sheetHead("Roast scores")}<p class="muted" style="margin:0 0 12px">Every Funny and Not funny tap from the crew on this trip, best first.</p>${ids.length ? `<div class="card">${ids.map(id => `<div class="list-row"><div class="grow"><b>${esc(id)}</b> <span class="muted">${esc(line(id).replaceAll("{n}", "___").slice(0, 90))}</span></div><span class="num" style="white-space:nowrap">Funny ${t[id].u} · Not ${t[id].d}</span></div>`).join("")}</div>` : `<p>No votes yet. Hit Roast and tap Funny or Not funny.</p>`}`);
 }
 window.__roast = { roastLine: (...a) => roastLine(...a), count: () => ROASTS.length }; // test hook, like window.__math
 function roastLabel() { const h = roastCfg().heat; return h ? "Roast · " + ROAST_LEVELS[h] : "Roast"; }
@@ -1536,6 +1636,7 @@ const ACT = {
   "mark-paid": el => { if (el.disabled) return; el.disabled = true; markPaid(el.dataset.from, el.dataset.to, +el.dataset.amount); },
   "undo-pay": el => write(S.store.del(`trips/${S.tripId}/payments/${el.dataset.id}`)),
   tease: el => tease(el.dataset.pid),
+  "roast-scores": () => openRoastScores(),
   "tease-worst": () => { const bal = computeBalances(S.people, S.expenses, S.payments); const w = Object.entries(bal).filter(([k]) => k !== KITTY && !personById(k).noRoast).sort((a, b) => a[1].net - b[1].net)[0]; if (w && w[1].net < 0) tease(w[0]); else toast("Nobody to roast. Everyone is square, or asked to be left out."); },
   copy: el => copyText(el.dataset.text),
   export: () => exportXlsx()
@@ -1560,9 +1661,10 @@ function tease(pid) {
     pid = next[0];
   }
   const v = bal[pid]?.net || 0;
-  if (v >= 0) { toast(`${short(pid)} is square. No roast today.`); return; }
-  const r = roastLine("o", short(pid), spokenMoney(v, tripCur()));
-  sfx("sad"); toast(r.text, 6500); setTimeout(() => say(r.text, r.voice), 600);
+  if (v > -5) { toast(`${short(pid)} is square, or close enough. No roast today.`); return; }
+  const spoken = spokenMoney(v, tripCur()), shown = fmt(-v, tripCur());
+  const r = roastData("o", pid, spoken) || roastLine("o", short(pid), spoken);
+  sfx("sad"); roastCard(r, r.tag.replace(spoken, shown)); setTimeout(() => say(r.text, r.voice, r.tag), 600);
 }
 // Before anyone adds an expense the app needs to know who they are, so the payer defaults correctly
 /* ---------- Getting back in on a new phone (v2.4.8) ---------- */
@@ -2040,7 +2142,7 @@ function openExpenseForm(d, opts = {}) {
     if (!d.id && !rec.refund && rec.paidBy !== KITTY && !["Deposit", "Lodging"].includes(rec.category) && tot >= bigThreshold()) {
       const who = short(rec.paidBy);
       sfx("big"); stamp("Big spender", `${who} · ${fmt(tot, cur)}`);
-      if (S.settings.tease && !personById(rec.paidBy).noRoast) { const r = roastLine("b", who, spokenMoney(tot, cur), rec.description, 1); setTimeout(() => say(r.text, r.voice), 700); }
+      if (S.settings.tease && !personById(rec.paidBy).noRoast) { const sp = spokenMoney(tot, cur), dd = roastName(rec) || "that"; const r = roastData("b", rec.paidBy, sp, tot, dd) || roastLine("b", who, sp, dd, 1); setTimeout(() => { say(r.text, r.voice, r.tag); roastCard(r, r.tag.replace(sp, fmt(tot, cur))); }, 700); }
     } else { sfx("add"); toast(d.id ? "Saved" : `Added ${fmt(expTotal(rec), cur)}`); }
   }
   draw(); ensureRate();
@@ -2113,6 +2215,7 @@ function openTripForm(t) {
       <div class="field" id="tPickF" ${t.skin === "vegas" ? "" : "hidden"}><span class="label">Who's buying picker</span><div class="seg"><button type="button" aria-pressed="${t.picker !== "dice"}" data-pk="wheel">Wheel</button><button type="button" aria-pressed="${t.picker === "dice"}" data-pk="dice">Dice</button></div></div>
       <div class="field"><span class="label">Roast heat</span><div class="chips">${ROAST_LEVELS.map((n, i) => `<button type="button" class="chip" aria-pressed="${(t.roast?.heat || 0) === i}" data-heat="${i}">${n}</button>`).join("")}</div>
         <span class="hint">Clean is safe for anyone. Rude and Unhinged swear and get crude. Everyone sees the level on the Roast button, and anyone can leave themselves out on their own name.</span></div>
+      ${Object.keys(roastScores()).length ? `<button type="button" class="btn small quiet" data-act="roast-scores" style="justify-self:start">Roast scores: see what landed</button>` : ""}
       <div class="field"><span class="label">Roast pack</span><div class="chips">${ROAST_PACKS.map(([k, n]) => `<button type="button" class="chip" aria-pressed="${(t.roast?.pack || "A") === k}" data-rpack="${k}">${n}</button>`).join("")}</div></div>
       <div class="field"><span class="label">Look</span><div class="chips">${SKINS.map(([k, n]) => `<button class="chip" aria-pressed="${t.skin === k}" data-skin-pick="${k}">${n}</button>`).join("")}</div></div>
       ${!editing && past.length ? `<label class="field"><span class="label">Bring the crew from</span><select class="input" id="tCrew"><option value="">Start fresh</option>${past.map(id => `<option value="${id}">${esc(S.trips[id].name)}</option>`).join("")}</select></label>` : ""}
