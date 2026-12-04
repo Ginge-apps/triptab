@@ -286,8 +286,9 @@ details.more[open]>summary svg{transform:rotate(90deg)}
 .brand span{color:var(--accent)}
 
 /* Overlays */
-.roast-card{position:fixed;left:50%;bottom:calc(84px + var(--safe-b));transform:translateX(-50%);z-index:61;background:var(--fg);color:var(--bg);padding:12px 14px;border-radius:14px;width:min(440px,calc(100% - 24px));box-shadow:0 8px 24px rgba(0,0,0,.3);display:grid;gap:10px}
-.roast-card.top{top:calc(12px + var(--safe-t, 0px));bottom:auto}.roast-card[hidden]{display:none}.roast-card .rc-row{display:flex;gap:8px;flex-wrap:wrap}.roast-card .btn{min-height:40px}
+.roast-card{position:fixed;left:8px;right:8px;top:calc(8px + var(--safe-t, 0px));z-index:61;background:var(--fg);color:var(--bg);padding:14px 14px 12px;border-radius:16px;max-width:560px;margin:0 auto;box-shadow:0 10px 30px rgba(0,0,0,.35);display:grid;gap:10px;animation:rcDown .28s ease-out}
+@keyframes rcDown{from{transform:translateY(-120%);opacity:0}to{transform:none;opacity:1}}
+.roast-card[hidden]{display:none}.roast-card .rc-row{display:flex;gap:8px;flex-wrap:wrap}.roast-card .btn{min-height:40px}.roast-card .rc-hear{width:100%}
 .toast{position:fixed;left:50%;bottom:calc(84px + var(--safe-b));transform:translateX(-50%);z-index:60;background:var(--fg);color:var(--bg);padding:11px 16px;border-radius:12px;font-weight:500;max-width:calc(100% - 32px);box-shadow:0 8px 24px rgba(0,0,0,.25);pointer-events:none}
 /* A toast never blocks a tap, and with a sheet open it moves to the top so it can't cover the sheet's buttons (K17 R42) */
 .toast.top{bottom:auto;top:calc(12px + var(--safe-t))}
@@ -399,7 +400,7 @@ const CFG = window.TRIPTAB_CONFIG || {};
 const APP = CFG.appName || "Ted's Tab";
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const VERSION = "2.4.15";
+const VERSION = "2.4.17";
 // Stop pinch zoom from the iPhone gesture system. Double-tap zoom is stopped by touch-action in the CSS.
 document.addEventListener("gesturestart", e => e.preventDefault(), { passive: false });
 // Everything in a trip is typed by people who hold the trip code, so nothing from the database goes on screen unchecked.
@@ -691,24 +692,42 @@ function sfx(name) { if (S.settings.sound) try { SFX[name](); } catch {} }
    ROAST_BEAT_MS is the pause between the two. Most phones add a little of their own before a new line starts. */
 const ROAST_BEAT_MS = 250;
 let sayToken = 0;
-function say(text, voice, tag) {
-  if (!S.settings.voice || !("speechSynthesis" in window)) return;
+/* v2.4.16: iPhone fixes. Safari only lets a page talk after a tap has "unlocked" speech, and it can silently drop a line that is
+   spoken in the same instant as cancel(). So: the first tap anywhere in the app unlocks speech with a silent line; cancel() only runs
+   when something is actually talking, then waits a moment; lines are kept referenced so the phone doesn't drop them mid-sentence; and
+   if the voice hasn't started within 2.5 seconds the roast banner offers "Tap to hear it" (a tap always works on iPhone). */
+let speechReady = false;
+const sayKeep = [];
+function speechUnlock() {
+  if (speechReady || !("speechSynthesis" in window)) return;
+  try { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; sayKeep.push(u); speechSynthesis.speak(u); speechReady = true; } catch {}
+}
+["touchend", "click", "keydown"].forEach(ev => document.addEventListener(ev, speechUnlock, { capture: true, passive: true }));
+function say(text, voice, tag, onFail) {
+  if (!S.settings.voice || !("speechSynthesis" in window)) return false;
   const [rate, pitch] = ROAST_VOICES[voice] || [1.03, 1];
   const my = ++sayToken;
-  const mk = t => { const u = new SpeechSynthesisUtterance(t); u.rate = rate; u.pitch = pitch; return u; };
-  try {
-    speechSynthesis.cancel();
-    const u = mk(text);
+  const mk = t => { const u = new SpeechSynthesisUtterance(t); u.rate = rate; u.pitch = pitch; sayKeep.push(u); if (sayKeep.length > 8) sayKeep.shift(); return u; };
+  const speak = u => { try { if (speechSynthesis.paused) speechSynthesis.resume(); speechSynthesis.speak(u); } catch {} };
+  const go = () => {
+    if (my !== sayToken) return;
+    const u = mk(text); let started = false;
+    u.onstart = () => { started = true; };
     if (tag) {
       let done = false;
-      const next = () => { if (done || my !== sayToken) return; done = true; setTimeout(() => { if (my === sayToken) try { speechSynthesis.speak(mk(tag)); } catch {} }, ROAST_BEAT_MS); };
+      const next = () => { if (done || my !== sayToken) return; done = true; setTimeout(() => { if (my === sayToken) speak(mk(tag)); }, ROAST_BEAT_MS); };
       u.onend = next;
       // Backup for phones that skip the end signal: watch for speech to start and then stop
       let seen = false, waits = 0;
-      const poll = setInterval(() => { if (done || my !== sayToken) return clearInterval(poll); if (speechSynthesis.speaking) seen = true; else if (seen || ++waits > 40) { clearInterval(poll); next(); } }, 100);
+      const poll = setInterval(() => { if (done || my !== sayToken) return clearInterval(poll); if (speechSynthesis.speaking || started) seen = true; if (seen && !speechSynthesis.speaking) { clearInterval(poll); next(); } else if (!seen && ++waits > 40) { clearInterval(poll); done = true; } }, 100);
     }
-    speechSynthesis.speak(u);
+    speak(u);
+    if (onFail) setTimeout(() => { if (my === sayToken && !started && !speechSynthesis.speaking) onFail(); }, 2500);
+  };
+  try {
+    if (speechSynthesis.speaking || speechSynthesis.pending) { speechSynthesis.cancel(); setTimeout(go, 150); } else go();
   } catch {}
+  return true;
 }
 /* v2.4.15 Roast library v3 (K31): [id, heat 0 Clean to 3 Unhinged, pack A any / G guys / W girls, voice, o owes most / b big spender, joke, money tag]
    The joke never carries the amount; the money tag does, spoken after a short pause (ROAST_BEAT_MS).
@@ -871,7 +890,7 @@ function roastData(kind, pid, a, amt, d) {
     if (f.np === 0 && f.day >= 2 && f.inTrip && f.shared.length >= 3) add("DT02", 0, "News Anchor", `Day ${f.day} update. ${n} still hasn't paid for a single thing.`, `Running total: you owe ${a}. The streak is alive.`);
     if (f.np === 0 && !f.inTrip && f.shared.length >= 3) add("DT02", 0, "News Anchor", `Trip's over. ${n} still hasn't paid for a single thing.`, `Running total: you owe ${a}. Any day now.`);
     if (cheap) add("DT03", 0, "Best Man", `${n} paid for ${cheap}. That's it. That's the list.`, `And yet, you owe ${a}.`);
-    if (f.top) add("DT04", 0, "Nature Narrator", `${n} had a share of ${roastName(f.top)}. ${n} skipped the part where you pay for it.`, `You owe ${a}. ${roastName(f.top, true)} sends its regards.`);
+    if (f.top) add("DT04", 0, "Nature Narrator", `${n} had a share of ${roastName(f.top)}. ${n} skipped the part where you pay for it.`, `You owe ${a}. Regards from ${roastName(f.top)}.`);
     if (f.drinks.length >= 3 && !f.drinksPaid) add("DT05", 1, "Bartender", `${f.drinks.length} rounds of drinks this trip. ${n} had a share of every one and bought exactly none.`, `You owe ${a}. This round's on you.`);
     add("DT06", 0, "News Anchor", `The group has covered ${n} more than ${n}'s own bank has.`, `You owe the group ${a}. Overdraft fees apply.`);
     if (f.meals.length >= 3 && f.mealsPaid <= 1) add("DT07", 0, "Bartender", `${n} has been to ${f.meals.length} group meals and picked up ${f.mealsPaid ? "one check" : "no checks"}.`, `Check, please. You owe ${a}.`);
@@ -885,10 +904,16 @@ function roastData(kind, pid, a, amt, d) {
 /* v2.4.15 Funny or not: after each roast the crew can tap Funny or Not funny. The vote is saved on the voter's own crew record
    (roastVotes, keyed by line id), so no database rules change is needed. The organizer sees the tally under Trip settings. */
 let roastCardT;
+function roastHearIt(r) {
+  const w = $("#roastCard"); if (!w || w.hidden || w.dataset.id !== r.id || $(".rc-hear", w)) return;
+  const b = document.createElement("button"); b.className = "btn small rc-hear"; b.textContent = "Tap to hear it";
+  b.onclick = () => { b.remove(); speechReady = false; speechUnlock(); say(r.text, r.voice, r.tag, () => toast("Still no voice. Check the phone's volume and the silent switch, and that Voice is on in Settings.", 5000)); clearTimeout(roastCardT); roastCardT = setTimeout(() => w.hidden = true, 15000); };
+  w.insertBefore(b, w.querySelector(".rc-row"));
+}
 function roastCard(r, shownTag) {
   let w = $("#roastCard"); if (!w) { w = document.createElement("div"); w.id = "roastCard"; w.className = "roast-card"; w.setAttribute("role", "status"); document.body.append(w); }
-  w.innerHTML = `<div class="rc-text">${esc(r.text)} <b>${esc(shownTag)}</b></div><div class="rc-row"><button class="btn small" data-rv="u">Funny</button><button class="btn small quiet" data-rv="d">Not funny</button><button class="btn small quiet" data-rv="x" aria-label="Close">Close</button></div>`;
-  w.classList.toggle("top", sheetStack.length > 0); w.hidden = false; clearTimeout(roastCardT); roastCardT = setTimeout(() => w.hidden = true, 15000);
+  w.dataset.id = r.id; w.innerHTML = `<div class="rc-text">${esc(r.text)} <b>${esc(shownTag)}</b></div><div class="rc-row"><button class="btn small" data-rv="u">Funny</button><button class="btn small quiet" data-rv="d">Not funny</button><button class="btn small quiet" data-rv="x" aria-label="Close">Close</button></div>`;
+  w.hidden = false; clearTimeout(roastCardT); roastCardT = setTimeout(() => w.hidden = true, 15000);
   w.querySelectorAll("[data-rv]").forEach(b => b.onclick = () => {
     w.hidden = true; clearTimeout(roastCardT); const v = b.dataset.rv; if (v === "x") return;
     LS.set("rv:" + S.tripId + ":" + r.id, v);
@@ -1664,7 +1689,7 @@ function tease(pid) {
   if (v > -5) { toast(`${short(pid)} is square, or close enough. No roast today.`); return; }
   const spoken = spokenMoney(v, tripCur()), shown = fmt(-v, tripCur());
   const r = roastData("o", pid, spoken) || roastLine("o", short(pid), spoken);
-  sfx("sad"); roastCard(r, r.tag.replace(spoken, shown)); setTimeout(() => say(r.text, r.voice, r.tag), 600);
+  sfx("sad"); roastCard(r, r.tag.replace(spoken, shown)); setTimeout(() => say(r.text, r.voice, r.tag, () => roastHearIt(r)), 600);
 }
 // Before anyone adds an expense the app needs to know who they are, so the payer defaults correctly
 /* ---------- Getting back in on a new phone (v2.4.8) ---------- */
@@ -2142,7 +2167,7 @@ function openExpenseForm(d, opts = {}) {
     if (!d.id && !rec.refund && rec.paidBy !== KITTY && !["Deposit", "Lodging"].includes(rec.category) && tot >= bigThreshold()) {
       const who = short(rec.paidBy);
       sfx("big"); stamp("Big spender", `${who} · ${fmt(tot, cur)}`);
-      if (S.settings.tease && !personById(rec.paidBy).noRoast) { const sp = spokenMoney(tot, cur), dd = roastName(rec) || "that"; const r = roastData("b", rec.paidBy, sp, tot, dd) || roastLine("b", who, sp, dd, 1); setTimeout(() => { say(r.text, r.voice, r.tag); roastCard(r, r.tag.replace(sp, fmt(tot, cur))); }, 700); }
+      if (S.settings.tease && !personById(rec.paidBy).noRoast) { const sp = spokenMoney(tot, cur), dd = roastName(rec) || "that"; const r = roastData("b", rec.paidBy, sp, tot, dd) || roastLine("b", who, sp, dd, 1); setTimeout(() => { roastCard(r, r.tag.replace(sp, fmt(tot, cur))); say(r.text, r.voice, r.tag, () => roastHearIt(r)); }, 700); }
     } else { sfx("add"); toast(d.id ? "Saved" : `Added ${fmt(expTotal(rec), cur)}`); }
   }
   draw(); ensureRate();
@@ -3119,12 +3144,16 @@ async function calendarFile(dated, calName, how) {
 }
 
 /* ---- group text: Messages opens with every number on the trip filled in ---- */
-function groupTextBody() {
+function groupTextBody(o = {}) {
   const t = S.trip, nxt = S.plan.find(it => { const e = planEnd(it); return e != null && e > Date.now(); });
   const dates = t.start ? shortDate(t.start) + (t.end ? " to " + shortDate(t.end) : "") : "";
+  const c = S.tripId, url = location.origin + location.pathname;
   const lines = [`${t.name}${dates ? " (" + dates + ")" : ""}`];
   if (nxt) lines.push(`Up next: ${nxt.title}${planStart(nxt) != null ? ", " + clockOnly(planStart(nxt), nxt.tz) + " " + zoneShort(planStart(nxt), nxt.tz) : ""}`);
-  lines.push(`Join with code ${S.tripId}: ${location.origin}${location.pathname}`);
+  lines.push(`Join with code ${c}: ${url}`);
+  // v2.4.16: the organizer can add install steps (first text) and update steps (after a new version goes out)
+  if (o.install) lines.push("", `NEW TO ${APP.toUpperCase()}`, "iPhone: open the link in Safari (not Chrome or Gmail). Tap the menu in the address bar, then Share, then Add to Home Screen. Keep Open as Web App on, tap Add. Open it from the new icon, tap Join with code, enter " + c + ", then tap your name.", "Android: open the link in Chrome. Tap the three dots, then Add to home screen or Install app. Open it from the new icon, tap Join with code if needed, enter " + c + ", then tap your name.");
+  if (o.update) lines.push("", `ALREADY HAVE IT? GET THE NEW VERSION (${VERSION})`, `iPhone: swipe up from the bottom and pause, swipe ${APP} away, then open it again from the Home Screen icon. Do that twice.`, `Android: open your recent apps, swipe ${APP} away, then open it again from the icon. Do that twice.`, `Check: Settings shows Version ${VERSION}. For the roast voice, turn the volume up and the silent switch off.`);
   return lines.join("\n");
 }
 function textCrew() {
@@ -3134,12 +3163,20 @@ function textCrew() {
   if (!nums.length) return toast("No numbers yet. On Crew, tap a name and add a mobile number.", 4500);
   const missing = others.length - nums.length;
   // v2.4.14 (K15 T23): iPhone needs its own group format or it keeps only the first number. Copy buttons are the fallback.
-  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent), body = groupTextBody();
-  const href = ios ? `sms://open?addresses=${nums.join(",")}&body=${encodeURIComponent(body)}` : `sms:${nums.join(",")}?body=${encodeURIComponent(body)}`;
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  const o = { install: others.some(p => !p.uid), update: true };
+  const hrefOf = body => ios ? `sms://open?addresses=${nums.join(",")}&body=${encodeURIComponent(body)}` : `sms:${nums.join(",")}?body=${encodeURIComponent(body)}`;
+  const body0 = groupTextBody(o);
+  const sw = (id, on, label, hint) => `<label class="toggle"><span>${label}<br><span class="hint">${hint}</span></span><button type="button" class="switch" role="switch" aria-checked="${on}" id="${id}"></button></label>`;
   openSheet(`${sheetHead("Text the crew")}<div class="stack"><p class="muted" style="margin:0">${nums.length} ${nums.length > 1 ? "numbers" : "number"} go in the group text.${missing > 0 ? ` ${missing} ${missing > 1 ? "people have" : "person has"} no number yet.` : ""}</p>
-    <a class="btn primary block" href="${esc(href)}">Open Messages</a>
+    ${sw("tcInstall", o.install, "Include install steps", "iPhone and Android steps to add the app and join this trip.")}
+    ${sw("tcUpdate", o.update, "Include update steps", `How to get Version ${VERSION} on a phone that already has the app.`)}
+    <a class="btn primary block" id="tcGo" href="${esc(hrefOf(body0))}">Open Messages</a>
     <span class="hint">If Messages shows only one person, copy the numbers and the message instead.</span>
-    <div class="two"><button class="btn ghost" data-act="copy" data-text="${esc(nums.join(", "))}">Copy numbers</button><button class="btn ghost" data-act="copy" data-text="${esc(body)}">Copy message</button></div></div>`);
+    <div class="two"><button class="btn ghost" data-act="copy" data-text="${esc(nums.join(", "))}">Copy numbers</button><button class="btn ghost" data-act="copy" id="tcCopy" data-text="${esc(body0)}">Copy message</button></div></div>`, { onMount(sh) {
+    const sync = () => { const b = groupTextBody(o); $("#tcGo", sh).href = hrefOf(b); $("#tcCopy", sh).dataset.text = b; };
+    [["#tcInstall", "install"], ["#tcUpdate", "update"]].forEach(([id, k]) => { $(id, sh).onclick = e => { o[k] = !o[k]; e.currentTarget.setAttribute("aria-checked", o[k]); sync(); }; });
+  } });
 }
 
 /* ---- the plan view ---- */
