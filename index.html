@@ -249,6 +249,7 @@ details.more[open]>summary svg{transform:rotate(90deg)}
 .seg{display:grid;grid-template-columns:1fr 1fr;background:var(--surface-2);border-radius:var(--r-btn);padding:3px;gap:3px}
 .seg button{min-height:40px;border-radius:9px;font-weight:600;font-size:15px;color:var(--muted)}
 .seg button[aria-pressed="true"]{background:var(--surface);color:var(--fg);box-shadow:var(--shadow-1)}
+.tap-row{cursor:pointer}.amt-btn{background:none;border:0;padding:6px 0;font:inherit;color:inherit;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}.st-row{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:start;padding:10px 0;border-bottom:1px solid var(--line,rgba(127,127,127,.2))}.st-row:last-child{border-bottom:0}.st-row .st-t{font-weight:600;min-width:0;overflow-wrap:anywhere}.st-row .st-s{font-size:var(--fs-sm);color:var(--ink2,inherit);opacity:.8}.st-row .st-a{text-align:right;font-weight:600;white-space:nowrap}.st-row .st-b{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}.st-tot{display:grid;grid-template-columns:1fr auto;gap:4px 10px}
 .bal-row{display:grid;grid-template-columns:minmax(80px,120px) 1fr 86px;gap:10px;align-items:center;font-size:14px}
 .bal-track{position:relative;height:16px}
 @media (max-width:359px){.bal-row{grid-template-columns:1fr auto}.bal-track{display:none}}
@@ -400,7 +401,7 @@ const CFG = window.TRIPTAB_CONFIG || {};
 const APP = CFG.appName || "Ted's Tab";
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const VERSION = "2.4.17";
+const VERSION = "2.4.18";
 // Stop pinch zoom from the iPhone gesture system. Double-tap zoom is stopped by touch-action in the CSS.
 document.addEventListener("gesturestart", e => e.preventDefault(), { passive: false });
 // Everything in a trip is typed by people who hold the trip code, so nothing from the database goes on screen unchecked.
@@ -1515,7 +1516,7 @@ function renderSettle(bal) {
   const C = Object.fromEntries(centsOf(B));  // same whole cents as the plan, so the list adds to exactly zero
   const max = Math.max(1, ...keys.map(k => Math.abs(B[k]?.net || 0)));
   const rows = keys.map(k => { const v = (C[k] ?? 0) / 100; const w = Math.abs(v) / max * 50;
-    return `<div class="bal-row${k === KITTY ? " pot-row" : ""}"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(label(k))}${k === KITTY ? " cash" : ""}</span><span class="bal-track"><span class="bal-bar" style="${v >= 0 ? `left:50%;width:${w}%;background:var(--good)` : `right:50%;width:${w}%;background:var(--bad)`}"></span></span><span class="num ${v > .004 ? "good" : v < -.004 ? "bad" : "muted"}" style="text-align:right;font-weight:600">${sfmt(v, cur)}</span></div>`; }).join("");
+    return `<div class="bal-row${k === KITTY ? " pot-row" : " tap-row"}"${k === KITTY ? "" : ` data-act="statement" data-pid="${esc(lead(k))}" role="button" aria-label="What makes up ${esc(label(k))}'s share"`}><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(label(k))}${k === KITTY ? " cash" : ""}</span><span class="bal-track"><span class="bal-bar" style="${v >= 0 ? `left:50%;width:${w}%;background:var(--good)` : `right:50%;width:${w}%;background:var(--bad)`}"></span></span><span class="num ${v > .004 ? "good" : v < -.004 ? "bad" : "muted"}" style="text-align:right;font-weight:600">${sfmt(v, cur)}</span></div>`; }).join("");
   // WS9: your own payments first, with the pay link as the one primary button
   const meP = myPid(), meK = meP ? (byHH ? unitKey(meP) : meP) : null;
   const mine = x => meK && (x.from === meK || x.to === meK);
@@ -1534,9 +1535,9 @@ function renderSettle(bal) {
   const pays = [...S.payments].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   const me = myPid(), stub = me && bal[me] ? homeStub(bal, me) : null;
   // "pass-stub" and "big" are the hooks the test suite reads for this person's figure (same cents as the Settle rows)
-  const hero = stub ? `<div class="section"><div class="card money-hero pass-stub"><span class="label">${esc(stub.label)}</span><span class="money-big big num ${stub.cents > 0 ? "good" : stub.cents < 0 ? "bad" : ""}">${fmt(Math.abs(stub.cents) / 100, cur)}</span>${stub.split ? `<span class="muted num" style="font-size:var(--fs-sm)">${esc(stub.split)}</span>` : ""}</div></div>` : "";
+  const hero = stub ? `<div class="section"><div class="card money-hero pass-stub"><span class="label">${esc(stub.label)}</span><span class="money-big big num ${stub.cents > 0 ? "good" : stub.cents < 0 ? "bad" : ""}">${fmt(Math.abs(stub.cents) / 100, cur)}</span>${stub.split ? `<span class="muted num" style="font-size:var(--fs-sm)">${esc(stub.split)}</span>` : ""}</div><button class="btn ghost block my-share" data-act="statement" data-pid="${esc(me)}">What makes up my share</button></div>` : "";
   return `${hero}
-  ${S.expenses.some(e => e.currency && e.currency !== cur) ? `<div class="section"><span class="hint">Some expenses were in other currencies and converted at estimated rates, so balances are close but may differ slightly from what cards actually charged.</span></div>` : ""}<div class="section"><div class="section-head"><span class="label">Balances${byHH ? " by household" : ""}</span><span class="muted" style="font-size:var(--fs-sm)">green is owed, red owes</span></div><div class="card stack">${rows || '<span class="muted">Add your crew first.</span>'}</div>
+  ${S.expenses.some(e => e.currency && e.currency !== cur) ? `<div class="section"><span class="hint">Some expenses were in other currencies and converted at estimated rates, so balances are close but may differ slightly from what cards actually charged.</span></div>` : ""}<div class="section"><div class="section-head"><span class="label">Balances${byHH ? " by household" : ""}</span><span class="muted" style="font-size:var(--fs-sm)">green is owed, red owes · tap a name for the detail</span></div><div class="card stack">${rows || '<span class="muted">Add your crew first.</span>'}</div>
     ${households().length ? isOrganizer() ? `<label class="toggle"><span style="font-size:14px">Settle by household</span><button class="switch" role="switch" aria-checked="${byHH}" data-act="toggle-hh"></button></label>` : `<span class="hint">${byHH ? "Settling by household" : "Settling person by person"}, set by the organizer.</span>` : ""}</div>
   <div class="section"><div class="section-head"><span class="label">Who pays whom</span>
     ${isOrganizer() ? "" : `<span class="muted" style="font-size:var(--fs-sm)">${mode === "hub" ? "Everyone settles with " + esc(short(hubP)) : "Fewest payments"} (set by the organizer)</span>`}</div>
@@ -1624,7 +1625,7 @@ function renderCrew(bal) {
   return `<div class="section"><div class="section-head"><span class="label">${S.people.length} people${households().length ? " · " + households().length + (households().length > 1 ? " households" : " household") : ""}</span></div>
     <div class="card list">${S.people.map(p => `<div class="list-row"><span class="avatar" style="background:${p.color}">${esc(initials(p.nickname || p.name))}</span>
       <div class="grow"><div class="lr-t">${esc(p.nickname || p.name)}</div><div class="lr-s">${meta(p)}</div></div>
-      <span class="num lr-amt ${(C[p.id] ?? 0) > 0 ? "good" : (C[p.id] ?? 0) < 0 ? "bad" : "muted"}">${sfmt((C[p.id] ?? 0) / 100, cur)}</span>
+      <button class="num lr-amt amt-btn ${(C[p.id] ?? 0) > 0 ? "good" : (C[p.id] ?? 0) < 0 ? "bad" : "muted"}" data-act="statement" data-pid="${p.id}" aria-label="What makes up ${esc(dn(p))}'s share">${sfmt((C[p.id] ?? 0) / 100, cur)}</button>
       ${canEditPerson(p) ? `<button class="icon-btn chev" data-act="edit-person" data-pid="${p.id}" aria-label="Edit ${esc(dn(p))}">${ICON.chev}</button>` : `<span class="chev-gap"></span>`}</div>`).join("") || '<span class="muted">No one yet.</span>'}</div>
     <div class="two"><button class="btn primary" data-act="add-person">${ICON.plus} Add person</button><button class="btn ghost" data-act="paste-names">Paste names</button></div>
     ${"contacts" in navigator && "select" in (navigator.contacts || {}) ? `<button class="btn ghost block" data-act="contacts">Pick from contacts</button>` : ""}
@@ -3178,6 +3179,86 @@ function textCrew() {
     [["#tcInstall", "install"], ["#tcUpdate", "update"]].forEach(([id, k]) => { $(id, sh).onclick = e => { o[k] = !o[k]; e.currentTarget.setAttribute("aria-checked", o[k]); sync(); }; });
   } });
 }
+
+/* ---------- What makes up a share, and Question this (v2.4.18, Ted Dec 7) ----------
+   Read-only. Uses the same payerMap, shareMap and whole cents as the Settle tab; changes no money math and writes nothing.
+   Question this opens a text to the organizer with the expense filled in; the organizer fixes the expense as today (D4). */
+function statementData(pid) {
+  const bal = computeBalances(S.people, S.expenses, S.payments);
+  const rows = S.expenses.map(e => { const sm = shareMap(e); return { e, sh: sm[pid] || 0, pd: payerMap(e)[pid] || 0, n: Object.keys(sm).filter(k => Math.abs(sm[k]) > .004).length }; })
+    .filter(r => Math.abs(r.sh) > .004 || Math.abs(r.pd) > .004)
+    .sort((a, b) => (a.e.date || "").localeCompare(b.e.date || "") || (a.e.createdAt || 0) - (b.e.createdAt || 0));
+  const pays = S.payments.filter(x => x.from === pid || x.to === pid).sort((a, b) => (a.date || "").localeCompare(b.date || "") || (a.createdAt || 0) - (b.createdAt || 0));
+  const b = bal[pid] || { paid: 0, share: 0, sent: 0, recv: 0, net: 0 };
+  const cents = Object.fromEntries(centsOf(bal))[pid] ?? 0;
+  return { rows, pays, b, cents };
+}
+const stWays = r => r.n > 1 ? `split ${r.n} ways` : r.n === 1 ? "just you" : "";
+function stPayLine(x, pid) { const other = x.from === pid ? x.to : x.from; return x.from === pid ? (x.to === KITTY ? `Put into the ${potName()}` : `Paid ${short(other)}`) : (x.from === KITTY ? `Paid out from the ${potName()}` : `Received from ${short(other)}`); }
+function statementText(pid) {
+  const cur = tripCur(), { rows, pays, b, cents } = statementData(pid), nm = short(pid);
+  const L = [`${S.trip.name}: what makes up ${nm}'s share`, ""];
+  for (const r of rows) L.push(`${r.e.date ? shortDate(r.e.date) + " " : ""}${r.e.description || r.e.category || "Expense"}: ${fmt(expTotal(r.e), cur)}${r.n ? ", " + stWays(r).replace("just you", "just " + nm) : ""}${Math.abs(r.sh) > .004 ? `, share ${fmt(r.sh, cur)}` : ""}${Math.abs(r.pd) > .004 ? `, paid ${fmt(r.pd, cur)}` : ""}`);
+  if (pays.length) { L.push(""); for (const x of pays) L.push(`${x.date ? shortDate(x.date) + " " : ""}${stPayLine(x, pid)}: ${fmt(+x.amount || 0, cur)}`); }
+  L.push("", `Share of costs ${fmt(b.share, cur)}. Paid ${fmt(b.paid, cur)}.${b.sent || b.recv ? ` Payments sent ${fmt(b.sent, cur)}, received ${fmt(b.recv, cur)}.` : ""}`);
+  L.push(cents > 0 ? `${nm} is owed ${fmt(cents / 100, cur)}.` : cents < 0 ? `${nm} owes ${fmt(-cents / 100, cur)}.` : `${nm} is square.`);
+  return L.join("\n");
+}
+function smsHref(nums, body) { const ios = /iPhone|iPad|iPod/.test(navigator.userAgent); return ios ? `sms://open?addresses=${nums.join(",")}&body=${encodeURIComponent(body)}` : `sms:${nums.join(",")}?body=${encodeURIComponent(body)}`; }
+const phoneOf = p => (p?.phone || "").replace(/\D/g, "").length >= 7 ? p.phone.replace(/[^+0-9]/g, "") : "";
+function openStatement(pid) {
+  if (!pid || !S.people.some(p => p.id === pid)) return;
+  const cur = tripCur(), me = myPid(), org = isOrganizer(), mine = pid === me, nm = short(pid);
+  const { rows, pays, b, cents } = statementData(pid);
+  const u = unitsMap()[unitKey(pid)], inHH = !!S.trip.byHousehold && u && u.members.length > 1;
+  const canAsk = !org && mine;  // crew question their own charges; the organizer just taps the expense and fixes it
+  const row = r => `<div class="st-row"><div class="st-t" data-act="exp" data-id="${r.e.id}" role="button" style="cursor:pointer">${esc(r.e.description || r.e.category || "Expense")}<div class="st-s">${esc([r.e.date ? shortDate(r.e.date) : "", fmt(expTotal(r.e), cur) + " total", stWays(r), Math.abs(r.pd) > .004 ? (mine ? "you" : nm) + " paid " + fmt(r.pd, cur) : ""].filter(Boolean).join(" · "))}</div></div>
+      <div class="st-a num">${Math.abs(r.sh) > .004 ? fmt(r.sh, cur) : `<span class="muted">${fmt(0, cur)}</span>`}</div>
+      ${canAsk && Math.abs(r.sh) > .004 ? `<div class="st-b"><button class="btn small quiet" data-act="question" data-id="${r.e.id}" data-pid="${pid}">Question this</button></div>` : ""}</div>`;
+  const others = S.people.filter(p => p.id !== pid && p.id !== me);
+  const sendTo = org && !mine ? personById(pid) : null, sendNum = phoneOf(sendTo);
+  const sh = openSheet(`${sheetHead(mine ? "What makes up my share" : nm + "'s share")}
+    <div class="stack">
+      <div class="card stack" style="gap:6px"><div class="st-tot num">
+        <span>Share of costs</span><b>${fmt(b.share, cur)}</b>
+        <span>Paid for the group</span><b>${fmt(b.paid, cur)}</b>
+        ${b.sent > .004 ? `<span>Payments sent</span><b>${fmt(b.sent, cur)}</b>` : ""}${b.recv > .004 ? `<span>Payments received</span><b>${fmt(b.recv, cur)}</b>` : ""}
+        <span><b>${cents > 0 ? (mine ? "You are owed" : nm + " is owed") : cents < 0 ? (mine ? "You owe" : nm + " owes") : "Square"}</b></span><b class="${cents > 0 ? "good" : cents < 0 ? "bad" : ""}" style="font-size:var(--fs-lg)">${fmt(Math.abs(cents) / 100, cur)}</b></div>
+        <span class="hint">Paid for the group${b.sent > .004 ? " plus payments sent" : ""}, less the share of costs${b.recv > .004 ? " and payments received" : ""}.${inHH ? ` ${esc(u.label)} settles as one household; the Settle tab shows the household total.` : ""}</span></div>
+      <div class="section-head"><span class="label">${rows.length} ${rows.length === 1 ? "expense" : "expenses"}</span><span class="muted" style="font-size:var(--fs-sm)">${mine ? "your" : esc(nm) + "'s"} share</span></div>
+      <div class="card">${rows.map(row).join("") || `<span class="muted">Not in any expenses yet.</span>`}</div>
+      ${pays.length ? `<span class="label">Payments</span><div class="card">${pays.map(x => `<div class="list-row"><div class="grow">${esc(stPayLine(x, pid))}<div class="muted" style="font-size:var(--fs-sm)">${esc(x.date ? shortDate(x.date) : "")}</div></div><span class="num" style="font-weight:600">${fmt(+x.amount || 0, cur)}</span></div>`).join("")}</div>` : ""}
+      <span class="hint">${canAsk ? `Something look wrong? Tap Question this to text ${esc(organizerName())} with the details. Tap any expense to see who paid and who was in it.` : `Tap any expense to see who paid and who was in it${org ? ", and to fix it" : ""}.`}</span>
+      ${sendNum ? `<a class="btn ghost block" href="${esc(smsHref([sendNum], statementText(pid)))}">Text this to ${esc(nm)}</a>` : ""}
+      <button class="btn ghost block" data-act="share-statement" data-pid="${pid}">${sendTo ? "Share another way" : "Share or copy"}</button>
+      ${others.length || (me && !mine) ? `<span class="label">See someone else</span><div class="chips">${S.people.filter(p => p.id !== pid).map(p => `<button class="chip" data-act="statement-swap" data-pid="${p.id}">${esc(dn(p))}</button>`).join("")}</div>` : ""}
+    </div>`, { skin: skinOf(S.trip) });
+  return sh;
+}
+function questionText(e, pid, why = "") {
+  const cur = tripCur(), sh = shareMap(e)[pid] || 0, n = Object.values(shareMap(e)).filter(v => Math.abs(v) > .004).length;
+  return [`Question on ${S.trip.name}: ${e.description || e.category || "Expense"}${e.date ? ", " + shortDate(e.date) : ""}, ${fmt(expTotal(e), cur)} total${n > 1 ? ", split " + n + " ways" : ""}. ${short(pid)}'s share: ${fmt(sh, cur)}.`, why.trim() ? why.trim() : ""].filter(Boolean).join("\n");
+}
+function openQuestion(id, pid) {
+  const e = S.expenses.find(x => x.id === id); if (!e) return toast("That expense was removed or changed. Close and reopen.");
+  const op = organizerPid(), num = op ? phoneOf(personById(op)) : "", on = organizerName();
+  openSheet(`${sheetHead("Question this")}
+    <div class="stack">
+      <div class="card" style="white-space:pre-wrap;font-size:var(--fs-sm)" id="qPrev">${esc(questionText(e, pid))}</div>
+      <label class="field"><span class="label">What looks wrong (optional)</span><textarea class="input" id="qWhy" rows="3" maxlength="400" placeholder="e.g. I left before dinner, or I only had two drinks"></textarea></label>
+      ${num ? `<a class="btn primary block" id="qGo" href="${esc(smsHref([num], questionText(e, pid)))}">Text ${esc(on)}</a>` : `<span class="hint">${esc(on)} has no mobile number on the Crew tab, so send this in your group chat or however you reach ${esc(on)}.</span>`}
+      <button class="btn ${num ? "ghost" : "primary"} block" id="qShare">${num ? "Send another way" : "Send or copy"}</button>
+      <span class="hint">${esc(on)} fixes the expense and your total updates for everyone. Nothing changes until then.</span>
+    </div>`, { skin: skinOf(S.trip), onMount(sh) {
+    const body = () => questionText(e, pid, $("#qWhy", sh).value);
+    $("#qWhy", sh).oninput = () => { $("#qPrev", sh).textContent = body(); if ($("#qGo", sh)) $("#qGo", sh).href = smsHref([num], body()); };
+    $("#qShare", sh).onclick = () => shareText(body(), S.trip.name + " question", "the question");
+  } });
+}
+ACT.statement = el => openStatement(el.dataset.pid);
+ACT["statement-swap"] = el => { closeSheet(); openStatement(el.dataset.pid); };
+ACT["share-statement"] = el => shareText(statementText(el.dataset.pid), S.trip.name + " share", "the breakdown");
+ACT.question = el => openQuestion(el.dataset.id, el.dataset.pid);
 
 /* ---- the plan view ---- */
 function planCard(it, draft) {
