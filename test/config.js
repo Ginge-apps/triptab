@@ -1,0 +1,57 @@
+// Skins test copy. No keys and no sync: everything stays on this phone, apart from the live app and its trips.
+// The same index.html as the live app reads this file, so what works here works there.
+window.TRIPTAB_CONFIG = { appName: "Skins Test", space: "test", firebase: {}, claudeProxy: "", appKey: "" };
+// The name an iPhone offers under the icon, so the test copy is never mistaken for the live app.
+(function () { var m = document.querySelector('meta[name="apple-mobile-web-app-title"]'); if (m) m.content = "Skins Test"; document.title = "Skins Test"; })();
+
+// Sample trips, one per look, written once. The crew are made up.
+(function () {
+  var SEED = "2", P = "tt-test:";
+  try { if (localStorage.getItem(P + "seed") === SEED) return; } catch (e) { return; }
+  var CREW = ["Ted", "Mack", "Rory", "Duke", "Sal", "Hank", "Gus", "Nate", "Vince", "Walt", "Cal", "Ozzy"];
+  var GIRLS = ["Lexi", "Dana", "Mo", "Bea", "Tess", "Kim", "Josie", "Carmen", "Pam", "Ruth", "Nell", "Viv"];
+  var FAMILIES = ["The Bakers", "The Garcias", "The Larsens", "The Murphys", "The Patels", "The Kims", "The Webers", "The Rossis", "The Novaks", "The Carters", "The Dunns", "The Reeds"];
+  var SINGLES = ["Jules", "Nico", "Tasha", "Andre", "Priya", "Luca", "Simone", "Kai", "Zoe", "Marco", "Ines", "Remy"];
+  var CREWS = { girls: GIRLS, camping: FAMILIES, singles: SINGLES };
+  var COLORS = ["#e4572e", "#2e86ab", "#7a9e2b", "#8e44ad", "#d35f8d", "#c08a1e", "#16a085", "#5d6d7e", "#c0392b", "#2c7be5", "#9b6a3c", "#0f8b8d"];
+  // code, look, name, from, to, first day, last day, currency, crew size, bills: [day, category, what, amount, who paid]
+  var T = [
+    ["CAMPFR", "camping", "Camp Wanna-Buy", "", "", "2026-07-09", "2026-07-12", "USD", 7, [[0, "Lodging", "Two lake sites, three nights", 432, 0], [0, "Groceries", "S'mores, hot dogs, ice", 252, 1], [1, "Food", "Ice cream", 41.5, 3], [1, "Activities", "Canoes, two hours", 168, 2], [2, "Food", "Ice cream", 38, 5]]],
+    ["SINGLE", "singles", "Plus None", "DTW", "AUS", "2026-02-12", "2026-02-15", "USD", 7, [[0, "Transport", "Cabs from the airport", 88, 3], [1, "Drinks", "Rooftop bar, all of it", 742, 0], [1, "Food", "Tacos at two in the morning", 294, 4], [2, "Activities", "Dance class, two left feet", 210, 1], [2, "Drinks", "One more place", 96, 2]]],
+    ["TROPIC", "tropical", "Shore Thing", "DTW", "SJU", "2026-01-15", "2026-01-20", "USD", 7, [[0, "Transport", "Van to the beach", 120, 1], [1, "Activities", "Boat to the reef, masks and all", 595, 0], [1, "Drinks", "Coconuts, round three", 189, 4], [2, "Food", "Fish on the sand", 312, 2], [3, "Drinks", "The last night", 148, 5]]],
+    ["MCARLO", "montecarlo", "Monte Carlo Weekend", "DTW", "NCE", "2026-05-21", "2026-05-24", "EUR", 7, [[0, "Transport", "Water taxi", 210, 2], [0, "Drinks", "Welcome round", 126, 1], [1, "Lodging", "Two suites", 2940, 3], [2, "Food", "Dinner on the port", 986, 0], [2, "Drinks", "Casino terrace", 214, 5]]],
+    ["VEGASB", "vegas", "Vegas, Baby", "DTW", "LAS", "2025-06-04", "2025-06-07", "USD", 8, [[0, "Transport", "Cabs from the airport", 94.5, 4], [0, "Drinks", "Lobby bar", 188, 2], [1, "Food", "Steakhouse dinner", 1212.4, 0], [1, "Activities", "Pool cabana", 692, 1], [2, "Drinks", "Bottle service", 860, 6]]],
+    ["LONDON", "london", "London Calling", "DTW", "LHR", "2024-09-10", "2024-09-14", "GBP", 6, [[0, "Transport", "Train into town", 150, 1], [1, "Drinks", "Pub, first round", 48.6, 3], [2, "Food", "Sunday roast, early", 318.6, 0], [2, "Activities", "Theatre tickets", 424, 5], [3, "Drinks", "Pub, last round", 61.2, 2]]],
+    ["POOLUP", "girls", "Pool Club", "ORD", "PSP", "2024-04-09", "2024-04-12", "USD", 7, [[0, "Lodging", "The pink house", 1960, 2], [1, "Drinks", "Pool bar", 408, 4], [2, "Activities", "Boat for the day", 980, 0], [2, "Food", "Tacos for everybody", 187.5, 1], [2, "Drinks", "Champagne, obviously", 264, 5]]],
+    ["CABINS", "guys", "Cabin Weekend", "DTW", "TVC", "2023-10-16", "2023-10-18", "USD", 7, [[0, "Lodging", "Cabin, two nights", 750, 6], [0, "Groceries", "Steaks and ice", 346.35, 0], [0, "Drinks", "Beer run", 118.2, 3], [1, "Drinks", "Second beer run", 96.4, 1], [1, "Activities", "Pontoon", 280, 4]]],
+    ["GOLFIN", "golf", "The Buddies Cup", "DTW", "MYR", "2023-03-12", "2023-03-15", "USD", 8, [[0, "Lodging", "Villa on the 18th", 2240, 1], [1, "Activities", "Greens fees", 1995, 0], [1, "Food", "Turn dogs and beers", 315, 4], [1, "Drinks", "The 19th hole", 176, 2], [2, "Drinks", "Closest to the pin", 142, 7]]],
+    ["MOTORS", "detroit", "Detroit Muscle", "", "DTW", "2022-08-14", "2022-08-16", "USD", 5, [[0, "Food", "Coney dogs, late", 163.8, 0], [0, "Drinks", "Dive bar", 88, 2], [1, "Activities", "Riverfront seats", 1000, 4], [1, "Transport", "Parking, twice", 60, 1], [2, "Drinks", "One for the road", 74, 3]]],
+    ["TOKYOS", "tokyo", "Tokyo After Dark", "DTW", "HND", "2022-04-02", "2022-04-09", "JPY", 7, [[0, "Transport", "Train passes", 98000, 3], [1, "Drinks", "Highballs", 14700, 2], [2, "Food", "Yakitori counter", 61600, 0], [2, "Activities", "Karaoke box", 33000, 1], [3, "Drinks", "One more place", 21000, 5]]],
+    ["ROADIE", "roadtrip", "Route to Nowhere", "ORD", "LAX", "2021-07-10", "2021-07-18", "USD", 4, [[0, "Transport", "Gas and jerky", 142.18, 0], [1, "Lodging", "Motel, two rooms", 260, 2], [2, "Food", "Diner breakfast", 58.4, 1], [2, "Drinks", "Roadhouse", 72, 3], [3, "Transport", "Gas again", 88.7, 1]]],
+    ["POWDER", "alpine", "Powder Week", "DTW", "GVA", "2021-01-23", "2021-01-30", "CHF", 9, [[0, "Lodging", "Chalet", 5400, 3], [1, "Drinks", "Apres, day one", 162, 6], [2, "Activities", "Lift passes", 1620, 0], [2, "Food", "Fondue, too much", 580, 4], [3, "Drinks", "Apres, day three", 198, 1]]],
+    ["WHEELS", "passport", "Wheels Up", "DTW", "CDG", "2020-10-03", "2020-10-17", "USD", 6, [[0, "Transport", "Six seats, one stop", 2700, 0], [0, "Food", "Lounge, three hours", 330, 5], [1, "Lodging", "First two nights", 1480, 2], [1, "Drinks", "Wine by the river", 96, 1], [2, "Drinks", "Wine, again", 112, 4]]],
+    ["DOLCEV", "riviera", "La Dolce Vita", "JFK", "NAP", "2020-06-18", "2020-06-25", "EUR", 6, [[0, "Lodging", "Villa with the view", 3300, 1], [1, "Drinks", "Aperitivo", 84, 2], [2, "Activities", "Boat to the grotto", 980, 0], [2, "Food", "Lunch into dinner", 552, 5], [3, "Drinks", "Last limoncello", 66, 3]]],
+    ["FISHIN", "fishing", "Gone Fishin'", "DTW", "MQT", "2020-05-14", "2020-05-17", "USD", 5, [[0, "Lodging", "Lake cabin", 700, 3], [1, "Groceries", "Bait, ice and beer", 184.2, 0], [1, "Drinks", "Dockside", 64, 1], [2, "Transport", "Boat gas", 92, 4], [2, "Drinks", "The one that got away", 71.5, 2]]],
+    ["DEERCP", "hunting", "Deer Camp", "", "", "2019-11-13", "2019-11-16", "USD", 7, [[0, "Lodging", "Cabin, three nights", 720, 0], [0, "Groceries", "Chili and beer", 164.5, 5], [1, "Food", "Diner at 4 a.m.", 98.6, 2], [2, "Drinks", "The local tavern", 134, 1], [2, "Drinks", "The local tavern, again", 88, 6]]],
+    ["SAFARI", "safari", "Out of Office", "DTW", "JRO", "2019-08-08", "2019-08-17", "USD", 6, [[0, "Lodging", "Camp, three nights", 3960, 1], [1, "Drinks", "Sundowners", 438, 4], [3, "Activities", "Dawn game drive", 1440, 0], [3, "Tips", "Guides", 240, 2], [3, "Drinks", "Campfire", 96, 3]]],
+    ["ARCADE", "arcade", "Insert Coin", "DTW", "ORD", "2019-02-19", "2019-02-21", "USD", 7, [[0, "Lodging", "Hotel by the arcade", 780, 2], [1, "Activities", "All-night passes", 420, 0], [1, "Food", "Pizza at 1 a.m.", 311.4, 4], [1, "Drinks", "Round one", 98, 3], [1, "Drinks", "Bonus round", 112, 1]]],
+    ["GAMEDY", "gameday", "The Away Game", "DTW", "CHI", "2018-04-09", "2018-04-11", "USD", 7, [[0, "Transport", "Van and a driver", 480, 5], [1, "Activities", "Dugout seats", 735, 0], [1, "Food", "Hot dogs and nachos", 311, 6], [1, "Drinks", "First inning", 91, 2], [1, "Drinks", "Extra innings", 119, 1]]],
+    ["CRUISE", "cruise", "Seas the Day", "DTW", "MIA", "2018-03-06", "2018-03-13", "USD", 12, [[0, "Transport", "Cabs to the port", 132, 7], [2, "Activities", "Catamaran day", 1560, 0], [2, "Drinks", "Swim-up bar", 256, 6], [3, "Food", "Dinner in port", 742, 3], [3, "Drinks", "Midnight deck", 188, 9]]]
+  ];
+  var db = {}, ids = [], uid = "local-tester", put = function (k, v) { localStorage.setItem(P + k, JSON.stringify(v)); };
+  T.forEach(function (t) {
+    var id = t[0], base = "trips/" + id, names = CREWS[t[1]] || CREW, n = t[8], split = {}, at = new Date(t[5] + "T12:00:00Z").getTime();
+    ids.push(id); put("me:" + id, "p0");
+    db[base] = { name: t[2], from: t[3], to: t[4], start: t[5], end: t[6], currency: t[7], skin: t[1], createdBy: uid, createdAt: at, settleMode: "fewest", hub: null, rates: {}, rateMode: "daily", multiCurrency: false, picker: "wheel", roast: { heat: 0, pack: "A" } };
+    for (var i = 0; i < n; i++) { split["p" + i] = 1; db[base + "/people/p" + i] = { name: names[i], nickname: /^The /.test(names[i]) ? names[i] : "", household: "", order: i, color: COLORS[i], venmo: "", revolut: "", zelle: "", paypal: "", other: "", cards: "", uid: i ? null : uid, away: [], weight: 1 }; }
+    t[9].forEach(function (b, j) {
+      var day = new Date(at + b[0] * 864e5).toISOString().slice(0, 10);
+      db[base + "/expenses/e" + j] = { description: b[2], amount: b[3], currency: t[7], rate: null, date: day, category: b[1], paidBy: "p" + b[4], payers: null, split: split, mode: "even", items: null, refund: false, note: "", source: "manual", hasReceipt: false, createdAt: at + b[0] * 864e5 + j * 6e4, createdBy: uid };
+    });
+  });
+  try { put("localuid", uid); put("localdb", db); put("trips", ids); put("lastTrip", null); localStorage.setItem(P + "seed", SEED); } catch (e) {}
+})();
+
+// COMMENT TOOL (carry this block over when config.js is rebuilt). The Comment tab on the right edge, for testers.
+// A separate file, so index.html stays exactly the release build. Written in place so it is ready before the app starts.
+document.write('<script src="feedback.js"><\/script>');
