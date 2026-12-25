@@ -44,23 +44,26 @@
     },
     picture: function (key, id) { return token().then(function (a) { return call(DB + key + "/receipts/" + id, { headers: { Authorization: "Bearer " + a.id } }); }).then(function (d) { return plain(d).img; }); }
   };
+  // One comment onto the board. Any page in the test folder may use this: load feedback.js with window.TT_READER = true, then
+  // TTFeedback.send(TTFeedback.readKey(), { id: TTFeedback.newId(), who, kind, text, at, topic: "Sound", sound, set, tags, heard, look, place }).
+  api.newId = newId;
+  api.send = function (key, c) {
+    return token().then(function (a) {
+      // The board uses the shape of an expense of zero, which the database already accepts, so no rules change was needed
+      var d = { amount: 0, currency: "USD", category: "Feedback", description: c.kind || "Comment", note: c.text || "", createdBy: a.uid, createdAt: c.at, who: c.who, place: c.place || "", look: c.look || "", trip: c.trip || "", point: c.point || "", x: c.x == null ? -1 : c.x, y: c.y == null ? -1 : c.y, w: c.w || 0, h: c.h || 0, phone: c.phone || "", version: c.version || "", hasPic: !!c.pic, topic: c.topic || "Screen", sound: c.sound || "", tags: c.tags || "", heard: c.heard || "", set: c.set || "" };
+      return post(DB + key + "/expenses?documentId=" + c.id, fields(d), a.id).catch(already)
+        .then(function () { if (c.pic) return post(DB + key + "/receipts?documentId=" + c.id, fields({ img: c.pic }), a.id).catch(already); });
+    });
+  };
   if (window.TT_READER) return;   // comments.html only needs the part above
 
   /* ---------- Sending, with a waiting list for no signal ---------- */
   var KEY = api.readKey(), busy = false, state = "";
-  function sendOne(c) {
-    return token().then(function (a) {
-      // The board uses the shape of an expense of zero, which the database already accepts, so no rules change was needed
-      var d = { amount: 0, currency: "USD", category: "Feedback", description: c.kind || "Comment", note: c.text, createdBy: a.uid, createdAt: c.at, who: c.who, place: c.place, look: c.look, trip: c.trip, point: c.point, x: c.x, y: c.y, w: c.w, h: c.h, phone: c.phone, version: c.version, hasPic: !!c.pic };
-      return post(DB + KEY + "/expenses?documentId=" + c.id, fields(d), a.id).catch(already)
-        .then(function () { if (c.pic) return post(DB + KEY + "/receipts?documentId=" + c.id, fields({ img: c.pic }), a.id).catch(already); });
-    });
-  }
   function flush() {
     var q = get("out", []);
     if (busy || !KEY || !q.length) return Promise.resolve();
     busy = true;
-    return sendOne(q[0]).then(function () {
+    return api.send(KEY, q[0]).then(function () {
       set("out", get("out", []).filter(function (c) { return c.id !== q[0].id; }));
       busy = false; state = ""; mine(q[0].id, { sent: true }); return flush();
     }, function (e) { busy = false; state = e.status === 403 ? "refused" : "waiting"; console.warn("Comment not sent yet:", e.message); paint(); });
@@ -76,6 +79,19 @@
   }
   addEventListener("online", flush); setInterval(flush, 30000);
   document.addEventListener("visibilitychange", function () { if (!document.hidden) flush(); });
+
+  /* ---------- Sounds ----------
+     Every look has the general choices below. A game can also name the sound it just played, so testers can pick it and hear it again:
+       dispatchEvent(new CustomEvent("tt-sound", { detail: { id: "tokyo-pin", name: "Ball hits a pin", play: function () {}, set: "wood", setName: "Wooden pegs" } }))
+     play, set and setName are optional. set says which version of the sound it was. */
+  var heard = [], TAGS = ["Soothing", "Fun", "Too loud", "Too quiet", "Too sharp", "Annoying", "Gets old fast", "Doesn't fit"];
+  addEventListener("tt-sound", function (e) { var d = e.detail || {}; if (!d.id || !d.name) return;
+    var h = { key: d.id + "/" + (d.set || ""), set: String(d.set || "").slice(0, 40), play: d.play, name: (String(d.name).slice(0, 60) + (d.setName ? ", " + String(d.setName).slice(0, 40) : "")) };
+    heard = [h].concat(heard.filter(function (o) { return o.key !== h.key; })).slice(0, 5); });
+  function choices(place) {
+    var named = heard.map(function (h) { return h.name; });
+    return named.concat(/game/.test(place) ? ["All of this game's sounds", "While it plays", "The moment it picks", "Winner tune"] : ["App sounds", "Roast voice", "Spoken sign"], ["No sound at all"]);
+  }
 
   /* ---------- Which screen are they on ---------- */
   function text(el, n) { return el ? (el.innerText || el.textContent || "").replace(/\s+/g, " ").trim().slice(0, n || 80) : ""; }
@@ -104,6 +120,8 @@
     ".top{display:flex;justify-content:space-between;align-items:center;gap:12px}h2{font-size:22px;line-height:1.2;margin:0;font-weight:700}.x{min-width:44px;min-height:44px;font-weight:600;color:#5d616a;margin-right:-6px}" +
     "p{margin:8px 0 0}.muted{color:#5d616a;font-size:14px}.kinds{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 0}" +
     ".kinds button{min-height:48px;border-radius:14px;background:#f0f0f3;font-weight:600;font-size:15px;padding:0 4px}.kinds button[aria-pressed=true]{background:#15171c;color:#fff}" +
+    ".seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:12px;background:#f0f0f3;border-radius:14px;padding:4px}.seg button{min-height:44px;border-radius:11px;font-weight:600;font-size:15px}.seg button[aria-pressed=true]{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2)}" +
+    ".chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{min-height:44px;padding:0 14px;border-radius:22px;border:1.5px solid #c9ccd3;font-weight:600;font-size:15px}.chips button[aria-pressed=true]{background:#15171c;border-color:#15171c;color:#fff}.lab{margin:14px 0 6px;font-weight:600;font-size:14px}" +
     "label{display:block;margin:14px 0 6px;font-weight:600;font-size:14px}textarea,input[type=text]{width:100%;font:inherit;font-size:16px;color:inherit;background:#fff;border:1.5px solid #8b8f99;border-radius:14px;padding:12px}textarea{min-height:96px;resize:vertical;display:block}" +
     ".two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.quiet{min-height:48px;border-radius:14px;border:1.5px solid #c9ccd3;font-weight:600;font-size:15px;padding:4px 8px}" +
     ".go{width:100%;min-height:54px;border-radius:16px;background:#15171c;color:#fff;font-weight:700;margin-top:14px}.err{color:#b3261e;font-weight:600;font-size:14px}" +
@@ -116,7 +134,7 @@
   var host, root, wrap, draft = null, view = "", inHist = false, swallow = false;
   function $(q) { return wrap.querySelector(q); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
-  function where(c) { return [c.trip, c.place].filter(Boolean).join(", "); }
+  function where(c) { return [c.trip, c.place, c.sound && "sound: " + c.sound].filter(Boolean).join(", "); }
 
   // The phone's Back button closes this form first, and the app underneath never notices
   addEventListener("popstate", function (e) {
@@ -133,21 +151,26 @@
     if (view === "" || view === "aim") { var old = $(".scrim"); if (old) old.remove(); }
     $(".tab").hidden = view !== "";
     if (view === "hello") sheet("<div class='top'><h2>Try it and tell us what you think</h2></div><p>This is a test copy with made-up trips. You can't break anything, and no real money is involved.</p>" +
-      "<ol><li>Open a few trips. Each one has its own look.</li><li>Tap Spin to see who buys the next round. Every look has its own game.</li><li>Add an expense and look at Settle.</li></ol>" +
+      "<ol><li>Open a few trips. Each one has its own look.</li><li>Tap Spin to see who buys the next round. Every look has its own game.</li><li>Turn your sound on, and turn off silent mode. Tell us which sounds you like and which bother you.</li><li>Add an expense and look at Settle.</li></ol>" +
       "<p>Tap <b>Comment</b> on the right edge of any screen, any time. Slide it up or down if it is in the way.</p><label for='n'>Your first name</label><input id='n' type='text' maxlength='40' autocomplete='given-name' value='" + esc(get("who", "")) + "'>" + noKey() + "<button class='go' data-f='start'>Start</button>");
     if (view === "form") {
-      sheet("<div class='top'><h2>Comment</h2><button class='x' data-f='close'>Close</button></div><p class='muted'>About: " + esc(where(draft)) + "</p>" +
+      var snd = draft.topic === "Sound", again = heard.filter(function (h) { return h.play && h.name === draft.sound; })[0];
+      sheet("<div class='top'><h2>Comment</h2><button class='x' data-f='close'>Close</button></div><p class='muted'>About: " + esc([draft.trip, draft.place].filter(Boolean).join(", ")) + "</p>" +
+        "<div class='seg' role='group' aria-label='What is this about'><button data-topic='Screen' aria-pressed='" + !snd + "'>The screen</button><button data-topic='Sound' aria-pressed='" + snd + "'>The sounds</button></div>" +
+        (snd ? "<p class='lab'>Which sound?</p>" + chips("sound", choices(draft.place), [draft.sound]) + (again ? "<button class='link' data-f='again'>Hear it again</button>" : "") : "") +
         "<div class='kinds' role='group' aria-label='How do you feel about it'>" + ["Love it", "It's OK", "Not for me"].map(function (k) { return "<button data-k=\"" + k + "\" aria-pressed='" + (draft.kind === k) + "'>" + k + "</button>"; }).join("") + "</div>" +
+        (snd ? "<p class='lab'>Tap any that fit</p>" + chips("tag", TAGS, draft.tags) + "<p class='lab'>How did you listen?</p>" + chips("heard", ["Phone speaker", "Headphones"], [draft.heard]) : "") +
         "<label for='t'>What would you change, or what did you like?</label><textarea id='t' maxlength='900'>" + esc(draft.text) + "</textarea>" +
         (get("who", "") ? "" : "<label for='n'>Your first name</label><input id='n' type='text' maxlength='40'>") +
-        "<div class='two'><button class='quiet' data-f='aim'>" + (draft.point ? "Point somewhere else" : "Point at it") + "</button><button class='quiet' data-f='pic'>" + (draft.pic ? "Change screenshot" : "Add a screenshot") + "</button></div><input id='file' type='file' accept='image/*' hidden>" +
-        (draft.point ? "<p class='muted'>Pointing at: " + esc(draft.point) + "</p>" : "") +
-        (draft.pic ? "<div class='pic'><img alt='Your screenshot' src='" + draft.pic + "'><button class='link' data-f='nopic'>Remove</button></div>" : "") +
+        (snd ? "" : "<div class='two'><button class='quiet' data-f='aim'>" + (draft.point ? "Point somewhere else" : "Point at it") + "</button><button class='quiet' data-f='pic'>" + (draft.pic ? "Change screenshot" : "Add a screenshot") + "</button></div><input id='file' type='file' accept='image/*' hidden>") +
+        (!snd && draft.point ? "<p class='muted'>Pointing at: " + esc(draft.point) + "</p>" : "") +
+        (!snd && draft.pic ? "<div class='pic'><img alt='Your screenshot' src='" + draft.pic + "'><button class='link' data-f='nopic'>Remove</button></div>" : "") +
         "<p class='err' role='alert' hidden></p>" + noKey() + "<button class='go' data-f='send'>Send</button>" + (get("mine", []).length ? "<button class='link' data-f='mine' style='margin-top:8px'>See my comments (" + get("mine", []).length + ")</button>" : ""));
     }
     if (view === "mine") sheet("<div class='top'><h2>My comments</h2><button class='x' data-f='close'>Close</button></div>" + noKey() + (state === "refused" ? "<p class='err'>The comment board turned this down. Please tell whoever sent you the link.</p>" : "") + "<div class='list'>" +
-      (get("mine", []).slice().reverse().map(function (m) { return "<div class='item'><div><b>" + esc(m.kind || "Comment") + "</b>" + (m.text ? "<br>" + esc(m.text) : "") + "<br><span class='muted'>" + esc(where(m)) + ". " + (m.sent ? "Sent" : "Waiting to send") + "</span></div><button class='link' data-del='" + m.id + "'>Delete</button></div>"; }).join("") || "<p class='muted'>Nothing yet.</p>") + "</div>");
+      (get("mine", []).slice().reverse().map(function (m) { return "<div class='item'><div><b>" + esc(m.kind || "Comment") + "</b>" + (m.tags && m.tags.length ? "<br>" + esc(m.tags) : "") + (m.text ? "<br>" + esc(m.text) : "") + "<br><span class='muted'>" + esc(where(m)) + ". " + (m.sent ? "Sent" : "Waiting to send") + "</span></div><button class='link' data-del='" + m.id + "'>Delete</button></div>"; }).join("") || "<p class='muted'>Nothing yet.</p>") + "</div>");
   }
+  function chips(kind, list, on) { return "<div class='chips' role='group'>" + list.map(function (t) { return "<button data-" + kind + "=\"" + esc(t) + "\" aria-pressed='" + (on.indexOf(t) >= 0) + "'>" + esc(t) + "</button>"; }).join("") + "</div>"; }
   function noKey() { return KEY ? "" : "<p class='err'>To send comments, open the full link you were texted. Until then they wait on this phone.</p>"; }
   function sheet(html) {
     var s = $(".scrim"), y = s ? s.firstChild.scrollTop : 0;
@@ -193,9 +216,12 @@
   function send() {
     keepText();
     var t = draft.text.trim();
-    if (!t && !draft.kind && !draft.pic) return err("Pick one of the three buttons or write something first.");
+    var snd = draft.topic === "Sound";
+    if (snd && !draft.sound) return err("Pick which sound you mean.");
+    if (snd && !t && !draft.kind && !draft.tags.length && draft.sound !== "No sound at all") return err("Tell us what you think of it: tap one or write something.");
+    if (!snd && !t && !draft.kind && !draft.pic) return err("Pick one of the three buttons or write something first.");
     if (!get("who", "")) return err("Add your first name so we know who said it.");
-    var c = Object.assign({}, draft, { id: newId(), text: t, who: get("who", ""), at: Date.now(), w: innerWidth, h: innerHeight, phone: phone(), version: window.TT_TEST_BUILD || "" });
+    var c = Object.assign({}, draft, { id: newId(), text: t, who: get("who", ""), at: Date.now(), w: innerWidth, h: innerHeight, phone: phone(), version: window.TT_TEST_BUILD || "", tags: snd ? draft.tags.join(", ") : "", sound: snd ? draft.sound : "", heard: snd ? draft.heard : "", set: snd ? draft.set || "" : "" }, snd ? { pic: "", point: "", x: -1, y: -1 } : {});
     if (!set("out", get("out", []).concat([c]))) return err("This phone is out of space for the screenshot. Remove it and send again.");
     var m = Object.assign({}, c, { pic: !!c.pic, sent: false }); set("mine", get("mine", []).concat([m]));
     draft = null; close(); 
@@ -217,8 +243,13 @@
       if (slid) { slid = false; if (e.target.closest(".tab")) return; }
       var b = e.target.closest("button"), f = b && b.dataset.f;
       if (!b) { if (e.target.className === "scrim" && view !== "hello") { keepText(); close(); } return; }
-      if (b.className === "tab") { var h = here(); if (!draft || draft.place !== h.place || draft.trip !== h.trip) draft = Object.assign({ kind: "", text: draft ? draft.text : "", point: "", x: -1, y: -1, pic: "" }, h); return open("form"); }
+      if (b.className === "tab") { var h = here(); if (!draft || draft.place !== h.place || draft.trip !== h.trip) draft = Object.assign({ topic: "Screen", sound: "", tags: [], heard: get("heard", ""), kind: "", text: draft ? draft.text : "", point: "", x: -1, y: -1, pic: "" }, h); return open("form"); }
       if (b.dataset.k) { keepText(); draft.kind = draft.kind === b.dataset.k ? "" : b.dataset.k; return paint(); }
+      if (b.dataset.topic) { keepText(); draft.topic = b.dataset.topic; return paint(); }
+      if (b.dataset.sound) { keepText(); draft.sound = draft.sound === b.dataset.sound ? "" : b.dataset.sound; var hs = heard.filter(function (h) { return h.name === draft.sound; })[0]; draft.set = hs ? hs.set : ""; return paint(); }
+      if (b.dataset.tag) { keepText(); var i = draft.tags.indexOf(b.dataset.tag); if (i < 0) draft.tags.push(b.dataset.tag); else draft.tags.splice(i, 1); return paint(); }
+      if (b.dataset.heard) { keepText(); draft.heard = b.dataset.heard; set("heard", draft.heard); return paint(); }
+      if (f === "again") { heard.forEach(function (h) { if (h.play && h.name === draft.sound) try { h.play(); } catch (x) {} }); return; }
       if (b.dataset.del) { b.disabled = true; var m = get("mine", []).find(function (x) { return x.id === b.dataset.del; }); return m && remove(m).catch(function () { b.disabled = false; say("Could not delete it. Check your signal and try again."); }); }
       if (f === "close") { keepText(); close(); }
       if (f === "start") { keepText(); if (!get("who", "")) return $("#n").focus(); set("hello", 1); close(); }

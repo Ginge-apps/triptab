@@ -17,7 +17,7 @@ article{border-bottom:1px solid var(--line);padding:16px 0;display:flex;gap:16px
 </style></head><body><main>
 <header><h1>Test comments</h1><div class="row"><button id="copy" hidden>Copy all as text</button><button id="again">Refresh</button></div></header>
 <p id="msg" class="muted" role="status">Loading</p>
-<section id="out" hidden><div class="row"><select id="who" aria-label="Person"></select><select id="look" aria-label="Look"></select></div>
+<section id="out" hidden><div class="row"><select id="who" aria-label="Person"></select><select id="look" aria-label="Look"></select><select id="topic" aria-label="About"><option value="*">Screens and sounds</option><option value="Screen">Screens</option><option value="Sound">Sounds</option></select></div>
 <div id="tally"></div><h2>Every comment, newest first</h2><div id="list"></div></section>
 </main>
 <script>window.TT_READER = true;</script><script src="feedback.js"></script>
@@ -29,7 +29,7 @@ article{border-bottom:1px solid var(--line);padding:16px 0;display:flex;gap:16px
   var look = function (k) { return !k ? "Outside a trip" : LOOKS[k] || k.charAt(0).toUpperCase() + k.slice(1); };
   var when = function (t) { return new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); };
   var uniq = function (k) { return all.map(function (c) { return c[k] || ""; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).sort(); };
-  function shown() { return all.filter(function (c) { return ($("who").value === "*" || c.who === $("who").value) && ($("look").value === "*" || (c.look || "") === $("look").value); }); }
+  function shown() { return all.filter(function (c) { return ($("who").value === "*" || c.who === $("who").value) && ($("look").value === "*" || (c.look || "") === $("look").value) && ($("topic").value === "*" || (c.topic || "Screen") === $("topic").value); }); }
   function load() {
     if (!KEY) { $("msg").textContent = "Open the full link to this page. The part after the # is the key to the comments."; return; }
     $("again").disabled = true;
@@ -45,14 +45,17 @@ article{border-bottom:1px solid var(--line);padding:16px 0;display:flex;gap:16px
   }
   function draw() {
     var cs = shown(), t = {};
-    cs.forEach(function (c) { var k = c.look || ""; t[k] = t[k] || { "Love it": 0, "It's OK": 0, "Not for me": 0, n: 0 }; t[k].n++; if (c.description in t[k]) t[k][c.description]++; });
-    $("tally").innerHTML = "<h2>By look</h2><div class='scroll'><table><tr><th>Look</th><th class='n'>Love it</th><th class='n'>It's OK</th><th class='n'>Not for me</th><th class='n'>Comments</th></tr>" + Object.keys(t).sort(function (a, b) { return t[b]["Love it"] - t[b]["Not for me"] - t[a]["Love it"] + t[a]["Not for me"]; }).map(function (k) { return "<tr><td>" + esc(look(k)) + "</td>" + ["Love it", "It's OK", "Not for me", "n"].map(function (x) { return "<td class='n'>" + (t[k][x] || "") + "</td>"; }).join("") + "</tr>"; }).join("") + "</table></div>";
-    $("list").innerHTML = cs.map(function (c) { return "<article><div><span class='k " + (c.description === "Love it" ? "up" : c.description === "Not for me" ? "down" : "") + "'>" + esc(c.description) + "</span> from " + esc(c.who) + (c.note ? "<p>" + esc(c.note) + "</p>" : "<br>") + "<span class='muted'>" + esc([c.look && look(c.look), c.trip, c.place].filter(Boolean).join(", ")) + (c.point ? ". Pointing at: " + esc(c.point) : "") + "<br>" + esc(when(c.createdAt)) + ", " + esc(c.phone) + "</span></div>" + (c.hasPic ? "<a data-pic='" + esc(c.id) + "' target='_blank' rel='noopener'><img alt='Screenshot from " + esc(c.who) + "'></a>" : "") + "</article>"; }).join("") || "<p class='muted'>Nothing matches.</p>";
+    cs.filter(function (c) { return c.topic !== "Sound"; }).forEach(function (c) { var k = c.look || ""; t[k] = t[k] || { "Love it": 0, "It's OK": 0, "Not for me": 0, n: 0 }; t[k].n++; if (c.description in t[k]) t[k][c.description]++; });
+    $("tally").innerHTML = !Object.keys(t).length ? "" : "<h2>By look</h2><div class='scroll'><table><tr><th>Look</th><th class='n'>Love it</th><th class='n'>It's OK</th><th class='n'>Not for me</th><th class='n'>Comments</th></tr>" + Object.keys(t).sort(function (a, b) { return t[b]["Love it"] - t[b]["Not for me"] - t[a]["Love it"] + t[a]["Not for me"]; }).map(function (k) { return "<tr><td>" + esc(look(k)) + "</td>" + ["Love it", "It's OK", "Not for me", "n"].map(function (x) { return "<td class='n'>" + (t[k][x] || "") + "</td>"; }).join("") + "</tr>"; }).join("") + "</table></div>";
+    var so = cs.filter(function (c) { return c.topic === "Sound"; }), g = {};
+    so.forEach(function (c) { var k = look(c.look) + ": " + c.sound; g[k] = g[k] || { n: 0, tags: {} }; g[k].n++; (c.tags ? c.tags.split(", ") : []).concat(c.description !== "Comment" ? [c.description] : []).forEach(function (t) { g[k].tags[t] = (g[k].tags[t] || 0) + 1; }); });
+    if (so.length) $("tally").innerHTML += "<h2>By sound</h2><div class='scroll'><table><tr><th>Sound</th><th>What they said</th><th class='n'>Comments</th></tr>" + Object.keys(g).sort(function (a, b) { return g[b].n - g[a].n; }).map(function (k) { return "<tr><td>" + esc(k) + "</td><td>" + esc(Object.keys(g[k].tags).sort(function (a, b) { return g[k].tags[b] - g[k].tags[a]; }).map(function (t) { return t + (g[k].tags[t] > 1 ? " (" + g[k].tags[t] + ")" : ""); }).join(", ")) + "</td><td class='n'>" + g[k].n + "</td></tr>"; }).join("") + "</table></div>";
+    $("list").innerHTML = cs.map(function (c) { return "<article><div><span class='k " + (c.description === "Love it" ? "up" : c.description === "Not for me" ? "down" : "") + "'>" + esc(c.description) + "</span> from " + esc(c.who) + (c.sound ? "<br><b>Sound: " + esc(c.sound) + "</b>" : "") + (c.tags ? "<br>" + esc(c.tags) : "") + (c.note ? "<p>" + esc(c.note) + "</p>" : "<br>") + "<span class='muted'>" + esc([c.look && look(c.look), c.trip, c.place].filter(Boolean).join(", ")) + (c.point ? ". Pointing at: " + esc(c.point) : "") + "<br>" + esc(when(c.createdAt)) + ", " + esc([c.phone, c.heard].filter(Boolean).join(", ")) + "</span></div>" + (c.hasPic ? "<a data-pic='" + esc(c.id) + "' target='_blank' rel='noopener'><img alt='Screenshot from " + esc(c.who) + "'></a>" : "") + "</article>"; }).join("") || "<p class='muted'>Nothing matches.</p>";
     $("list").querySelectorAll("[data-pic]").forEach(function (a) { var id = a.dataset.pic; (pics[id] = pics[id] || F.picture(KEY, id)).then(function (src) { if (!/^data:image\/jpeg;base64,/.test(src)) return; a.firstChild.src = src; fetch(src).then(function (r) { return r.blob(); }).then(function (b) { a.href = URL.createObjectURL(b); }); }, function () { delete pics[id]; a.textContent = "Screenshot did not load"; }); });
   }
-  $("who").onchange = $("look").onchange = draw; $("again").onclick = load;
+  $("who").onchange = $("look").onchange = $("topic").onchange = draw; $("again").onclick = load;
   $("copy").onclick = function () {
-    var s = shown().map(function (c) { return c.who + ", " + c.description + ", " + [c.look && look(c.look), c.trip, c.place].filter(Boolean).join(", ") + (c.point ? ", pointing at: " + c.point : "") + "\n" + (c.note || "(no words)"); }).join("\n\n");
+    var s = shown().map(function (c) { return c.who + ", " + c.description + ", " + [c.look && look(c.look), c.trip, c.place].filter(Boolean).join(", ") +  (c.point ? ", pointing at: " + c.point : "") + (c.sound ? ", sound: " + c.sound : "") + (c.tags ? ", " + c.tags : "") + (c.heard ? ", heard on: " + c.heard : "") + "\n" + (c.note || "(no words)"); }).join("\n\n");
     navigator.clipboard.writeText(s).then(function () { $("copy").textContent = "Copied"; setTimeout(function () { $("copy").textContent = "Copy all as text"; }, 1800); }, function () { $("copy").textContent = "Copy was blocked"; });
   };
   load();
