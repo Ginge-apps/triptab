@@ -153,7 +153,7 @@
     "The moment it picks": "Cuando elige",
     "Winner tune": "Melodía final",
     "App sounds": "Sonidos de la app",
-    "Roast voice": "Voz de las bromas",
+    "Roast voice": "Voz de la burla",
     "Spoken sign": "Letrero hablado",
     "No sound at all": "No se oye nada",
     "What would you change, or what did you like?": "¿Qué cambiarías o qué te gustó?",
