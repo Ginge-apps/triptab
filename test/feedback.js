@@ -50,7 +50,7 @@
   api.send = function (key, c) {
     return token().then(function (a) {
       // The board uses the shape of an expense of zero, which the database already accepts, so no rules change was needed
-      var d = { amount: 0, currency: "USD", category: "Feedback", description: c.kind || "Comment", note: c.text || "", createdBy: a.uid, createdAt: c.at, who: c.who, place: c.place || "", look: c.look || "", trip: c.trip || "", point: c.point || "", x: c.x == null ? -1 : c.x, y: c.y == null ? -1 : c.y, w: c.w || 0, h: c.h || 0, phone: c.phone || "", version: c.version || "", hasPic: !!c.pic, topic: c.topic || "Screen", sound: c.sound || "", tags: c.tags || "", heard: c.heard || "", set: c.set || "" };
+      var d = { amount: 0, currency: "USD", category: "Feedback", description: c.kind || "Comment", note: c.text || "", createdBy: a.uid, createdAt: c.at, who: c.who, place: c.place || "", look: c.look || "", trip: c.trip || "", point: c.point || "", x: c.x == null ? -1 : c.x, y: c.y == null ? -1 : c.y, w: c.w || 0, h: c.h || 0, phone: c.phone || "", version: c.version || "", hasPic: !!c.pic, topic: c.topic || "Screen", sound: c.sound || "", tags: c.tags || "", heard: c.heard || "", set: c.set || "", lang: c.lang || "en" };
       return post(DB + key + "/expenses?documentId=" + c.id, fields(d), a.id).catch(already)
         .then(function () { if (c.pic) return post(DB + key + "/receipts?documentId=" + c.id, fields({ img: c.pic }), a.id).catch(already); });
     });
@@ -112,6 +112,89 @@
   }
   useName();   // also covers sample trips that arrive later with an update
 
+  /* ---------- Spanish ----------
+     The app sets the page's language; these words follow it. Answers are saved in English either way, so the tallies stay together. */
+  var ES = {
+    "Try it and tell us what you think": "Pruébala y dinos qué te parece",
+    "This is a test copy with made-up trips. You can't break anything, and no real money is involved.": "Es una copia de prueba con viajes inventados. No puedes estropear nada y no hay dinero real.",
+    "Open a trip. You are one of the people on it.": "Abre un viaje. Eres una de las personas del grupo.",
+    "Tap the plus, add an expense and split it.": "Toca el signo más, agrega un gasto y divídelo.",
+    "Tap Settle to see who pays whom.": "Toca Saldar para ver quién le paga a quién.",
+    "Tap Spin to see who buys next. Every trip has its own game.": "Toca Girar para ver a quién le toca invitar. Cada viaje tiene su propio juego.",
+    "Turn your sound on and silent mode off. Try it out loud and with headphones.": "Activa el sonido y quita el modo silencio. Pruébala con el altavoz y con audífonos.",
+    "Tap <b>Comment</b> on the right edge of any screen, any time. Slide it up or down if it is in the way.": "Toca <b>Comentar</b> en el borde derecho de cualquier pantalla, cuando quieras. Deslízalo hacia arriba o abajo si estorba.",
+    "Your first name": "Tu nombre",
+    "Start": "Empezar",
+    "Comment": "Comentar",
+    "Comment on this screen": "Comentar esta pantalla",
+    "Close": "Cerrar",
+    "About:": "Sobre:",
+    "The screen": "La pantalla",
+    "The sounds": "Los sonidos",
+    "Which sound?": "¿Qué sonido?",
+    "Hear it again": "Escucharlo otra vez",
+    "Love it": "Me encanta",
+    "It's OK": "Está bien",
+    "Not for me": "No es para mí",
+    "Tap any that fit": "Toca las que correspondan",
+    "How did you listen?": "¿Cómo lo escuchaste?",
+    "Phone speaker": "Altavoz",
+    "Headphones": "Audífonos",
+    "Soothing": "Relajante",
+    "Fun": "Divertido",
+    "Too loud": "Muy fuerte",
+    "Too quiet": "Muy bajo",
+    "Too sharp": "Muy agudo",
+    "Annoying": "Molesto",
+    "Gets old fast": "Cansa rápido",
+    "Doesn't fit": "No combina",
+    "All of this game's sounds": "Todos los sonidos del juego",
+    "While it plays": "Mientras juega",
+    "The moment it picks": "Cuando elige",
+    "Winner tune": "Melodía final",
+    "App sounds": "Sonidos de la app",
+    "Roast voice": "Voz de las bromas",
+    "Spoken sign": "Letrero hablado",
+    "No sound at all": "No se oye nada",
+    "What would you change, or what did you like?": "¿Qué cambiarías o qué te gustó?",
+    "Point somewhere else": "Señalar otra parte",
+    "Point at it": "Señalarlo",
+    "Change screenshot": "Cambiar captura",
+    "Add a screenshot": "Agregar captura",
+    "Pointing at:": "Señalaste:",
+    "Remove": "Quitar",
+    "Send": "Enviar",
+    "See my comments": "Ver mis comentarios",
+    "My comments": "Mis comentarios",
+    "Delete": "Borrar",
+    "Sent": "Enviado",
+    "Waiting to send": "Esperando para enviar",
+    "Nothing yet.": "Todavía no hay nada.",
+    "The comment board turned this down. Please tell whoever sent you the link.": "No se aceptó el comentario. Avísale a quien te envió el enlace.",
+    "To send comments, open the full link you were texted. Until then they wait on this phone.": "Para enviar comentarios, abre el enlace completo que recibiste. Mientras tanto se guardan en este teléfono.",
+    "That picture could not be opened. Try a screenshot instead.": "No se pudo abrir la imagen. Prueba con una captura de pantalla.",
+    "Tap the part you mean": "Toca la parte que quieres señalar",
+    "Cancel": "Cancelar",
+    "Pick which sound you mean.": "Elige qué sonido es.",
+    "Tell us what you think of it: tap one or write something.": "Dinos qué te parece: toca una opción o escribe algo.",
+    "Pick one of the three buttons or write something first.": "Primero toca uno de los tres botones o escribe algo.",
+    "Add your first name so we know who said it.": "Escribe tu nombre para saber quién lo dijo.",
+    "This phone is out of space for the screenshot. Remove it and send again.": "No hay espacio para la captura en este teléfono. Quítala y vuelve a enviar.",
+    "Saved. It will send when there is signal.": "Guardado. Se enviará cuando haya señal.",
+    "Sent. Thank you.": "Enviado. Gracias.",
+    "Could not delete it. Check your signal and try again.": "No se pudo borrar. Revisa la señal e inténtalo otra vez.",
+    "Who's buying game": "Juego de quién invita",
+    "All trips": "Todos los viajes",
+    "Form": "Formulario",
+    "Trip": "Viaje",
+    "the background": "el fondo",
+    "the game": "el juego",
+    "the picture": "la imagen",
+    "sound: ": "sonido: "
+    };
+  function spanish() { return document.documentElement.lang === "es"; }
+  function tr(t) { return spanish() && ES[t] || t; }
+
   /* ---------- Which screen are they on ---------- */
   function text(el, n) { return el ? (el.innerText || el.textContent || "").replace(/\s+/g, " ").trim().slice(0, n || 80) : ""; }
   function here() {
@@ -153,7 +236,7 @@
   var host, root, wrap, draft = null, view = "", inHist = false, swallow = false;
   function $(q) { return wrap.querySelector(q); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
-  function where(c) { return [c.trip, c.place, c.sound && "sound: " + c.sound].filter(Boolean).join(", "); }
+  function where(c) { return [c.trip, tr(c.place), c.sound && tr("sound: ") + tr(c.sound)].filter(Boolean).join(", "); }
 
   // The phone's Back button closes this form first, and the app underneath never notices
   addEventListener("popstate", function (e) {
@@ -162,42 +245,42 @@
   }, true);
   function open(v) { view = v; if (!inHist) { history.pushState({ ttfb: 1 }, ""); inHist = true; } paint(); }
   function close() { view = ""; paint(); if (inHist) { inHist = false; swallow = true; history.back(); } }
-  function say(t) { var d = document.createElement("div"); d.className = "say"; d.setAttribute("role", "status"); d.textContent = t; wrap.append(d); setTimeout(function () { d.remove(); }, 3200); }
+  function say(t) { var d = document.createElement("div"); d.className = "say"; d.setAttribute("role", "status"); d.textContent = tr(t); wrap.append(d); setTimeout(function () { d.remove(); }, 3200); }
   function keepText() { if (draft && $("#t")) draft.text = $("#t").value; var n = wrap && $("#n"); if (n && n.value.trim()) set("who", n.value.trim().slice(0, 40)); }
 
   function paint() {
     if (!root) return;
     if (view === "" || view === "aim") { var old = $(".scrim"); if (old) old.remove(); }
     $(".tab").hidden = view !== "";
-    if (view === "hello") sheet("<div class='top'><h2>Try it and tell us what you think</h2></div><p>This is a test copy with made-up trips. You can't break anything, and no real money is involved.</p>" +
-      "<ol><li>Open a trip. You are one of the people on it.</li><li>Tap the plus, add an expense and split it.</li><li>Tap Settle to see who pays whom.</li><li>Tap Spin to see who buys next. Every trip has its own game.</li><li>Turn your sound on and silent mode off. Try it out loud and with headphones.</li></ol>" +
-      "<p>Tap <b>Comment</b> on the right edge of any screen, any time. Slide it up or down if it is in the way.</p><label for='n'>Your first name</label><input id='n' type='text' maxlength='40' autocomplete='given-name' value='" + esc(get("who", "")) + "'>" + noKey() + "<button class='go' data-f='start'>Start</button>");
+    if (view === "hello") sheet("<div class='top'><h2>" + tr("Try it and tell us what you think") + "</h2></div><p>" + tr("This is a test copy with made-up trips. You can't break anything, and no real money is involved.") + "</p>" +
+      "<ol>" + ["Open a trip. You are one of the people on it.", "Tap the plus, add an expense and split it.", "Tap Settle to see who pays whom.", "Tap Spin to see who buys next. Every trip has its own game.", "Turn your sound on and silent mode off. Try it out loud and with headphones."].map(function (t) { return "<li>" + tr(t) + "</li>"; }).join("") + "</ol>" +
+      "<p>" + tr("Tap <b>Comment</b> on the right edge of any screen, any time. Slide it up or down if it is in the way.") + "</p><label for='n'>" + tr("Your first name") + "</label><input id='n' type='text' maxlength='40' autocomplete='given-name' value='" + esc(get("who", "")) + "'>" + noKey() + "<button class='go' data-f='start'>" + tr("Start") + "</button>");
     if (view === "form") {
       var snd = draft.topic === "Sound", again = heard.filter(function (h) { return h.play && h.name === draft.sound; })[0];
-      sheet("<div class='top'><h2>Comment</h2><button class='x' data-f='close'>Close</button></div><p class='muted'>About: " + esc([draft.trip, draft.place].filter(Boolean).join(", ")) + "</p>" +
-        "<div class='seg' role='group' aria-label='What is this about'><button data-topic='Screen' aria-pressed='" + !snd + "'>The screen</button><button data-topic='Sound' aria-pressed='" + snd + "'>The sounds</button></div>" +
-        (snd ? "<p class='lab'>Which sound?</p>" + chips("sound", choices(draft.place, draft.look), [draft.sound]) + (again ? "<button class='link' data-f='again'>Hear it again</button>" : "") : "") +
-        "<div class='kinds' role='group' aria-label='How do you feel about it'>" + ["Love it", "It's OK", "Not for me"].map(function (k) { return "<button data-k=\"" + k + "\" aria-pressed='" + (draft.kind === k) + "'>" + k + "</button>"; }).join("") + "</div>" +
-        (snd ? "<p class='lab'>Tap any that fit</p>" + chips("tag", TAGS, draft.tags) + "<p class='lab'>How did you listen?</p>" + chips("heard", ["Phone speaker", "Headphones"], [draft.heard]) : "") +
-        "<label for='t'>What would you change, or what did you like?</label><textarea id='t' maxlength='900'>" + esc(draft.text) + "</textarea>" +
-        (get("who", "") ? "" : "<label for='n'>Your first name</label><input id='n' type='text' maxlength='40'>") +
-        (snd ? "" : "<div class='two'><button class='quiet' data-f='aim'>" + (draft.point ? "Point somewhere else" : "Point at it") + "</button><button class='quiet' data-f='pic'>" + (draft.pic ? "Change screenshot" : "Add a screenshot") + "</button></div><input id='file' type='file' accept='image/*' hidden>") +
-        (!snd && draft.point ? "<p class='muted'>Pointing at: " + esc(draft.point) + "</p>" : "") +
-        (!snd && draft.pic ? "<div class='pic'><img alt='Your screenshot' src='" + draft.pic + "'><button class='link' data-f='nopic'>Remove</button></div>" : "") +
-        "<p class='err' role='alert' hidden></p>" + noKey() + "<button class='go' data-f='send'>Send</button>" + (get("mine", []).length ? "<button class='link' data-f='mine' style='margin-top:8px'>See my comments (" + get("mine", []).length + ")</button>" : ""));
+      sheet("<div class='top'><h2>" + tr("Comment") + "</h2><button class='x' data-f='close'>" + tr("Close") + "</button></div><p class='muted'>" + tr("About:") + " " + esc([draft.trip, tr(draft.place)].filter(Boolean).join(", ")) + "</p>" +
+        "<div class='seg' role='group' aria-label='What is this about'><button data-topic='Screen' aria-pressed='" + !snd + "'>" + tr("The screen") + "</button><button data-topic='Sound' aria-pressed='" + snd + "'>" + tr("The sounds") + "</button></div>" +
+        (snd ? "<p class='lab'>" + tr("Which sound?") + "</p>" + chips("sound", choices(draft.place, draft.look), [draft.sound]) + (again ? "<button class='link' data-f='again'>" + tr("Hear it again") + "</button>" : "") : "") +
+        "<div class='kinds' role='group' aria-label='How do you feel about it'>" + ["Love it", "It's OK", "Not for me"].map(function (k) { return "<button data-k=\"" + k + "\" aria-pressed='" + (draft.kind === k) + "'>" + tr(k) + "</button>"; }).join("") + "</div>" +
+        (snd ? "<p class='lab'>" + tr("Tap any that fit") + "</p>" + chips("tag", TAGS, draft.tags) + "<p class='lab'>" + tr("How did you listen?") + "</p>" + chips("heard", ["Phone speaker", "Headphones"], [draft.heard]) : "") +
+        "<label for='t'>" + tr("What would you change, or what did you like?") + "</label><textarea id='t' maxlength='900'>" + esc(draft.text) + "</textarea>" +
+        (get("who", "") ? "" : "<label for='n'>" + tr("Your first name") + "</label><input id='n' type='text' maxlength='40'>") +
+        (snd ? "" : "<div class='two'><button class='quiet' data-f='aim'>" + tr(draft.point ? "Point somewhere else" : "Point at it") + "</button><button class='quiet' data-f='pic'>" + tr(draft.pic ? "Change screenshot" : "Add a screenshot") + "</button></div><input id='file' type='file' accept='image/*' hidden>") +
+        (!snd && draft.point ? "<p class='muted'>" + tr("Pointing at:") + " " + esc(tr(draft.point)) + "</p>" : "") +
+        (!snd && draft.pic ? "<div class='pic'><img alt='Your screenshot' src='" + draft.pic + "'><button class='link' data-f='nopic'>" + tr("Remove") + "</button></div>" : "") +
+        "<p class='err' role='alert' hidden></p>" + noKey() + "<button class='go' data-f='send'>" + tr("Send") + "</button>" + (get("mine", []).length ? "<button class='link' data-f='mine' style='margin-top:8px'>" + tr("See my comments") + " (" + get("mine", []).length + ")</button>" : ""));
     }
-    if (view === "mine") sheet("<div class='top'><h2>My comments</h2><button class='x' data-f='close'>Close</button></div>" + noKey() + (state === "refused" ? "<p class='err'>The comment board turned this down. Please tell whoever sent you the link.</p>" : "") + "<div class='list'>" +
-      (get("mine", []).slice().reverse().map(function (m) { return "<div class='item'><div><b>" + esc(m.kind || "Comment") + "</b>" + (m.tags && m.tags.length ? "<br>" + esc(m.tags) : "") + (m.text ? "<br>" + esc(m.text) : "") + "<br><span class='muted'>" + esc(where(m)) + ". " + (m.sent ? "Sent" : "Waiting to send") + "</span></div><button class='link' data-del='" + m.id + "'>Delete</button></div>"; }).join("") || "<p class='muted'>Nothing yet.</p>") + "</div>");
+    if (view === "mine") sheet("<div class='top'><h2>" + tr("My comments") + "</h2><button class='x' data-f='close'>" + tr("Close") + "</button></div>" + noKey() + (state === "refused" ? "<p class='err'>" + tr("The comment board turned this down. Please tell whoever sent you the link.") + "</p>" : "") + "<div class='list'>" +
+      (get("mine", []).slice().reverse().map(function (m) { return "<div class='item'><div><b>" + esc(tr(m.kind || "Comment")) + "</b>" + (m.tags && m.tags.length ? "<br>" + esc(m.tags.split(", ").map(tr).join(", ")) : "") + (m.text ? "<br>" + esc(m.text) : "") + "<br><span class='muted'>" + esc(where(m)) + ". " + tr(m.sent ? "Sent" : "Waiting to send") + "</span></div><button class='link' data-del='" + m.id + "'>" + tr("Delete") + "</button></div>"; }).join("") || "<p class='muted'>" + tr("Nothing yet.") + "</p>") + "</div>");
   }
-  function chips(kind, list, on) { return "<div class='chips' role='group'>" + list.map(function (t) { return "<button data-" + kind + "=\"" + esc(t) + "\" aria-pressed='" + (on.indexOf(t) >= 0) + "'>" + esc(t) + "</button>"; }).join("") + "</div>"; }
-  function noKey() { return KEY ? "" : "<p class='err'>To send comments, open the full link you were texted. Until then they wait on this phone.</p>"; }
+  function chips(kind, list, on) { return "<div class='chips' role='group'>" + list.map(function (t) { return "<button data-" + kind + "=\"" + esc(t) + "\" aria-pressed='" + (on.indexOf(t) >= 0) + "'>" + esc(tr(t)) + "</button>"; }).join("") + "</div>"; }
+  function noKey() { return KEY ? "" : "<p class='err'>" + tr("To send comments, open the full link you were texted. Until then they wait on this phone.") + "</p>"; }
   function sheet(html) {
     var s = $(".scrim"), y = s ? s.firstChild.scrollTop : 0;
     if (!s) { s = document.createElement("div"); s.className = "scrim"; s.innerHTML = "<div class='box' role='dialog' aria-modal='true' aria-label='Comment'></div>"; wrap.append(s); }
     s.firstChild.innerHTML = html; s.firstChild.scrollTop = y;
     var f = $("#file"); if (f) f.onchange = function () { if (f.files[0]) shrink(f.files[0]); };
   }
-  function err(t) { var e = $(".err[role=alert]"); if (e) { e.textContent = t; e.hidden = false; } }
+  function err(t) { var e = $(".err[role=alert]"); if (e) { e.textContent = tr(t); e.hidden = false; } }
 
   function shrink(file) {
     keepText();
@@ -218,7 +301,7 @@
 
   function aim() {
     keepText(); view = "aim"; paint();
-    var a = document.createElement("div"); a.className = "aim"; a.innerHTML = "<div class='hint'><span>Tap the part you mean</span><button>Cancel</button></div>"; wrap.append(a);
+    var a = document.createElement("div"); a.className = "aim"; a.innerHTML = "<div class='hint'><span>" + tr("Tap the part you mean") + "</span><button>" + tr("Cancel") + "</button></div>"; wrap.append(a);
     a.onclick = function (e) {
       var cancel = e.target.closest("button"); a.remove();
       if (!cancel) {
@@ -240,7 +323,7 @@
     if (snd && !t && !draft.kind && !draft.tags.length && draft.sound !== "No sound at all") return err("Tell us what you think of it: tap one or write something.");
     if (!snd && !t && !draft.kind && !draft.pic) return err("Pick one of the three buttons or write something first.");
     if (!get("who", "")) return err("Add your first name so we know who said it.");
-    var c = Object.assign({}, draft, { id: newId(), text: t, who: get("who", ""), at: Date.now(), w: innerWidth, h: innerHeight, phone: phone(), version: window.TT_TEST_BUILD || "", tags: snd ? draft.tags.join(", ") : "", sound: snd ? draft.sound : "", heard: snd ? draft.heard : "", set: snd ? draft.set || "" : "" }, snd ? { pic: "", point: "", x: -1, y: -1 } : {});
+    var c = Object.assign({}, draft, { id: newId(), text: t, who: get("who", ""), at: Date.now(), lang: spanish() ? "es" : "en", w: innerWidth, h: innerHeight, phone: phone(), version: window.TT_TEST_BUILD || "", tags: snd ? draft.tags.join(", ") : "", sound: snd ? draft.sound : "", heard: snd ? draft.heard : "", set: snd ? draft.set || "" : "" }, snd ? { pic: "", point: "", x: -1, y: -1 } : {});
     if (!set("out", get("out", []).concat([c]))) return err("This phone is out of space for the screenshot. Remove it and send again.");
     var m = Object.assign({}, c, { pic: !!c.pic, sent: false }); set("mine", get("mine", []).concat([m]));
     draft = null; close(); 
@@ -249,7 +332,7 @@
 
   function start() {
     host = document.createElement("div"); host.id = "tt-feedback"; root = host.attachShadow({ mode: "open" });
-    root.innerHTML = "<style>" + CSS + "</style><div class='r'><button class='tab' aria-label='Comment on this screen'><span>Comment</span></button></div>"; wrap = root.querySelector(".r");
+    root.innerHTML = "<style>" + CSS + "</style><div class='r'><button class='tab' aria-label='" + tr("Comment on this screen") + "'><span>" + tr("Comment") + "</span></button></div>"; wrap = root.querySelector(".r");
     document.documentElement.append(host);   // outside body, so the app never redraws over it
     // Slide the tab up or down when it covers something
     var tab = $(".tab"), from = null, slid = false, put = function (y) { tab.style.top = Math.max(60, Math.min(innerHeight - 170, y)) + "px"; };
