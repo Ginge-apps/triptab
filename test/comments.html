@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
+<title>Test comments</title><link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:#fff;--soft:#f3f3f6;--fg:#15171c;--muted:#5d616a;--line:#e3e4e9;--up:#0b7a4b;--down:#b3261e;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1014;--soft:#1c1e25;--fg:#f4f4f6;--muted:#a8abb5;--line:#2a2d36;--up:#5fd39b;--down:#ff9a84}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:500 16px/1.45 "Hanken Grotesk",-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:860px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top,0px)) 16px 60px}
+header{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}h1{font-size:28px;line-height:1.15;margin:0}h2{font-size:18px;margin:28px 0 8px}
+button,select{font:inherit;font-weight:600;font-size:15px;color:inherit;min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);padding:0 14px;cursor:pointer}button:focus-visible,select:focus-visible{outline:3px solid #2f6fed;outline-offset:2px}
+.muted{color:var(--muted);font-size:14px}.row{display:flex;flex-wrap:wrap;gap:8px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:9px 10px 9px 0;border-bottom:1px solid var(--line)}th{font-size:14px;color:var(--muted);font-weight:600}td.n,th.n{text-align:right}
+article{border-bottom:1px solid var(--line);padding:16px 0;display:flex;gap:16px;justify-content:space-between}article>div{min-width:0;overflow-wrap:anywhere}article p{margin:4px 0;white-space:pre-wrap}
+.k{font-weight:700}.k.up{color:var(--up)}.k.down{color:var(--down)}article img{width:92px;border-radius:10px;border:1px solid var(--line);display:block}article a{flex:none}
+#msg{margin:28px 0}
+</style></head><body><main>
+<header><h1>Test comments</h1><div class="row"><button id="copy" hidden>Copy all as text</button><button id="again">Refresh</button></div></header>
+<p id="msg" class="muted" role="status">Loading</p>
+<section id="out" hidden><div class="row"><select id="who" aria-label="Person"></select><select id="look" aria-label="Look"></select><select id="topic" aria-label="About"><option value="*">Screens and sounds</option><option value="Screen">Screens</option><option value="Sound">Sounds</option></select></div>
+<div id="tally"></div><h2>Every comment, newest first</h2><div id="list"></div></section>
+</main>
+<script>window.TT_READER = true;</script><script src="feedback.js"></script>
+<script>
+(function () {
+  var F = window.TTFeedback, KEY = F.readKey(), all = [], pics = {};
+  var $ = function (i) { return document.getElementById(i); }, esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); };
+  var LOOKS = { montecarlo: "Monte Carlo", roadtrip: "Road trip", gameday: "Game Day", girls: "Girls trip", guys: "Guys trip", golf: "Golf trip", vegas: "Las Vegas", camping: "Family camping" };
+  var look = function (k) { return !k ? "Outside a trip" : LOOKS[k] || k.charAt(0).toUpperCase() + k.slice(1); };
+  var when = function (t) { return new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); };
+  var uniq = function (k) { return all.map(function (c) { return c[k] || ""; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).sort(); };
+  function shown() { return all.filter(function (c) { return ($("who").value === "*" || c.who === $("who").value) && ($("look").value === "*" || (c.look || "") === $("look").value) && ($("topic").value === "*" || (c.topic || "Screen") === $("topic").value); }); }
+  function load() {
+    if (!KEY) { $("msg").textContent = "Open the full link to this page. The part after the # is the key to the comments."; return; }
+    $("again").disabled = true;
+    F.list(KEY).then(function (r) {
+      all = r.filter(function (c) { return c.category === "Feedback"; }).sort(function (a, b) { return b.createdAt - a.createdAt; });
+      var w = $("who").value || "*", l = $("look").value || "*";
+      $("who").innerHTML = "<option value='*'>Everyone</option>" + uniq("who").map(function (v) { return "<option value='" + esc(v) + "'>" + esc(v) + "</option>"; }).join("");
+      $("look").innerHTML = "<option value='*'>Every look</option>" + uniq("look").map(function (v) { return "<option value='" + esc(v) + "'>" + esc(look(v)) + "</option>"; }).join("");
+      $("who").value = w; $("look").value = l; if (!$("who").value) $("who").value = "*"; if (!$("look").value) $("look").value = "*";
+      $("msg").textContent = all.length ? all.length + (all.length === 1 ? " comment" : " comments") + ", checked " + when(Date.now()) : "No comments yet. They show up here as soon as someone sends one.";
+      $("out").hidden = $("copy").hidden = !all.length; draw();
+    }).catch(function (e) { $("msg").textContent = "Could not load the comments: " + e.message; }).then(function () { $("again").disabled = false; });
+  }
+  function draw() {
+    var cs = shown(), t = {};
+    cs.filter(function (c) { return c.topic !== "Sound"; }).forEach(function (c) { var k = c.look || ""; t[k] = t[k] || { "Love it": 0, "It's OK": 0, "Not for me": 0, n: 0 }; t[k].n++; if (c.description in t[k]) t[k][c.description]++; });
+    $("tally").innerHTML = !Object.keys(t).length ? "" : "<h2>By look</h2><div class='scroll'><table><tr><th>Look</th><th class='n'>Love it</th><th class='n'>It's OK</th><th class='n'>Not for me</th><th class='n'>Comments</th></tr>" + Object.keys(t).sort(function (a, b) { return t[b]["Love it"] - t[b]["Not for me"] - t[a]["Love it"] + t[a]["Not for me"]; }).map(function (k) { return "<tr><td>" + esc(look(k)) + "</td>" + ["Love it", "It's OK", "Not for me", "n"].map(function (x) { return "<td class='n'>" + (t[k][x] || "") + "</td>"; }).join("") + "</tr>"; }).join("") + "</table></div>";
+    var so = cs.filter(function (c) { return c.topic === "Sound"; }), g = {};
+    so.forEach(function (c) { var k = look(c.look) + ": " + c.sound; g[k] = g[k] || { n: 0, tags: {} }; g[k].n++; (c.tags ? c.tags.split(", ") : []).concat(c.description !== "Comment" ? [c.description] : []).forEach(function (t) { g[k].tags[t] = (g[k].tags[t] || 0) + 1; }); });
+    if (so.length) $("tally").innerHTML += "<h2>By sound</h2><div class='scroll'><table><tr><th>Sound</th><th>What they said</th><th class='n'>Comments</th></tr>" + Object.keys(g).sort(function (a, b) { return g[b].n - g[a].n; }).map(function (k) { return "<tr><td>" + esc(k) + "</td><td>" + esc(Object.keys(g[k].tags).sort(function (a, b) { return g[k].tags[b] - g[k].tags[a]; }).map(function (t) { return t + (g[k].tags[t] > 1 ? " (" + g[k].tags[t] + ")" : ""); }).join(", ")) + "</td><td class='n'>" + g[k].n + "</td></tr>"; }).join("") + "</table></div>";
+    $("list").innerHTML = cs.map(function (c) { return "<article><div><span class='k " + (c.description === "Love it" ? "up" : c.description === "Not for me" ? "down" : "") + "'>" + esc(c.description) + "</span> from " + esc(c.who) + (c.sound ? "<br><b>Sound: " + esc(c.sound) + "</b>" : "") + (c.tags ? "<br>" + esc(c.tags) : "") + (c.note ? "<p>" + esc(c.note) + "</p>" : "<br>") + "<span class='muted'>" + esc([c.look && look(c.look), c.trip, c.place].filter(Boolean).join(", ")) + (c.point ? ". Pointing at: " + esc(c.point) : "") + "<br>" + esc(when(c.createdAt)) + ", " + esc([c.phone, c.heard, c.lang === "es" && "app in Spanish"].filter(Boolean).join(", ")) + "</span></div>" + (c.hasPic ? "<a data-pic='" + esc(c.id) + "' target='_blank' rel='noopener'><img alt='Screenshot from " + esc(c.who) + "'></a>" : "") + "</article>"; }).join("") || "<p class='muted'>Nothing matches.</p>";
+    $("list").querySelectorAll("[data-pic]").forEach(function (a) { var id = a.dataset.pic; (pics[id] = pics[id] || F.picture(KEY, id)).then(function (src) { if (!/^data:image\/jpeg;base64,/.test(src)) return; a.firstChild.src = src; fetch(src).then(function (r) { return r.blob(); }).then(function (b) { a.href = URL.createObjectURL(b); }); }, function () { delete pics[id]; a.textContent = "Screenshot did not load"; }); });
+  }
+  $("who").onchange = $("look").onchange = $("topic").onchange = draw; $("again").onclick = load;
+  $("copy").onclick = function () {
+    var s = shown().map(function (c) { return c.who + ", " + c.description + ", " + [c.look && look(c.look), c.trip, c.place].filter(Boolean).join(", ") +  (c.point ? ", pointing at: " + c.point : "") + (c.sound ? ", sound: " + c.sound : "") + (c.tags ? ", " + c.tags : "") + (c.heard ? ", heard on: " + c.heard : "") + (c.lang === "es" ? ", app in Spanish" : "") + "\n" + (c.note || "(no words)"); }).join("\n\n");
+    navigator.clipboard.writeText(s).then(function () { $("copy").textContent = "Copied"; setTimeout(function () { $("copy").textContent = "Copy all as text"; }, 1800); }, function () { $("copy").textContent = "Copy was blocked"; });
+  };
+  load();
+})();
+</script></body></html>
