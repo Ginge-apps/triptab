@@ -1,8 +1,8 @@
 // Skins test copy. No keys and no sync: everything stays on this phone, apart from the live app and its trips.
 // The same index.html as the live app reads this file, so what works here works there.
-window.TRIPTAB_CONFIG = { appName: "Skins Test", space: "test", firebase: {}, claudeProxy: "", appKey: "" };
+window.TRIPTAB_CONFIG = { appName: "Ted's Tab Test", space: "test", firebase: {}, claudeProxy: "", appKey: "" };
 // The name an iPhone offers under the icon, so the test copy is never mistaken for the live app.
-(function () { var m = document.querySelector('meta[name="apple-mobile-web-app-title"]'); if (m) m.content = "Skins Test"; document.title = "Skins Test"; })();
+(function () { var m = document.querySelector('meta[name="apple-mobile-web-app-title"]'); if (m) m.content = "Ted's Tab Test"; document.title = "Ted's Tab Test"; })();
 
 // Sample trips, one per look, written once. The crew are made up. A newer copy adds its new trips and leaves the ones on the phone alone.
 (function () {
@@ -55,6 +55,7 @@ window.TRIPTAB_CONFIG = { appName: "Skins Test", space: "test", firebase: {}, cl
   });
   try { put("localuid", uid); put("localdb", db); put("trips", ids); if (!old) put("lastTrip", null); localStorage.setItem(P + "seed", SEED); } catch (e) {}
 })();
+
 
 // COMMENT TOOL (carry this block over when config.js is rebuilt). The Comment tab on the right edge, for testers.
 // A separate file, so index.html stays exactly the release build. Written in place so it is ready before the app starts.

@@ -93,6 +93,25 @@
     return named.concat(/game/.test(place) ? ["All of this game's sounds", "While it plays", "The moment it picks", "Winner tune"] : ["App sounds", "Roast voice", "Spoken sign"], ["No sound at all"]);
   }
 
+  /* ---------- Their own name on the sample trips ----------
+     The sample trips call this phone's person Ted, Lexi or Jules. Only the samples have a person with the id p0, so a trip the tester
+     started is never touched, and neither is a name somebody changed by hand. Runs before the app opens its data. */
+  function useName() {
+    var who = get("who", "").slice(0, 14).trim(), raw, db, n = 0;
+    if (!who) return 0;
+    try { raw = localStorage.getItem("tt-test:localdb"); db = JSON.parse(raw); } catch (e) { return 0; }
+    if (!db) return 0;
+    Object.keys(db).forEach(function (k) {
+      var m = /^trips\/([^/]+)\/people\/p0$/.exec(k);
+      if (!m || m[1] === "CAMPFR" || ["Ted", "Lexi", "Jules"].indexOf(db[k].name) < 0 || db[k].name === who) return;
+      var base = "trips/" + m[1] + "/people/", taken = Object.keys(db).some(function (o) { return o !== k && o.indexOf(base) === 0 && String(db[o].name).toLowerCase() === who.toLowerCase(); });
+      if (!taken) { db[k].name = who; n++; }
+    });
+    if (n) try { localStorage.setItem("tt-test:localdb", JSON.stringify(db)); } catch (e) { return 0; }
+    return n;
+  }
+  useName();   // also covers sample trips that arrive later with an update
+
   /* ---------- Which screen are they on ---------- */
   function text(el, n) { return el ? (el.innerText || el.textContent || "").replace(/\s+/g, " ").trim().slice(0, n || 80) : ""; }
   function here() {
@@ -113,8 +132,8 @@
   var CSS = ":host{all:initial}*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}" +
     ".r{font:500 16px/1.4 'Hanken Grotesk',-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:#15171c}" +
     "button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid #2f6fed;outline-offset:2px}" +
-    ".tab{position:fixed;right:0;top:46%;z-index:50;width:28px;height:104px;border-radius:10px 0 0 10px;touch-action:none;background:#15171c;color:#fff;box-shadow:0 0 0 1.5px rgba(255,255,255,.75),0 4px 14px rgba(0,0,0,.35);display:grid;place-items:center}" +
-    ".tab span{writing-mode:vertical-rl;transform:rotate(180deg);font-weight:700;font-size:14px}" +
+    ".tab{position:fixed;right:0;top:46%;z-index:50;width:20px;height:84px;border-radius:8px 0 0 8px;touch-action:none;background:#15171c;color:#fff;box-shadow:0 0 0 1.5px rgba(255,255,255,.75),0 4px 14px rgba(0,0,0,.35);display:grid;place-items:center}" +
+    ".tab span{writing-mode:vertical-rl;transform:rotate(180deg);font-weight:700;font-size:12px}" +
     ".scrim{position:fixed;inset:0;z-index:80;background:rgba(10,12,18,.5);display:flex;align-items:flex-end;justify-content:center}" +
     ".box{width:100%;max-width:560px;max-height:92vh;max-height:92dvh;overflow:auto;overscroll-behavior:contain;background:#fff;border-radius:26px 26px 0 0;padding:18px 18px calc(20px + env(safe-area-inset-bottom,0px))}" +
     ".top{display:flex;justify-content:space-between;align-items:center;gap:12px}h2{font-size:22px;line-height:1.2;margin:0;font-weight:700}.x{min-width:44px;min-height:44px;font-weight:600;color:#5d616a;margin-right:-6px}" +
@@ -151,7 +170,7 @@
     if (view === "" || view === "aim") { var old = $(".scrim"); if (old) old.remove(); }
     $(".tab").hidden = view !== "";
     if (view === "hello") sheet("<div class='top'><h2>Try it and tell us what you think</h2></div><p>This is a test copy with made-up trips. You can't break anything, and no real money is involved.</p>" +
-      "<ol><li>Open a few trips. Each one has its own look.</li><li>Tap Spin to see who buys the next round. Every look has its own game.</li><li>Turn your sound on, and turn off silent mode. Tell us which sounds you like and which bother you. Try it out loud and with headphones.</li><li>Add an expense and look at Settle.</li></ol>" +
+      "<ol><li>Open a trip. You are one of the people on it.</li><li>Tap the plus, add an expense and split it.</li><li>Tap Settle to see who pays whom.</li><li>Tap Spin to see who buys next. Every trip has its own game.</li><li>Turn your sound on and silent mode off. Try it out loud and with headphones.</li></ol>" +
       "<p>Tap <b>Comment</b> on the right edge of any screen, any time. Slide it up or down if it is in the way.</p><label for='n'>Your first name</label><input id='n' type='text' maxlength='40' autocomplete='given-name' value='" + esc(get("who", "")) + "'>" + noKey() + "<button class='go' data-f='start'>Start</button>");
     if (view === "form") {
       var snd = draft.topic === "Sound", again = heard.filter(function (h) { return h.play && h.name === draft.sound; })[0];
@@ -252,7 +271,7 @@
       if (f === "again") { heard.forEach(function (h) { if (h.play && h.name === draft.sound) try { h.play(); } catch (x) {} }); return; }
       if (b.dataset.del) { b.disabled = true; var m = get("mine", []).find(function (x) { return x.id === b.dataset.del; }); return m && remove(m).catch(function () { b.disabled = false; say("Could not delete it. Check your signal and try again."); }); }
       if (f === "close") { keepText(); close(); }
-      if (f === "start") { keepText(); if (!get("who", "")) return $("#n").focus(); set("hello", 1); close(); }
+      if (f === "start") { keepText(); if (!get("who", "")) return $("#n").focus(); set("hello", 1); close(); if (useName()) setTimeout(function () { location.reload(); }, 150); }
       if (f === "aim") aim();
       if (f === "pic") $("#file").click();
       if (f === "nopic") { keepText(); draft.pic = ""; paint(); }

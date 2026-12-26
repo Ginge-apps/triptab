@@ -351,7 +351,7 @@ details.more[open]>summary svg{transform:rotate(90deg)}
 /* Overlays */
 .roast-card{position:fixed;left:8px;right:8px;top:calc(8px + var(--safe-t, 0px));z-index:61;background:var(--fg);color:var(--bg);padding:14px 14px 12px;border-radius:16px;max-width:560px;margin:0 auto;box-shadow:0 10px 30px rgba(0,0,0,.35);display:grid;gap:10px;animation:rcDown .28s ease-out}
 @keyframes rcDown{from{transform:translateY(-120%);opacity:0}to{transform:none;opacity:1}}
-.roast-card[hidden]{display:none}.roast-card .rc-row{display:flex;gap:8px;flex-wrap:wrap}.roast-card .btn{min-height:40px}.roast-card .rc-hear{width:100%}
+.roast-card[hidden]{display:none}.roast-card .rc-row{display:flex;gap:8px;flex-wrap:wrap}.roast-card .btn{min-height:44px}.roast-card .btn.quiet{color:inherit;text-decoration:underline;text-underline-offset:4px}.roast-card .rc-hear{width:100%}
 .toast{position:fixed;left:50%;bottom:calc(84px + var(--safe-b));transform:translateX(-50%);z-index:60;background:var(--fg);color:var(--bg);padding:11px 16px;border-radius:12px;font-weight:500;max-width:calc(100% - 32px);box-shadow:0 8px 24px rgba(0,0,0,.25);pointer-events:none}
 /* A toast never blocks a tap, and with a sheet open it moves to the top so it can't cover the sheet's buttons (K17 R42) */
 .toast.top{bottom:auto;top:calc(12px + var(--safe-t))}
@@ -707,7 +707,7 @@ const CFG = window.TRIPTAB_CONFIG || {};
 const APP = CFG.appName || "Ted's Tab";
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const VERSION = "2.4.27";
+const VERSION = "2.4.29";
 // Stop pinch zoom from the iPhone gesture system. Double-tap zoom is stopped by touch-action in the CSS.
 document.addEventListener("gesturestart", e => e.preventDefault(), { passive: false });
 // Everything in a trip is typed by people who hold the trip code, so nothing from the database goes on screen unchecked.
@@ -1479,7 +1479,7 @@ function skinOf(t) { const k = t?.skin; return SKINS.some(x => x[0] === k) ? k :
 /* ===================== Claude (via Cloudflare relay) ===================== */
 const claudeReady = () => !!CFG.claudeProxy;
 async function askClaude(system, content, max_tokens = 2500) {
-  if (!claudeReady()) throw new Error("Receipt reading is not set up yet. Add the Claude relay URL in config.js.");
+  if (!claudeReady()) throw new Error("Reading is off right now. You can type it in instead.");
   const tok = await S.store.token?.(), body = JSON.stringify({ system, max_tokens, messages: [{ role: "user", content }] });
   const send = auth => fetch(CFG.claudeProxy, { method: "POST", headers: { "content-type": "application/json", "x-app-key": CFG.appKey || "", ...(auth && tok ? { authorization: "Bearer " + tok } : {}) }, body });
   let r;
@@ -1697,8 +1697,8 @@ function tripCard(t, hero) {
 function renderHome() {
   const waiting = S.tripIds.filter(id => !S.trips[id] && !S.gone[id] && id !== S.deleting).length;
   const trips = S.tripIds.map(id => id !== S.deleting && S.trips[id] && { id, ...S.trips[id] }).filter(Boolean).sort((a, b) => (b.start || "").localeCompare(a.start || ""));
-  const installTip = iosOther ? otherBrowserBanner() : !isStandalone ? `${ENTRY_JOIN ? `<div class="banner"><div><b>Already have ${esc(APP)}?</b><div class="muted">Open it from your Home Screen instead, tap Join with code and enter ${esc(ENTRY_JOIN)}. Adding it a second time makes a second copy that does not know you.</div></div></div>` : ""}<div class="banner"><div><b>Put ${esc(APP)} on your Home Screen</b><div class="muted" style="font-size:var(--fs-sm)">${isIOS ? IOS_STEPS + " Open it from the new icon from now on; your trips live inside the installed app." : "Open your browser menu, then Install app or Add to Home screen."}</div></div><button class="btn small ghost" data-act="install-help">Show me how</button></div>` : "";
-  const localNote = CFG.space ? `<div class="banner"><b>Test copy</b><span class="muted" style="font-size:var(--fs-sm)">Made-up trips, kept on this phone only. Your real trips are in the live app.</span></div>` : S.store?.mode === "local" ? `<div class="banner"><b>Single-phone mode</b><span class="muted" style="font-size:var(--fs-sm)">Sync is not set up yet, so trips stay on this phone. Finish the Firebase step in the setup guide to share trips with your crew.</span></div>` : "";
+  const installTip = CFG.space ? "" : iosOther ? otherBrowserBanner() : !isStandalone ? `${ENTRY_JOIN ? `<div class="banner"><div><b>Already have ${esc(APP)}?</b><div class="muted">Open it from your Home Screen instead, tap Join with code and enter ${esc(ENTRY_JOIN)}. Adding it a second time makes a second copy that does not know you.</div></div></div>` : ""}<div class="banner"><div><b>Put ${esc(APP)} on your Home Screen</b><div class="muted" style="font-size:var(--fs-sm)">${isIOS ? IOS_STEPS + " Open it from the new icon from now on; your trips live inside the installed app." : "Open your browser menu, then Install app or Add to Home screen."}</div></div><button class="btn small ghost" data-act="install-help">Show me how</button></div>` : "";
+  const localNote = CFG.space ? `<div class="banner"><b>Test copy</b><span class="muted" style="font-size:var(--fs-sm)">Made-up trips, kept on this phone only. Change anything you like. Nobody else sees it.</span></div>` : S.store?.mode === "local" ? `<div class="banner"><b>Single-phone mode</b><span class="muted" style="font-size:var(--fs-sm)">Sync is not set up yet, so trips stay on this phone. Finish the Firebase step in the setup guide to share trips with your crew.</span></div>` : "";
   // The trip you are on leads. Otherwise the newest one does.
   const now = trips.find(t => t.start && t.end && t.start <= todayISO() && t.end >= todayISO()) || trips[0], rest = trips.filter(t => t !== now);
   const notes = installTip + localNote + phoneOnlyBanner(), tiles = l => l.length ? `<div class="home-tiles">${l.map(t => tripCard(t)).join("")}</div>` : "";
@@ -1816,12 +1816,13 @@ function renderFeed(bal) {
       ${r.status === "reading" ? "" : `<div class="stack" style="gap:6px"><button class="btn small primary" data-act="review" data-id="${r.id}">Review</button><button class="btn small quiet" data-act="inbox-drop" data-id="${r.id}">Remove</button></div>`}</div>`).join("")}</div>` : "";
   const debtors = Object.entries(bal).filter(([k, v]) => k !== KITTY && v.net < -0.5).sort((a, b) => a[1].net - b[1].net);
   const nudge = S.people.length > 1 && myPid() ? `<div class="duo-t nudge-t">${LOOKS[skinOf(S.trip)] ? `<img class="th" src="${ART}${skinOf(S.trip)}-thumb.webp" alt="" decoding="sync" onerror="this.remove()">` : ""}${debtors.length && S.expenses.length > 2
-      ? `<span class="k">Next round</span><div class="lr-t">${esc(short(debtors[0][0]))}</div><div class="lr-s num">Behind ${fmt(-debtors[0][1].net, cur)}</div>`
+      ? `<span class="k">Should buy next</span><div class="lr-t">${esc(short(debtors[0][0]))}</div><div class="lr-s num">Owes the most, ${fmt(-debtors[0][1].net, cur)}</div>`
       : `<span class="k">Next round</span><div class="lr-t">Who's buying?</div><div class="lr-s">Let the app pick</div>`}
     <div class="duo-b"><button class="btn small play" data-act="spin">${diceOK(S.trip) && (games3d() || LS.get("picker:" + S.tripId, S.trip.picker || "wheel") === "dice") ? "Roll" : "Spin"}</button>${S.settings.tease && debtors.length && S.expenses.length > 2 ? `<button class="btn small quiet" data-act="tease" data-pid="${esc(debtors[0][0])}">${esc(roastLabel())}</button>` : ""}</div></div>` : "";
   if (!myPid() && !isOrganizer() && S.people.length) return inbox;  // WS9: someone who hasn't picked a name sees only the picker
   const kitty = kittyOn() ? `<div class="duo one">${kittyCard(bal)}</div>` : "";
   const strip = kittyOn() || nudge ? `<div class="duo${kittyOn() && nudge ? "" : " one"}">${kittyCard(bal, true)}${nudge}</div>` : "";
+  if (!S.expenses.length && S.people.length < 2 && isOrganizer()) return `${inbox}${kitty}<div class="section"><div class="card empty"><b>Who is on this trip?</b><span class="muted">Add names first, then every expense can be split. Nobody needs the app to be on the list.</span><button class="btn primary" data-act="add-person">${ICON.plus} Add person</button><button class="btn ghost" data-act="paste-names">Paste a list of names</button></div></div>`;
   if (!S.expenses.length) return `${inbox}${kitty}<div class="section"><div class="card empty">${ICON.ticket}<b>No expenses yet</b><span class="muted">Tap the plus to snap a receipt, pick photos, paste a text, or type it in.</span><button class="btn primary" data-act="add">${ICON.plus} Add the first one</button></div></div>`;
   const sorted = [...S.expenses].sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.createdAt || 0) - (a.createdAt || 0));
   const big = bigThreshold();
@@ -1836,7 +1837,7 @@ function renderFeed(bal) {
     const who = payers.length > 1 ? `${payers.length} people paid` : payers[0] === me ? "You paid" : `${esc(short(payers[0]))} paid`;
     const mineIs = !me ? "" : sh[me] ? `your share ${fmt(sh[me], cur)}` : "not your bill";
     html += `<button class="exp" data-act="exp" data-id="${e.id}"><span class="cat">${obj(e.category)}</span>
-      <span style="min-width:0"><div class="t">${esc(e.description || e.category || "Expense")}</div><div class="s">${[who, nPart === S.people.length ? "" : nPart + " split", e.currency && e.currency !== cur ? fmt(sign(e) * e.amount, e.currency) : "", e.refund ? "refund" : "", e.hasReceipt ? "receipt" : ""].filter(Boolean).join(" · ")}${Math.abs(expTotal(e)) >= big ? ` <span class="chip-flag">Big</span>` : ""}</div></span>
+      <span style="min-width:0"><div class="t">${esc(e.description || e.category || "Expense")}</div><div class="s">${[who, nPart === S.people.length ? "" : nPart === 1 ? (sh[me] != null ? "just you" : "just " + esc(short(Object.keys(sh)[0]))) : `split ${nPart} ways`, e.currency && e.currency !== cur ? fmt(sign(e) * e.amount, e.currency) : "", e.refund ? "refund" : "", e.hasReceipt ? "receipt" : ""].filter(Boolean).join(" · ")}${Math.abs(expTotal(e)) >= big ? ` <span class="chip-flag">Big</span>` : ""}</div></span>
       <span class="amt num">${fmt(expTotal(e), cur)}${mineIs ? `<small>${mineIs}</small>` : ""}</span></button>`;
   }
   return `${inbox}${strip}<div class="section" style="gap:0;margin-top:0">${html}</div>`;
@@ -1990,7 +1991,7 @@ function settleMessage(details = true, only = null, preview = false) {
   else if (revd) out.push(`THE PLAN CHANGED${revWhen ? ` (${revWhen})` : ""}. Please ignore earlier instructions and use this one.`, "");
   if (mode === "hub" && hub && plan.every(x => x.from === hub || x.to === hub)) {
     const ins = moving.filter(x => x.to === hub), outs = moving.filter(x => x.from === hub), hubName = who(hub);
-    out.push(`${t.name} ${preview ? "so far" : "is settled"}. Total trip: ${money(total)}.${progress}`, "");
+    out.push(`${t.name} ${preview ? "so far" : done && !plan.length ? "is settled" : "is ready to settle"}. Total trip: ${money(total)}.${progress}`, "");
     if (ins.length) {
       out.push(`${outs.length ? "Step 1. " : ""}${preview ? `What each person would send ${hubName}` : `Please send your share to ${hubName}`}:`, ...ins.map(x => `${who(x.from)}: ${money(x.amount)}`), "");
       const pl = payLines(hub, null); if (pl.length) out.push(`Pay ${hubName}:`, ...pl, "");
@@ -2002,7 +2003,7 @@ function settleMessage(details = true, only = null, preview = false) {
     }
     still.forEach(x => out.push(keepLine(x)));
   } else {
-    out.push(`${t.name} ${preview ? "so far" : "is settled"}. ${moving.length} payment${moving.length === 1 ? " clears" : "s clear"} everyone.${progress}`, "");
+    out.push(`${t.name} ${preview ? "so far" : moving.length ? "is ready to settle" : "is settled"}. ${moving.length} payment${moving.length === 1 ? " clears" : "s clear"} everyone.${progress}`, "");
     for (const x of moving) out.push(`${who(x.from)} pays ${who(x.to)} ${money(x.amount)}`, ...payLines(x.to, x.amount, "  "));
     still.forEach(x => out.push(keepLine(x)));
     if (!preview && moving.length) out.push("", `Tap "I paid" in the app after you send it.`);
@@ -2050,9 +2051,9 @@ function renderSettle(bal) {
   const hero = stub ? `<div class="lead-fig pass-stub"><span class="lead">${esc(stub.cents ? stub.label : "All square")}</span><span class="big-num big num">${fmt(Math.abs(stub.cents) / 100, cur)}</span>${stub.split ? `<span class="muted num" style="font-size:var(--fs-sm)">${esc(stub.split)}</span>` : ""}<button class="link my-share" style="color:var(--fg)" data-act="statement" data-pid="${esc(me)}">What makes up my share</button></div>` : "";
   const toGo = plan.length + openClaims().length, progress = paidN && toGo ? `<div class="stack" style="gap:8px"><span class="num" style="font-size:15px">${paidN} of ${paidN + toGo} payments made${openClaims().length ? `, ${openClaims().length} waiting` : ""}</span><div class="track"><i style="width:${paidN / (paidN + toGo) * 100}%"></i></div></div>` : "";
   const st = settleSt(), outN = payoutLines(bal).length;
-  const status = isOrganizer() ? (S.expenses.length || S.payAll.length || st ? `<div class="section"><div class="card stack"><div class="section-head"><span class="label">Where settling up stands</span></div>
-      <div class="seg three" role="group" aria-label="Where settling up stands">${SETTLE_ST.map(([k, n]) => `<button aria-pressed="${st === k}" data-act="settle-status" data-st="${k}">${n}</button>`).join("")}</div>
-      <span class="hint">${st === "ready" ? "The crew sees the pay buttons." : st ? `The crew sees "Don't send money yet" and no pay buttons.` : "Pick one so the crew knows whether to pay yet. Until you do, they can."}</span>
+  const status = isOrganizer() ? (S.expenses.length || S.payAll.length || st ? `<div class="section"><div class="card stack"><div class="section-head"><span class="label">Tell the crew when to pay</span></div>
+      <div class="seg three" role="group" aria-label="Tell the crew when to pay">${SETTLE_ST.map(([k, n]) => `<button aria-pressed="${st === k}" data-act="settle-status" data-st="${k}">${n}</button>`).join("")}</div>
+      <span class="hint">${st === "ready" ? "The crew sees the pay buttons." : st ? `The crew sees "Don't send money yet" and no pay buttons.` : "Nothing picked: the crew can pay now. Pick Still adding if more expenses are coming."}</span>
       ${!hold && plan.length && changedSinceSent() ? `<div class="warn-box"><b>Expenses changed since you sent the plan</b><span class="muted" style="font-size:var(--fs-sm)">The amounts in your last message may be out of date. Send the plan again.</span></div>` : ""}</div></div>` : "")
     : hold && S.expenses.length ? `<div class="section"><div class="banner warnb hold-note"><b>Don't send money yet</b><span class="muted">${esc(cap1(holdWhy()))}. These numbers can still change. You'll get instructions when it's time to pay.</span></div></div>`
     : st === "ready" && plan.length ? `<div class="section"><div class="banner"><b>Ready to settle</b><span class="muted">${esc(cap1(organizerName()))} says the numbers are final.</span></div></div>` : "";
@@ -2160,7 +2161,7 @@ function renderCrew(bal) {
     ${"contacts" in navigator && "select" in (navigator.contacts || {}) ? `<button class="btn ghost block" data-act="contacts">Pick from contacts</button>` : ""}
     <button class="btn ghost block" data-act="invite">Invite with code or QR</button>
     <button class="btn ghost block" data-act="text-crew">Text the crew</button>
-    <p class="hint" style="margin:0">Same household name settles a couple or family as one.${isOrganizer() ? "" : " You can edit only your own details."}</p>
+    <p class="hint" style="margin:0">Couples and families: give them the same household name and they settle as one.${isOrganizer() ? "" : " You can edit only your own details."}</p>
   </div>`;
 }
 
@@ -2473,10 +2474,10 @@ function openAddMenu() {
     <div class="add-grid">
       <label class="add-tile"><span>${ICON.camera}</span><b>Camera</b><span>${ready ? "Snap a receipt now" : "Snap a receipt, then type the amount"}</span><input type="file" accept="image/*" capture="environment" hidden id="inCam"></label>
       <label class="add-tile"><span>${ICON.photos}</span><b>Photos</b><span>${ready ? "Pick one or many from your library" : "Attach a photo, then type the amount"}</span><input type="file" accept="image/*" multiple hidden id="inPhotos"></label>
-      <button class="add-tile" data-act="quick-text" ${ready ? "" : 'style="opacity:.55"'}><span>${ICON.text}</span><b>Paste or say it</b><span>${ready ? 'Paste an email or text, or say it: "315 euros, 35 from me..."' : "Turns on once receipt reading is set up"}</span></button>
-      <button class="add-tile" data-act="manual"><span>${ICON.pencil}</span><b>Type it in</b><span>Quick manual entry</span></button>
+      ${ready ? `<button class="add-tile" data-act="quick-text"><span>${ICON.text}</span><b>Paste or say it</b><span>Paste an email or text, or say it: "315 euros, 35 from me..."</span></button>` : ""}
+      <button class="add-tile" data-act="manual"${ready ? "" : ' style="order:-1;grid-column:1/-1"'}><span>${ICON.pencil}</span><b>Type it in</b><span>${ready ? "Quick manual entry" : "The amount, who paid and who shares it"}</span></button>
     </div>
-    ${ready ? "" : `<p class="muted" style="font-size:var(--fs-sm);margin-top:12px">Automatic reading of receipts and text is not switched on yet (setup steps 3 and 4). Until then, use Type it in, or attach a photo and type the amount.</p>`}`, {
+    ${ready ? "" : `<p class="muted" style="font-size:var(--fs-sm);margin-top:12px">${CFG.space ? "In this test copy the app does not read receipts. A photo is only kept with the expense." : "Reading receipts is off right now. A photo is only kept with the expense."}</p>`}`, {
     skin: skinOf(S.trip),
     onMount(sh) {
       const onFiles = files => { closeSheet(); intakePhotos([...files]); };
@@ -2533,7 +2534,7 @@ async function moveLocalTrip(oldId) {
   S.tab = "feed"; openTrip(id);
   return { id, name: t.name || "Trip", expenses };
 }
-ACT["quick-text"] = () => { if (!claudeReady()) { toast("Paste or say it turns on once receipt reading is set up. Use Type it in for now.", 4500); return; } closeSheet(); openQuickText(""); };
+ACT["quick-text"] = () => { if (!claudeReady()) { toast("Reading is off right now. Use Type it in instead.", 4500); return; } closeSheet(); openQuickText(""); };
 ACT.manual = () => { closeSheet(); openExpenseForm(blankDraft()); };
 async function intakePhotos(files) {
   if (!claudeReady()) { // no reader: attach the first photo to a manual entry
@@ -2623,7 +2624,7 @@ For the charter tips today, 315 euros total. 35 from me, 130 from Amy and Scott,
       };
       $("#qtGo", sh).onclick = async () => {
         const text = ta.value.trim(); if (!text) return;
-        if (!claudeReady()) { toast("Text reading needs the Claude relay from the setup guide."); return; }
+        if (!claudeReady()) { toast("Reading is off right now. You can type it in instead."); return; }
         out.innerHTML = `<div class="row muted"><span class="spinner"></span> Claude is reading it</div>`;
         try {
           const res = await readText(text);
@@ -2731,7 +2732,7 @@ function openExpenseForm(d, opts = {}) {
   const sh = openSheet(`${sheetHead(d.id ? "Edit expense" : "New expense")}<div id="ef" class="stack"></div>`, { skin: skinOf(S.trip) });
   const host = $("#ef", sh);
   let showShares = !!wayOf(d) || Object.values(d.split).some(w => +w !== 1);
-  let depAsked = false, dupWarned = false, saving = false, clashOk = null;
+  let depAsked = false, dupWarned = false, saving = false, clashOk = null, aloneOk = false;
   let rcBusy = "", rcRead = d.id ? rcptReads[d.id] || null : null, saved = false;  // v2.4.19: receipt on a saved expense
   const people = () => S.people;
   const doubts = () => (d._doubts || []).filter(u => u.was === doubtVal(d, u.field)); // changing a field clears its question
@@ -2759,7 +2760,7 @@ function openExpenseForm(d, opts = {}) {
       ${doubts().length ? `<div class="warn-box" id="doubtBox"><b>Check ${doubts().length === 1 ? "one thing" : `${doubts().length} things`} against the receipt</b>${doubts().map(u => `<div class="row"><span class="grow"><b>${UNSURE[u.field]}:</b> ${esc(u.why)}</span><button type="button" class="btn small" data-sure="${u.field}">Looks right</button></div>`).join("")}</div>` : ""}
       <div class="amt-top"><div class="amount-row">${multiCur() || nonTrip || d.forceCur ? `<select id="fCur" aria-label="Currency">${curOpts}</select>` : `<button type="button" class="cur-tag" id="fCurTag" title="Use another currency">${cur}</button>`}<input class="amount-in num${doubts().some(u => u.field === "total") ? " unsure" : ""}" id="fAmt" inputmode="decimal" placeholder="0.00" value="${esc(d.amount)}" aria-label="Amount"></div></div>
       ${nonTrip ? `<div class="field"><span class="label">Rate: 1 ${d.currency} = ? ${cur}</span><div class="row"><input class="input num" id="fRate" inputmode="decimal" value="${esc(d.rate)}" placeholder="${d.rateLoading ? "Getting today's rate" : "e.g. 1.08"}" style="max-width:140px"><span class="muted num" style="font-size:var(--fs-sm)">${+d.amount && +d.rate ? "= " + fmt(+d.amount * +d.rate, cur) : d.rateLoading ? '<span class="spinner" style="width:12px;height:12px;vertical-align:-2px"></span>' : "Locked when you save"}</span></div><span class="hint">${esc(d.rateNote || (d.rateLoading ? "" : "Could not get today's rate. Type it in, or enter what your card actually billed in " + cur + " and switch the currency to " + cur + "."))} Converted amounts are estimates, not exact to what cards charge.</span></div>` : ""}
-      <div class="row desc-row"><input class="input grow" id="fDesc" maxlength="200" placeholder="What was it? (Dinner at Taberna)" value="${esc(d.description)}"><button type="button" class="icon-btn" id="fDescMic" aria-label="Say what it was" style="flex:none;width:54px;height:54px">${ICON.mic}</button></div>
+      <div class="row desc-row"><input class="input grow" id="fDesc" maxlength="200" placeholder="What was it?" value="${esc(d.description)}"><button type="button" class="icon-btn" id="fDescMic" aria-label="Say what it was" style="flex:none;width:54px;height:54px">${ICON.mic}</button></div>
       ${d.refund ? `<div class="warn-box"><span><b>Refund.</b> Money coming back to the group, so it lowers the totals. <button class="link" id="fRefundOff">Not a refund</button></span></div>` : ""}
       <div class="cats" role="group" aria-label="Category">${CATS.map(c => `<button type="button" class="cat-btn" aria-pressed="${d.category === c}" data-cat="${c}">${obj(c)}${c}</button>`).join("")}</div>
       <div class="field"><div class="section-head"><span class="label">Paid by</span><button class="link" id="fMulti" style="font-size:var(--fs-sm)">${d.multi ? "One payer" : "Several people paid"}</button></div>
@@ -2787,7 +2788,7 @@ function openExpenseForm(d, opts = {}) {
           <label class="toggle card" style="padding:0 12px;min-height:46px"><span>This is a refund<br><span class="hint">Money coming back, like a returned deposit. Lowers the totals.</span></span><button class="switch" role="switch" aria-checked="${!!d.refund}" id="fRefund" aria-label="Refund"></button></label>
         </div></details>
       <div id="dupBox"></div>
-      <div class="sheet-foot"><div class="split-sum num" style="text-align:center;margin-bottom:8px">${d.multi ? "Several people paid" : !d.paidBy ? "Pick who paid" : esc(d.paidBy === KITTY ? potName() : short(d.paidBy)) + " paid"} · ${parts.length ? (parts.length === S.people.length ? "split with everyone" : "split " + parts.length + (parts.length === 1 ? " way" : " ways")) : "pick who shares it"}</div><button class="btn primary block" id="fSave">${saveWord(shares)}</button></div>
+      <div class="sheet-foot"><div class="split-sum num" style="text-align:center;margin-bottom:8px">${!d.multi && d.paidBy && parts.length === 1 && parts[0] === d.paidBy && S.people.length > 1 ? `Only ${esc(short(d.paidBy))} is in. Tap All, or tap people in.` : `${d.multi ? "Several people paid" : !d.paidBy ? "Pick who paid" : esc(d.paidBy === KITTY ? potName() : short(d.paidBy)) + " paid"} · ${parts.length ? (parts.length === S.people.length ? "split with everyone" : "split " + parts.length + (parts.length === 1 ? " way" : " ways")) : "pick who shares it"}`}</div><button class="btn primary block" id="fSave">${saveWord(shares)}</button></div>
       ${d.id && canDeleteExp(d) ? `<button class="btn danger block" id="fDel">Delete</button>` : ""}`;
     wire();
     if ($("#rimg", host)) { if (d._thumb) $("#rimg", host).src = d._thumb; else if (d._file) $("#rimg", host).src = URL.createObjectURL(d._file); }
@@ -2895,6 +2896,14 @@ function openExpenseForm(d, opts = {}) {
     const e = saved && S.tripId === tripId && S.expenses.find(q => q.id === d.id);
     if (e) { rcptReads[d.id] = x; if (receiptDiffs(x, e).length) toast(`The receipt for ${e.description || "that expense"} does not match what was entered. Open the expense to compare.`, 6000); }
   }
+  function askAlone(amount) {
+    const mine = d.paidBy === myPid(), n = esc(short(d.paidBy));
+    openSheet(`${sheetHead("Who is this for?")}<p class="muted">Only ${mine ? "you are" : n + " is"} in this one, so nobody would owe ${mine ? "you" : n} any of the ${fmt(amount, d.currency)}.</p><div class="stack" style="margin-top:14px"><button class="btn primary block" id="alAll">Split with everyone</button><button class="btn ghost block" id="alPick">Pick who shares it</button><button class="btn ghost block" id="alMe">Keep it ${mine ? "just me" : "just " + n}</button></div>`, { skin: skinOf(S.trip), onMount(sh) {
+      $("#alAll", sh).onclick = () => { closeSheet(); for (const p of S.people) d.split[p.id] = defaultWeight(p); applyAway(d); aloneOk = true; draw(); save(); };
+      $("#alPick", sh).onclick = () => { closeSheet(); $("#fAll", host)?.closest(".field")?.scrollIntoView({ block: "center" }); };
+      $("#alMe", sh).onclick = () => { closeSheet(); aloneOk = true; save(); };
+    } });
+  }
   async function save() {
     if (rcBusy === "Adding receipt") return toast("Still adding the receipt. Try again in a second.");
     readInputs();
@@ -2907,6 +2916,8 @@ function openExpenseForm(d, opts = {}) {
       const off = payerOff();
       if (Math.abs(off) > payerSlack()) return toast(`Payer amounts add to ${fmt(sumPayers(), d.currency)}, not ${fmt(amount, d.currency)}.`);
     } else if (!d.paidBy) return toast("Pick who paid.");
+    const inIt = Object.keys(d.split).filter(k => +d.split[k] > 0);
+    if (!d.id && !aloneOk && !d.multi && !d.refund && d.mode !== "items" && !wayOf(d) && S.people.length > 1 && inIt.length === 1 && inIt[0] === d.paidBy) return askAlone(amount);
     const rec = expRec(d);
     if (!rec.paidBy) return toast("Pick who paid.");
     rec.hasReceipt = !!(d.hasReceipt || d._file || d._thumb || (d.id && S.expenses.find(x => x.id === d.id)?.hasReceipt));
@@ -3241,7 +3252,7 @@ function openTripForm(t) {
   });
 }
 function openJoin() {
-  openSheet(`${sheetHead("Join a trip")}<div class="stack"><p class="muted" style="margin:0">Ask the organizer for the 6-letter trip code, or scan their QR code with your camera.</p><input class="input mono" id="jc" maxlength="8" placeholder="TRIP CODE" style="text-transform:uppercase;font-size:22px;text-align:center;letter-spacing:.2em"><button class="btn primary block" id="jGo">Join</button></div>`, { onMount(sh) { $("#jGo", sh).onclick = () => { const c = $("#jc", sh).value; closeSheet(); joinTrip(c); }; } });
+  openSheet(`${sheetHead("Join a trip")}<div class="stack"><p class="muted" style="margin:0">Ask the organizer for the 6-letter trip code, or scan their QR code with your camera.${CFG.space ? " <b>This does not work in the test copy,</b> because nothing leaves your phone." : ""}</p><input class="input mono" id="jc" maxlength="8" placeholder="TRIP CODE" style="text-transform:uppercase;font-size:22px;text-align:center;letter-spacing:.2em"><button class="btn primary block" id="jGo">Join</button></div>`, { onMount(sh) { $("#jGo", sh).onclick = () => { const c = $("#jc", sh).value; closeSheet(); joinTrip(c); }; } });
 }
 function inviteText(url) {
   const c = S.tripId, by = myPid() ? short(myPid()) : "";
@@ -3274,7 +3285,7 @@ async function openInvite() {
       <div class="qr" id="qrBox"><span class="spinner"></span></div>
       <div><div class="label">Trip code</div><div style="font:800 44px/1.1 var(--body);letter-spacing:.06em">${esc(S.tripId)}</div></div>
       <div class="two"><button class="btn" data-act="copy" data-text="${esc(inviteText(url))}">Copy invite</button>${navigator.share ? `<button class="btn primary" id="shareInv">Share</button>` : `<button class="btn" data-act="copy" data-text="${esc(url)}">Copy link</button>`}</div>
-      <p class="muted" style="font-size:var(--fs-sm);text-align:left;margin:0">Share or copy the invite into your group chat. It has the link, the code, and the steps for iPhone and Android.${S.people.filter(p => !p.uid).length ? "" : " Add everyone's names in the Crew tab first, so each person has a name to tap."}</p>
+      <p class="muted" style="font-size:var(--fs-sm);text-align:left;margin:0">${CFG.space ? "<b>In this test copy the invite does not work,</b> because nothing leaves your phone. This is how it looks in the real one. " : ""}Share or copy the invite into your group chat. It has the link, the code, and the steps for iPhone and Android.${S.people.filter(p => !p.uid).length ? "" : " Add everyone's names in the Crew tab first, so each person has a name to tap."}</p>
     </div>`, { skin: skinOf(S.trip) });
   if ($("#shareInv", sh)) $("#shareInv", sh).onclick = () => navigator.share({ title: S.trip.name, text: inviteText(url) }).catch(() => {});
   try {
@@ -3490,12 +3501,13 @@ async function pickContacts() {
    Sounds Ted approved are files in the sounds folder (sources in K36). The code versions below stand in when a file can't load. */
 const EGG_FILES = { dialup: "dial-up", square: "all-paid", flap: "flip-board", ding: "cabin-ding", shutter: "film-camera", stamp: "passport-stamp", morse: "morse-code", busy: "busy-signal", ring: "first-cell-phone" };
 // Holding the trip picture: the recording for a skin. Skins not listed use the sounds made in code.
-const PLACE_FILES = { riviera: "surf", girls: "surf", cruise: "surf", tropical: "surf", camping: "campfire", safari: "savanna-at-night", alpine: "chairlift", passport: "plane-cabin", london: "rain-on-an-umbrella", street: "city-at-night" };
-// Everyday sounds a skin has of its own. add: expense saved, drinks: drinks saved, big: big expense, pay: payment, pot: money into the pot, square: everyone has paid
+const PLACE_FILES = { riviera: "surf", girls: "surf", cruise: "surf", tropical: "surf", camping: "campfire", safari: "savanna-at-night", alpine: "chairlift", passport: "plane-cabin", london: "rain-on-an-umbrella", street: "city-at-night", fishing: "lake-at-night", guys: "lake-at-night", golf: "desert-wind", abacus: "desert-wind" };
+// Everyday sounds a skin has of its own. add: expense saved, drinks: drinks saved, big: big expense, pay: payment, pot: money into the pot, low: the pot runs low, square: everyone has paid
 const SKIN_FILES = {
   golf: { pay: "putt", big: "driver" }, fishing: { add: "bobber", big: "reel-running" }, london: { add: "london-bus-bell" }, detroit: { add: "ratchet", big: "big-engine" },
-  tokyo: { drinks: "vending-machine" }, roadtrip: { pot: "gas-pump-bell" }, montecarlo: { pot: "poker-chips" }, vegas: { pot: "poker-chips" }, riviera: { pay: "steel-balls" },
-  singles: { pay: "balloon-pop" }, tropical: { pay: "steel-pan" }, arcade: { pay: "receipt-paper" }, camping: { add: "tent-zipper" }, cruise: { square: "ship-horn" }, gameday: { square: "crowd-cheer" }
+  tokyo: { drinks: "vending-machine" }, roadtrip: { pot: "gas-pump-bell", big: "crossing-bell", square: "steam-whistle" }, montecarlo: { pot: "poker-chips", pay: "tennis-hit" }, vegas: { pot: "poker-chips" }, riviera: { pay: "steel-balls" },
+  singles: { pay: "balloon-pop" }, tropical: { pay: "steel-pan" }, arcade: { pay: "receipt-paper", pot: "credit", low: "game-over" }, camping: { add: "tent-zipper" }, cruise: { square: "ship-horn" }, gameday: { square: "crowd-cheer", big: "wooden-bat", pay: "bowling-strike" },
+  girls: { drinks: "cork-and-pour" }, guys: { drinks: "can-crack" }, alpine: { add: "ski-buckle" }, passport: { pay: "airport-chime" }
 };
 const ANY_FILES = { pay: "glass-clink", low: "coin-in-a-jar" };
 const soundUrl = n => `sounds/${n}.mp3`, soundBuf = {};
@@ -3522,7 +3534,7 @@ function eggBench() {
     tone(f, at, dur, vol, { type = "sine", to, a, flat } = {}) { const o = c.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t0 + at); if (to) o.frequency.linearRampToValueAtTime(to, t0 + at + dur); o.connect(env(at, dur, vol, a, flat)); o.start(t0 + at); o.stop(t0 + at + dur + .05); live.push(o); },
     noise(at, dur, vol, { f = 1200, q = .7, type = "bandpass", a, flat, to } = {}) { const n = c.createBufferSource(), fl = c.createBiquadFilter(); n.buffer = eggNoise; n.loop = true; fl.type = type; fl.Q.value = q; fl.frequency.setValueAtTime(f, t0 + at); if (to) fl.frequency.linearRampToValueAtTime(to, t0 + at + dur); n.connect(fl).connect(env(at, dur, vol, a, flat)); n.start(t0 + at, Math.random()); n.stop(t0 + at + dur + .05); live.push(n); },
     bell(n, at, dur, vol) { this.tone(hz(n), at, dur, vol); this.tone(hz(n) * 2, at, dur * .6, vol * .25); this.tone(hz(n) * 3, at, dur * .4, vol * .1); },
-    file(name, { fall, loop } = {}) { const n = c.createBufferSource(); let off = false, on = false; live.push({ stop: () => { off = true; if (on) n.stop(); } }); soundLoad(name).then(b => { if (off) return; on = true; n.buffer = b; n.loop = !!loop; n.connect(out); n.start(); }, () => { if (!off) fall?.(); }).catch(() => {}); },
+    file(name, { fall, loop, soft } = {}) { const n = c.createBufferSource(), v = c.createGain(); v.gain.value = soft ? .45 : 1; n.connect(v).connect(out); let off = false, on = false; live.push({ stop: () => { off = true; if (on) n.stop(); } }); soundLoad(name).then(b => { if (off) return; on = true; n.buffer = b; n.loop = !!loop; n.start(); }, () => { if (!off) fall?.(); }).catch(() => {}); },
     late() { t0 = c.currentTime + .02; return this; },
     stop() { out.gain.setTargetAtTime(0, c.currentTime, .06); setTimeout(() => live.forEach(x => { try { x.stop(); } catch {} }), 350); }
   };
@@ -3562,7 +3574,7 @@ const eggLog = []; window.__egg = { log: eggLog, sfx: n => sfx(n) };  // what pl
 const eggNote = x => { eggLog.push(x); if (eggLog.length > 30) eggLog.shift(); };
 function egg(name, opt = {}) {
   if (!eggsOn() || !S.settings.sound || document.hidden) return null;
-  try { const b = eggBench(); if (!b) return null; eggNote(name + (opt.kind ? ":" + opt.kind : "")); b.first = opt.first; const f = opt.file || opt.file1 || EGG_FILES[name], made = () => EGG[name](b.late(), opt); f ? b.file(f, { fall: made, loop: !!opt.file }) : EGG[name](b, opt); return b; } catch { return null; }
+  try { const b = eggBench(); if (!b) return null; eggNote(name + (opt.kind ? ":" + opt.kind : "")); b.first = opt.first; const f = opt.file || opt.file1 || EGG_FILES[name], made = () => EGG[name](b.late(), opt); f ? b.file(f, { fall: made, loop: !!opt.file, soft: opt.soft }) : EGG[name](b, opt); return b; } catch { return null; }
 }
 function eggShow(html, ms, cls = "") { const w = document.createElement("div"); w.className = "egg-wrap " + cls; w.setAttribute("aria-hidden", "true"); w.innerHTML = html; document.body.append(w); setTimeout(() => w.remove(), ms); return w; }
 
@@ -3683,8 +3695,8 @@ function openSettings() {
     ${sw("signs", "Local signs", "A sign in the local language on each trip and game. Tap it to see what it means")}
     ${sw("extras", "Little extras", "A few surprises along the way, like an old phone or a cabin ding")}
   </div>
-  <div class="section"><button class="btn ghost block" data-act="install-help">Add to Home Screen</button>
-  <p class="muted" style="font-size:var(--fs-sm)">${S.store.mode === "cloud" ? "Synced with your crew." : "Single-phone mode. Sync is not set up."} ${claudeReady() ? "Receipt reading is on." : "Receipt reading is off."} <span data-ver>Version ${VERSION}</span>.</p></div>`, {
+  <div class="section">${CFG.space ? "" : `<button class="btn ghost block" data-act="install-help">Add to Home Screen</button>`}
+  <p class="muted" style="font-size:var(--fs-sm)">${S.store.mode === "cloud" ? "Synced with your crew." : (CFG.space ? "Test copy: everything stays on this phone." : "Single-phone mode. Sync is not set up.")} ${claudeReady() ? "Receipt reading is on." : "Receipt reading is off."} <span data-ver>Version ${VERSION}</span>.</p></div>`, {
     onMount(sh) { sh.querySelectorAll("[data-set]").forEach(b => b.onclick = () => { const k = b.dataset.set; S.settings[k] = k === "games3d" ? !games3d() : k === "signs" ? !signsOn() : !S.settings[k]; LS.set("settings", S.settings); b.setAttribute("aria-checked", S.settings[k]); if (k === "sound" && S.settings.sound) sfx("add"); render(); }); }
   });
 }
@@ -3698,7 +3710,7 @@ function openInstallHelp() {
 /* ---------- Spreadsheet import (your old format or this app's export) ---------- */
 function openImport() {
   openSheet(`${sheetHead("Import spreadsheet")}<div class="stack">
-    <p class="muted" style="margin:0">Bring in an old trip. Works with your cost distribution layout (names across the top, a 1 under each person in on a bill) and with files this app exports.</p>
+    <p class="muted" style="margin:0">Bring in an old trip. Works with a sheet that has names across the top and a 1 under each person who shares a bill, and with files this app exports.</p>
     <label class="btn primary block">Choose .xlsx or .csv<input type="file" id="imF" accept=".xlsx,.xls,.csv" hidden></label><div id="imOut"></div></div>`, {
     onMount(sh) { $("#imF", sh).onchange = async e => {
       const f = e.target.files[0]; if (!f) return; const out = $("#imOut", sh);
@@ -4089,6 +4101,7 @@ function buyerPool() {
   };
   return { units, weights, draw };
 }
+const MODE_SAYS = { behind: "The more you owe, the better your odds of buying.", luck: "Everybody has the same odds.", rotation: "Drawn from whoever has bought the fewest rounds." };
 const BUY_MODES = [["behind", "Who's behind"], ["luck", "Pure luck"], ["rotation", "Take turns"]];
 const roundLog = () => LOOKS[skinOf(S.trip)]?.log || ["Drinks", "Round"];  // a family camp plays for ice cream
 function logRound(u) { const d = blankDraft(true); d.paidBy = u.lead; [d.category, d.description] = roundLog(); openExpenseForm(d); }
@@ -4107,8 +4120,8 @@ function shaker(go) {
 /* ---------- Who's buying in 3D (v2.4.22) ----------
    Each picture look has its own full-screen game. The games live in the skins folder and load only when a trip needs them.
    If one cannot run (no signal the first time, an old phone, more than 12 people, Reduce Motion), the wheel opens instead. */
-const PLAY = "./skins/play-AK246VNK.js"; // the build writes the real file name here; it changes whenever the games change
-const PARTS = {"play":["play-AK246VNK.js","chunk-IX4LZGMU.js","chunk-P6VBKIQN.js","chunk-2LJIVQHG.js","chunk-LE6MDBGY.js"],"signs":["tripsigns-J4S73YC6.js","chunk-IX4LZGMU.js","chunk-LE6MDBGY.js"],"roulette":["roulette-DKYAVSVS.js","chunk-AQBJCNDL.js","chunk-Q3KT46II.js"],"dice":["dice-D6FFT5AU.js","chunk-AQBJCNDL.js","chunk-Q3KT46II.js"],"bigwheel":["bigwheel-BEWTSJ5C.js","chunk-Q3KT46II.js","chunk-7XQRB2NK.js","chunk-FS4YYJYE.js"],"bottle":["bottle-QZFHP46O.js","chunk-Q3KT46II.js"],"pong":["pong-J2FPAH3X.js","chunk-7XQRB2NK.js","chunk-FS4YYJYE.js"],"golf":["golf-PTFEZVZM.js","chunk-Q3KT46II.js","chunk-7XQRB2NK.js","chunk-FS4YYJYE.js"],"tach":["tach-U5NZ2UEY.js","chunk-Q3KT46II.js"],"drop":["drop-7EFJTTQX.js","chunk-HQA6FAOB.js","chunk-RDNT4G4X.js","wood-RJSUOFQZ.js","chunk-VJENU7CQ.js","kalimba-BJEPJ56Z.js"],"pachinko":["pachinko-OAF6HE3Z.js"],"pump":["pump-UDUSXBPH.js","chunk-Q3KT46II.js"],"ski":["ski-FZ4U2DI4.js"],"belt":["belt-QLYMDNNR.js","chunk-Q3KT46II.js"],"petanque":["petanque-FOMXHHPD.js","chunk-Q3KT46II.js"],"bobber":["bobber-CO5XHOF7.js","chunk-OCXOZONF.js","chunk-FS4YYJYE.js","chunk-Q3KT46II.js"],"buck":["buck-7NXA6CYB.js","chunk-UYRTD655.js"],"elephant":["elephant-GVPZY37Z.js","chunk-UYRTD655.js","chunk-OCXOZONF.js","chunk-FS4YYJYE.js"],"claw":["claw-53HR3Y5I.js","chunk-UYRTD655.js","chunk-Q3KT46II.js"],"nod":["nod-QSS3Z6R2.js","chunk-RDNT4G4X.js","chunk-Q3KT46II.js"],"ducks":["ducks-Z3E52YEW.js","chunk-3U6ENKSJ.js","chunk-R7YNSGVZ.js","chunk-OCXOZONF.js","chunk-FS4YYJYE.js","chunk-52KN4GA4.js","chunk-RDNT4G4X.js","chunk-Q3KT46II.js"],"campfire":["campfire-UE66KFOH.js","chunk-4BFTGDKC.js","chunk-3U6ENKSJ.js","chunk-RDNT4G4X.js","chunk-Q3KT46II.js"],"cupid":["cupid-54CLYPIE.js","chunk-3U6ENKSJ.js","chunk-RDNT4G4X.js","chunk-Q3KT46II.js"],"limbo":["limbo-TRHOGTPG.js","chunk-4BFTGDKC.js","chunk-FZDGRT2A.js","chunk-RDNT4G4X.js","chunk-EK3ZO2RI.js","chunk-52KN4GA4.js","chunk-R7YNSGVZ.js","chunk-Q3KT46II.js"],"abacus":["abacus-6P3JNQDI.js","chunk-TYBVIDSC.js","chunk-VJENU7CQ.js","chunk-HQA6FAOB.js"],"sand":["sand-437Y4QCB.js","chunk-TYBVIDSC.js","chunk-VJENU7CQ.js","chunk-HQA6FAOB.js"],"heard":["heard-6B6EJCZY.js"]}; // and here the files each game needs
+const PLAY = "./skins/play-QM54THNG.js"; // the build writes the real file name here; it changes whenever the games change
+const PARTS = {"play":["play-QM54THNG.js","chunk-IX4LZGMU.js","chunk-P6VBKIQN.js","chunk-2LJIVQHG.js","chunk-LE6MDBGY.js"],"signs":["tripsigns-J4S73YC6.js","chunk-IX4LZGMU.js","chunk-LE6MDBGY.js"],"roulette":["roulette-FNNXPKX3.js","chunk-AQBJCNDL.js","chunk-GKWYUB4S.js"],"dice":["dice-AVE3GA7Z.js","chunk-AQBJCNDL.js","chunk-GKWYUB4S.js"],"bigwheel":["bigwheel-7IYOX3QL.js","chunk-GKWYUB4S.js","chunk-7XQRB2NK.js","chunk-FS4YYJYE.js"],"bottle":["bottle-YITPYVZ3.js","chunk-GKWYUB4S.js"],"pong":["pong-J2FPAH3X.js","chunk-7XQRB2NK.js","chunk-FS4YYJYE.js"],"golf":["golf-V5OYSMLB.js","chunk-GKWYUB4S.js","chunk-7XQRB2NK.js","chunk-FS4YYJYE.js"],"tach":["tach-WQAR35NE.js","chunk-GKWYUB4S.js"],"drop":["drop-5OR3ES63.js","chunk-PVY6XVW2.js","chunk-RDNT4G4X.js","wood-RJSUOFQZ.js","chunk-VJENU7CQ.js","kalimba-BJEPJ56Z.js"],"pachinko":["pachinko-OAF6HE3Z.js"],"pump":["pump-IQWX7334.js","chunk-GKWYUB4S.js"],"ski":["ski-FZ4U2DI4.js"],"belt":["belt-HQN633S2.js","chunk-GKWYUB4S.js"],"petanque":["petanque-SG34VEY5.js","chunk-GKWYUB4S.js"],"bobber":["bobber-GSD7YX4G.js","chunk-OCXOZONF.js","chunk-FS4YYJYE.js","chunk-GKWYUB4S.js"],"buck":["buck-7NXA6CYB.js","chunk-UYRTD655.js"],"elephant":["elephant-GVPZY37Z.js","chunk-UYRTD655.js","chunk-OCXOZONF.js","chunk-FS4YYJYE.js"],"claw":["claw-JMDUHJLR.js","chunk-UYRTD655.js","chunk-GKWYUB4S.js"],"nod":["nod-QMEAAACT.js","chunk-RDNT4G4X.js","chunk-GKWYUB4S.js"],"ducks":["ducks-WH5T7KRY.js","chunk-3U6ENKSJ.js","chunk-R7YNSGVZ.js","chunk-OCXOZONF.js","chunk-FS4YYJYE.js","chunk-52KN4GA4.js","chunk-RDNT4G4X.js","chunk-GKWYUB4S.js"],"campfire":["campfire-M7AX3TRQ.js","chunk-4BFTGDKC.js","chunk-3U6ENKSJ.js","chunk-RDNT4G4X.js","chunk-GKWYUB4S.js"],"cupid":["cupid-NARNA6DU.js","chunk-3U6ENKSJ.js","chunk-RDNT4G4X.js","chunk-GKWYUB4S.js"],"limbo":["limbo-KWSE6ZC3.js","chunk-4BFTGDKC.js","chunk-FZDGRT2A.js","chunk-RDNT4G4X.js","chunk-EK3ZO2RI.js","chunk-52KN4GA4.js","chunk-R7YNSGVZ.js","chunk-GKWYUB4S.js"],"abacus":["abacus-4SHJFKNQ.js","chunk-NXRZD3NC.js","chunk-VJENU7CQ.js","chunk-PVY6XVW2.js"],"sand":["sand-APBT2XCP.js","chunk-NXRZD3NC.js","chunk-VJENU7CQ.js","chunk-PVY6XVW2.js"],"heard":["heard-LKLGALVO.js"]}; // and here the files each game needs
 let playMod = null, game3d = null, readied = "";
 // An iPhone remembers a failed import until the app restarts. So every file is fetched first, and imported only once it has arrived:
 // a bad signal at the bar costs one spin, not the whole evening.
@@ -4147,7 +4160,7 @@ async function openSpin(btn) {
     skin: k, look, game: gameKey(id), need: name => within(20000, need(name)), art: ART, fonts: lookFonts([k]), signs: signsOn() && !look.calm, test: !!CFG.space, set: LS.get("dropSound", ""), setSet: id => LS.set("dropSound", id), units: units.map(u => ({ key: u.key, label: [...String(u.label)].slice(0, 14).join(""), color: u.color })),
     modes: BUY_MODES, mode: LS.get("wheelMode", "behind"), weights: pool.weights, draw: pool.draw,
     sound: S.settings.sound, audio: ac, haptic, shake: navigator.maxTouchPoints > 0 && "DeviceMotionEvent" in window ? flip : null,
-    setMode: m => LS.set("wheelMode", m), setSound: on => { S.settings.sound = on; LS.set("settings", S.settings); }, setGame: i => LS.set("game:" + id, i),
+    setMode: m => { LS.set("wheelMode", m); toast(MODE_SAYS[m], 4000); $("#toast").classList.add("top"); }, setSound: on => { S.settings.sound = on; LS.set("settings", S.settings); }, setGame: i => LS.set("game:" + id, i),
     won: i => { haptic(look.calm ? 10 : 60); if (S.settings.voice && !look.calm) say(callRound(units[i].label)); },
     log: i => logRound(units[i]), close: over,
     fail: e => { over(); openWheel(/no signal|import/i.test(e?.message) ? noSignal : "The 3D game would not run on this phone, so here is the wheel."); }
@@ -4269,7 +4282,7 @@ function openWheel(note = "") {
     ctx.beginPath(); ctx.arc(c - 10, c - 12, 12, 0, TAU); ctx.fillStyle = "rgba(255,255,255,.28)"; ctx.fill();
   }
   const segAtPointer = () => { const a = ((-Math.PI / 2 - rot) % (Math.PI * 2) + Math.PI * 4) % (Math.PI * 2); return segs.find(s => a >= s.start && a < s.end); };
-  sh.querySelectorAll("[data-wm]").forEach(b => b.onclick = () => { if (spinning) return; mode = b.dataset.wm; LS.set("wheelMode", mode); layout(); });
+  sh.querySelectorAll("[data-wm]").forEach(b => b.onclick = () => { if (spinning) return; mode = b.dataset.wm; LS.set("wheelMode", mode); toast(MODE_SAYS[mode], 4000); $("#toast").classList.add("top"); layout(); });
   // Spin: power 0..1 sets how many turns and how long; dir +1 clockwise, -1 counter-clockwise.
   // The winner is drawn from the mode's weights first, so how hard you flick never changes the odds.
   function spin(power = .6, dir = 1) {
@@ -4679,8 +4692,8 @@ function renderPlan() {
       ${s != null && phoneTZ() !== nxt.tz ? `<div class="plan-sub">${clockOnly(s, phoneTZ())} ${zoneShort(s, phoneTZ())} your time</div>` : ""}
       <div class="row" style="margin-top:12px"><button class="btn small" data-act="plan-ics1" data-id="${esc(nxt.id)}">Add to calendar</button></div></div>`; })() : "";
   const sections = [...groups].map(([day, list]) => `<section class="plan-day"><h3>${esc(dayLabel(day))}</h3>${list.map(it => planCard(it, false)).join("")}</section>`).join("");
-  const empty = !items.length ? `<div class="card" style="text-align:center;padding:26px 18px"><b>No plan yet</b><p class="muted" style="margin:6px 0 0">${org ? "Build it from a description, or add items one at a time. The crew sees it when you publish." : "The organizer has not posted the plan yet."}</p></div>` : "";
-  const orgBtns = org ? `<div class="two"><button class="btn primary" data-act="plan-add">${ICON.plus} Add item</button><button class="btn ghost" data-act="plan-build">Build from a description</button></div>` : "";
+  const empty = !items.length ? `<div class="card" style="text-align:center;padding:26px 18px"><b>No plan yet</b><p class="muted" style="margin:6px 0 0">${org ? (claudeReady() ? "Build it from a description, or add items one at a time." : "Add items one at a time.") + " The crew sees it when you publish." : "The organizer has not posted the plan yet."}</p></div>` : "";
+  const orgBtns = org ? `<div class="two"${claudeReady() ? "" : ' style="grid-template-columns:1fr"'}><button class="btn primary" data-act="plan-add">${ICON.plus} Add item</button>${claudeReady() ? `<button class="btn ghost" data-act="plan-build">Build from a description</button>` : ""}</div>` : "";
   const cal = items.some(it => planStart(it) != null || it.day) ? `<button class="btn ghost block" data-act="plan-ics-all">Add whole trip to calendar</button>` : "";
   return `<div class="section">${draftBanner}</div>
     <div class="section plan-wrap">${hero}${sections}${empty}</div>

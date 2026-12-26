@@ -1,6 +1,6 @@
 // Ted's Tab service worker: keeps the app shell available offline.
-const VERSION = "triptab-v2-31";
-const SKINS_V = "skins-6981e3dc"; // written by the build: changes only when a file in the skins folder changes
+const VERSION = "triptab-v2-33";
+const SKINS_V = "skins-8862a1f2"; // written by the build: changes only when a file in the skins folder changes
 // The sync library has its own cache, so an app update never throws it away. Change the name only when the library version changes.
 const FB = "https://www.gstatic.com/firebasejs/10.12.2/", LIB = "triptab-lib-10.12.2";
 const LIBS = ["firebase-app.js", "firebase-auth.js", "firebase-firestore.js"].map(f => FB + f);
@@ -9,7 +9,7 @@ const SHELL = ["./", "index.html", "config.js", "manifest.webmanifest", "icons/i
 // A test copy can live in a folder under the live app (test/), and both see the same storage. So each names its caches after its own
 // folder, clears only its own, and the live one leaves the test folder alone.
 const HERE = new URL("./", location).pathname, TEST = HERE.endsWith("/test/");
-const SOUNDS_C = HERE + "sounds-516f27e8"; // written by the build: changes only when a sound changes
+const SOUNDS_C = HERE + "sounds-f67e7282"; // written by the build: changes only when a sound changes
 const SHELL_C = HERE + VERSION, SKINS_C = HERE + SKINS_V;
 const mine = k => (k.startsWith(HERE) && !k.slice(HERE.length).includes("/")) || (!TEST && /^triptab-v2-\d+$/.test(k));
 const WAIT = 2500;   // how long a weak signal may hold up the app before the copy saved on the phone opens instead
