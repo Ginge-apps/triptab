@@ -44,7 +44,8 @@
 /* ---------- Looks (v2.4.22): picture skins ----------
    Each look brings its own artwork, lettering, colors and the game that picks who buys. Layout, spacing, body type, icons and the
    green and red of the money never change. Colors and fonts per look come from the LOOKS table in the script (lookCss).
-   With no skins folder next to this file everything still works: the pictures fall back to a gradient and Spin opens the wheel. */
+   With no skins folder next to this file everything still works: the pictures fall back to a gradient and Spin opens the wheel.
+   Two looks are calm: ink on paper by day and a dim room after dark. They set the --p... variables below; every other look leaves them empty. */
 [data-skin="desert"]{--accent:#0b7375; --accent-text:#0a6a6c; --accent-soft:#d3eeee; --hero-a:#a4492a; --hero-b:#e0a35c; --hero-ink:#fff8ee; --hero-muted:#fbe3c6}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) [data-skin="desert"]{--accent-soft:#3a2516;--accent:#2bb3b5;--accent-text:#5fd0d2;--accent-ink:#04201f}}
 :root[data-theme="dark"] [data-skin="desert"]{--accent-soft:#3a2516;--accent:#2bb3b5;--accent-text:#5fd0d2;--accent-ink:#04201f}
@@ -54,36 +55,36 @@
 .field[hidden]{display:none}
 /* Display weight: most of these letterings come in one weight, so faux bold is switched off */
 [data-skin] :is(.pass h1,.pass:not(.pic) .route,.trip-card:not(.pic) .route,.trip-card h3,.wr-big,.wr-list b,.wrapped-btn b,.pass .pass-stub .big,.tc-bal b,.pic .mini-t b){font-weight:var(--display-w,800)}
-.glass{background:rgba(var(--tint),var(--ga,.42));-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),inset 0 1px 0 rgba(255,255,255,.34),0 10px 30px rgba(0,0,0,.24)}
+.glass{background:var(--pglass,rgba(var(--tint),var(--ga,.42)));-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);box-shadow:var(--pedge,inset 0 0 0 1px rgba(255,255,255,.2),inset 0 1px 0 rgba(255,255,255,.34),0 10px 30px rgba(0,0,0,.24))}
 /* Pictures: the art fills the box; the shade under it keeps the white lettering readable */
-.art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:var(--px,50%) 50%;display:block}
-.pic{position:relative;overflow:hidden;overflow:clip;color:#fff;background:linear-gradient(170deg,var(--hero-a),var(--hero-b))}
+.art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:var(--px,50%) 50%;display:block;filter:var(--pdim,none)}
+.pic{position:relative;overflow:hidden;overflow:clip;color:var(--pi,#fff);background:linear-gradient(170deg,var(--hero-a),var(--hero-b))}
 .pic>*:not(.art){position:relative;z-index:1}
 .pass.pic>.signs{position:absolute;inset:0;z-index:auto}
 /* Trip header */
 .pass.pic{margin:0 -16px;border-radius:0;padding:0 16px 46px;min-height:calc(300px + var(--safe-t));min-height:calc(clamp(300px,45svh,392px) + var(--safe-t));display:flex;flex-direction:column}
 .pass.pic::after{z-index:0;inset:32% 0 0;background:linear-gradient(rgba(var(--tint),0),rgba(var(--tint),calc(.36*var(--sh,1))) 30%,rgba(var(--tint),calc(.52*var(--sh,1))) 62%,rgba(var(--tint),.74))!important}
-.pic .icon-btn{border:0;color:#fff;background:rgba(var(--tint),.66)}
+.pic .icon-btn{border:0;color:var(--pi,#fff);background:rgba(var(--tint),.66)}
 .pic .hero-cap{margin-top:auto;padding:64px 4px 0;display:grid;gap:8px}
 /* Small print sits on a tinted tag, like a luggage tag, so it reads on any picture */
 .hero-tags{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:0 -2px 2px}
 .pic :is(.route,.hero-tag,.wr-k){background:rgba(var(--tint),.62);box-shadow:inset 0 0 0 1px rgba(255,255,255,.24);border-radius:12px;padding:7px 11px;width:max-content;max-width:100%}
 .pass.pic .route{font:700 14px/1 var(--body);letter-spacing:.1em;gap:8px}
 .pass.pic .route svg{flex:0 0 58px;height:12px;opacity:.95}
-.pass.pic h1{font-family:var(--display);font-size:calc(clamp(30px,10.3vw,41px)*var(--ds,1)*var(--hz,1));line-height:1.04;text-transform:none;letter-spacing:0;overflow-wrap:anywhere;text-shadow:0 1px 3px rgba(0,0,0,.4),0 3px 22px rgba(0,0,0,.55)}
-.hero-meta{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-weight:600;font-size:15px;line-height:1.3;text-shadow:0 1px 5px rgba(0,0,0,.6)}
+.pass.pic h1{font-family:var(--display);font-size:calc(clamp(30px,10.3vw,41px)*var(--ds,1)*var(--hz,1));line-height:1.04;text-transform:none;letter-spacing:0;overflow-wrap:anywhere;text-shadow:var(--pts,0 1px 3px rgba(0,0,0,.4),0 3px 22px rgba(0,0,0,.55))}
+.hero-meta{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-weight:600;font-size:15px;line-height:1.3;text-shadow:var(--pts,0 1px 5px rgba(0,0,0,.6))}
 .hero-meta i{font-style:normal;opacity:.8}
 .hero-tag{margin-left:auto;font:650 14px/1 var(--body);white-space:nowrap}
-.pass.pic .pass-stub{margin-top:14px;padding:13px 13px 13px 18px;border-radius:26px;color:#fff}
-.pass.pic .pass-stub .k{font:600 15px/1.2 var(--body);letter-spacing:0;text-transform:none;color:#fff}
+.pass.pic .pass-stub{margin-top:14px;padding:13px 13px 13px 18px;border-radius:26px;color:var(--pi,#fff)}
+.pass.pic .pass-stub .k{font:600 15px/1.2 var(--body);letter-spacing:0;text-transform:none;color:var(--pi,#fff)}
 .pass.pic .pass-stub .big{font:800 31px/1.08 var(--body)!important;letter-spacing:-.03em;margin-top:2px}
 .pass.pic .pass-stub .split{font:500 13px/1.35 var(--body);margin-top:4px}
-.pass.pic .pass-stub .btn{background:#fff;color:#15171c;min-height:48px;padding:0 19px;border-radius:24px;font-weight:700;flex:none}
+.pass.pic .pass-stub .btn{background:var(--pbtn,#fff);color:var(--pbtn-ink,#15171c);min-height:48px;padding:0 19px;border-radius:24px;font-weight:700;flex:none}
 /* The other tabs carry a slim band of the same picture */
 .pic.slim{margin:0 -16px;padding:0 16px 40px}
 .pic.slim::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(var(--tint),.5),rgba(var(--tint),.8))}
-.pic.slim .mini-t b{font-family:var(--display);font-size:calc(17px*var(--ds,1)*var(--hz,1));line-height:1.12;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere;text-shadow:0 1px 5px rgba(0,0,0,.5)}
-.pic.slim .mini-t span{color:#fff;font-weight:600;margin-top:2px}
+.pic.slim .mini-t b{font-family:var(--display);font-size:calc(17px*var(--ds,1)*var(--hz,1));line-height:1.12;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere;text-shadow:var(--pts,0 1px 5px rgba(0,0,0,.5))}
+.pic.slim .mini-t span{color:var(--pi,#fff);font-weight:600;margin-top:2px}
 .under{position:relative;z-index:2;margin:-28px -16px 0;padding:1px 16px 0;border-radius:28px 28px 0 0;background:var(--bg)}
 .under>.section:first-child{margin-top:18px}
 @media (min-width:600px){.pass.pic,.pic.slim{margin-top:14px;border-radius:28px 28px 0 0}}
@@ -94,10 +95,10 @@
 .home-tiles .trip-card.pic::after{inset:12% 0 0}
 .trip-card.pic .route{font:700 13px/1 var(--body);letter-spacing:.1em;gap:8px;margin:0 0 8px -2px;padding:6px 10px}
 .trip-card.pic .route svg{flex:0 0 48px;height:11px;opacity:.95}
-.trip-card.pic h3{font-family:var(--display);font-size:calc(30px*var(--ds,1)*var(--hz,1));line-height:1.08;text-transform:none;overflow-wrap:anywhere;text-shadow:0 1px 3px rgba(0,0,0,.4),0 3px 18px rgba(0,0,0,.55)}
-.trip-card.pic .m{font:600 13.5px/1.3 var(--body);color:#fff;text-shadow:0 1px 5px rgba(0,0,0,.6)}
-.trip-card.pic .tc-bal .k{font:600 13px/1 var(--body);letter-spacing:0;text-transform:none;color:#fff;text-shadow:0 1px 5px rgba(0,0,0,.6)}
-.trip-card.pic .tc-bal b{font:800 25px/1 var(--body)!important;letter-spacing:-.02em;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.5)}
+.trip-card.pic h3{font-family:var(--display);font-size:calc(30px*var(--ds,1)*var(--hz,1));line-height:1.08;text-transform:none;overflow-wrap:anywhere;text-shadow:var(--pts,0 1px 3px rgba(0,0,0,.4),0 3px 18px rgba(0,0,0,.55))}
+.trip-card.pic .m{font:600 13.5px/1.3 var(--body);color:var(--pi,#fff);text-shadow:var(--pts,0 1px 5px rgba(0,0,0,.6))}
+.trip-card.pic .tc-bal .k{font:600 13px/1 var(--body);letter-spacing:0;text-transform:none;color:var(--pi,#fff);text-shadow:var(--pts,0 1px 5px rgba(0,0,0,.6))}
+.trip-card.pic .tc-bal b{font:800 25px/1 var(--body)!important;letter-spacing:-.02em;color:var(--pi,#fff);text-shadow:var(--pts,0 1px 4px rgba(0,0,0,.5))}
 /* Who's buying: the look's own picture, and a button in its color */
 .nudge:has(.th){gap:10px}.nudge .th{width:44px;height:44px;border-radius:13px;object-fit:cover;flex:none}.nudge .th+.grow :is(.lr-s,.lr-t){white-space:normal;overflow-wrap:break-word}
 .btn.play{background:var(--accent);color:var(--accent-ink)}
@@ -105,29 +106,30 @@
 @media (max-width:374px){.nudge:has(.th){gap:8px}.nudge .th{width:38px;height:38px;border-radius:11px}}
 @media (max-width:359px){.nudge>:is(.th,svg){display:none}.nudge .grow :is(.lr-s,.lr-t){white-space:normal;overflow:visible}.pass.pic .pass-stub .big{font-size:26px!important}.pic.slim .mini-t b{font-size:calc(14px*var(--ds,1)*var(--hz,1))}}
 /* Pick a look */
+.looks+.group-h{margin-top:28px}.group-h+.looks{margin-top:12px}
 .look-now{display:flex;align-items:center;gap:14px;width:100%;padding:8px;border-radius:18px;background:var(--surface);border:1.5px solid var(--line);text-align:left}
 .look-now .pic{width:96px;height:72px;border-radius:12px;flex:none}
 .look-now b{display:block;font:700 17px/1.2 var(--body)}
 .looks{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px;padding:0 5px}
 @media (min-width:480px){.looks{grid-template-columns:repeat(3,1fr)}}
-.look{display:grid;gap:7px;text-align:left}
+.look{display:grid;gap:7px;align-content:start;text-align:left}
 .look .pic{aspect-ratio:4/3;border-radius:18px;display:grid;align-items:end;padding:10px 12px;box-shadow:0 1px 2px rgba(0,0,0,.2)}
 .look .pic::after{content:"";z-index:0;position:absolute;inset:40% 0 0;background:linear-gradient(rgba(var(--tint),0),rgba(var(--tint),.86))}
-.look .pic b{font-family:var(--display);font-weight:var(--display-w,800);font-size:calc(19px*var(--ds,1));line-height:1.08;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+.look .pic b{font-family:var(--display);font-weight:var(--display-w,800);font-size:calc(19px*var(--ds,1));line-height:1.08;text-shadow:var(--pts,0 1px 4px rgba(0,0,0,.6))}
 .look small{font:500 14px/1.25 var(--body);color:var(--muted);padding:0 4px}
 .look[aria-pressed="true"] .pic{outline:3px solid var(--fg);outline-offset:2px}
 .look[aria-pressed="true"] small{color:var(--fg);font-weight:650}
 /* Wrapped */
 .wr-card.pic{padding:26px}
-.wr-card.pic::after{z-index:0;background:linear-gradient(rgba(var(--tint),.54),rgba(var(--tint),.2) 26%,rgba(var(--tint),.32) 54%,rgba(var(--tint),.62) 78%,rgba(var(--tint),.88))}
-.wr-card.pic .wr-k{color:#fff;align-self:start;justify-self:start}
-.wr-card.pic .wr-big{text-transform:none;font-size:calc(clamp(36px,11.5vw,56px)*var(--ds,1)*var(--hz,1));line-height:1;text-shadow:0 1px 3px rgba(0,0,0,.45),0 4px 26px rgba(0,0,0,.7)}
+.wr-card.pic::after{z-index:0;background:var(--pveil,linear-gradient(rgba(var(--tint),.54),rgba(var(--tint),.2) 26%,rgba(var(--tint),.32) 54%,rgba(var(--tint),.62) 78%,rgba(var(--tint),.88)))}
+.wr-card.pic .wr-k{color:var(--pi,#fff);align-self:start;justify-self:start}
+.wr-card.pic .wr-big{text-transform:none;font-size:calc(clamp(36px,11.5vw,56px)*var(--ds,1)*var(--hz,1));line-height:1;text-shadow:var(--pts,0 1px 3px rgba(0,0,0,.45),0 4px 26px rgba(0,0,0,.7))}
 .wr-card.pic .wr-list b{text-transform:none;font-size:calc(19px*var(--ds,1))}
 .wrapped-btn.pic::after{content:"";z-index:0;position:absolute;inset:0;background:linear-gradient(90deg,rgba(var(--tint),.86),rgba(var(--tint),calc(.34*var(--sh,1))))}
 /* the smallest phones: letters take more of the picture, so the shade behind them starts higher */
 @media(max-width:350px){.pass.pic::after{inset:14% 0 0}.home-tiles .trip-card.pic::after{inset:0}.wrapped-btn.pic::after{background:linear-gradient(90deg,rgba(var(--tint),.86),rgba(var(--tint),calc(.52*var(--sh,1))))}}
 .wrapped-btn.pic b{text-transform:none;font-size:calc(29px*var(--ds,1))}
-.wrapped-btn.pic span:last-child{color:#fff}
+.wrapped-btn.pic span:last-child{color:var(--pi,#fff)}
 
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%}
@@ -255,6 +257,11 @@ input[type="date"]::-webkit-date-and-time-value{text-align:left;min-width:0}
 .stepper button{width:44px;height:44px;border-radius:50%;background:var(--surface-2);font-weight:700;font-size:20px}
 .sheet{overflow-x:hidden;overscroll-behavior:contain}
 .sheet input,.sheet select,.sheet textarea{max-width:100%;min-width:0}
+.nav button{position:relative}.nav-dot{position:absolute;top:0;inset-inline-start:calc(50% + 5px);min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--bad);color:var(--bg);font:700 11px/17px var(--body);font-style:normal;text-align:center;vertical-align:middle}
+.chk{display:grid;gap:8px;padding:12px 0}.chk+.chk{border-top:1px solid var(--line)}.chk .row{flex-wrap:wrap;gap:8px;margin:0}
+.pay-table .card+.card{margin-top:12px}.pay-table .card+.hint{display:block;margin-top:10px}.pay .brk{flex-basis:100%;height:0}.pt{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,auto);gap:6px 10px;font-size:var(--fs-sm)}.pt>*{min-width:0;overflow:hidden;text-overflow:ellipsis}.pt>.num{text-align:end;white-space:nowrap;overflow:visible}.pt>b{overflow-wrap:anywhere}
+@media(max-width:359px){.pt{grid-template-columns:repeat(3,1fr)}.pt>b{grid-column:1/-1;margin-top:4px}.pt>.who{display:none}}
+.pay-back{grid-column:2/-1;font-size:var(--fs-sm)}.ticket .why{grid-column:2/-1;font-size:var(--fs-sm)}
 .banner.warnb{background:var(--warn-soft);box-shadow:inset 0 0 0 1.5px var(--warn)}
 .line-item{display:grid;grid-template-columns:1fr 90px;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
 .line-item .chips{grid-column:1/-1}
@@ -348,6 +355,17 @@ details.more[open]>summary svg{transform:rotate(90deg)}
 .toast{position:fixed;left:50%;bottom:calc(84px + var(--safe-b));transform:translateX(-50%);z-index:60;background:var(--fg);color:var(--bg);padding:11px 16px;border-radius:12px;font-weight:500;max-width:calc(100% - 32px);box-shadow:0 8px 24px rgba(0,0,0,.25);pointer-events:none}
 /* A toast never blocks a tap, and with a sheet open it moves to the top so it can't cover the sheet's buttons (K17 R42) */
 .toast.top{bottom:auto;top:calc(12px + var(--safe-t))}
+.egg-wrap{position:fixed;inset:0;z-index:72;display:grid;place-items:center;pointer-events:none;padding:16px}
+.egg-board{display:flex;gap:3px;padding:12px;border-radius:14px;background:#14161a;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+.egg-board i{width:clamp(22px,7.6vw,34px);aspect-ratio:5/7;display:grid;place-items:center;border-radius:4px;background:linear-gradient(#2c3036 49%,#0b0c0e 49% 51%,#24272c 51%);color:#ffe9b0;font:700 clamp(17px,6vw,27px)/1 var(--body)}
+.egg-board i.sp{width:10px;background:none}
+.egg-calc{padding:18px 22px;border-radius:14px;background:#b9c7a4;box-shadow:0 18px 50px rgba(0,0,0,.45),inset 0 2px 8px rgba(0,0,0,.35);animation:eggflip .9s .5s cubic-bezier(.5,0,.2,1) backwards}
+.egg-calc.still{animation:none}.egg-calc>div{display:flex;gap:9px}.egg-calc svg{width:38px;height:63px}
+.egg-calc polyline{fill:none;stroke:rgba(20,30,15,.07);stroke-width:3.4;stroke-linecap:round}.egg-calc .on{stroke:#1b2414}
+@keyframes eggflip{from{transform:rotate(180deg)}to{transform:none}}
+.egg-stamps{display:flex;flex-wrap:wrap;gap:14px;padding:6px 2px}
+.egg-stamps span{width:68px;height:68px;display:grid;place-items:center;border:3px double currentColor;border-radius:50%;color:var(--muted);font:800 18px/1 var(--body);letter-spacing:.06em;transform:rotate(var(--r))}
+.pass.pic{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .stamp-wrap{position:fixed;inset:0;z-index:70;display:grid;place-items:center;pointer-events:none}
 .stamp{border:5px solid var(--accent);color:var(--accent);background:var(--bg);padding:14px 22px;border-radius:12px;transform:rotate(-8deg);text-align:center;animation:stamp .5s cubic-bezier(.2,1.6,.4,1)}
 .stamp b{display:block;font:800 52px/.9 var(--display);text-transform:uppercase}
@@ -670,6 +688,13 @@ button{text-align:inherit}
 .toast{width:max-content;max-width:min(calc(100vw - 32px),420px);text-align:center;text-wrap:balance}
 .inbox-card .btn.quiet{color:var(--muted)}
 .home>.card{margin:12px 16px 0}
+.face{overflow-wrap:break-word;font-size:14.5px;letter-spacing:-.015em}.face small{white-space:nowrap;letter-spacing:-.02em}
+.fold .list-row .btn.quiet{color:var(--fg);text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px}
+@media (max-width:359px){.ticket{grid-template-columns:40px minmax(0,1fr) auto;column-gap:10px}.ticket .avatar{width:40px;height:40px;font-size:16px}.ticket .ft{font-size:16px}.ticket .mk{padding-inline:14px}.faces{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* An iPhone draws its clock and battery in white over the app. Where a light screen is behind them, a dark strip goes under. */
+body::before{content:"";position:fixed;inset:0 0 auto;height:var(--safe-t);background:#14161c;z-index:19;opacity:0;transition:opacity .16s;pointer-events:none}
+html.strip body::before{opacity:1}
+@media (prefers-color-scheme:dark){html:not([data-theme="light"]) body::before{display:none}}html[data-theme="dark"] body::before{display:none}
 </style>
 </head>
 <body>
@@ -682,7 +707,7 @@ const CFG = window.TRIPTAB_CONFIG || {};
 const APP = CFG.appName || "Ted's Tab";
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const VERSION = "2.4.24";
+const VERSION = "2.4.26";
 // Stop pinch zoom from the iPhone gesture system. Double-tap zoom is stopped by touch-action in the CSS.
 document.addEventListener("gesturestart", e => e.preventDefault(), { passive: false });
 // Everything in a trip is typed by people who hold the trip code, so nothing from the database goes on screen unchecked.
@@ -706,6 +731,21 @@ function cleanExpense(e) {
     items: Array.isArray(e.items) ? e.items.map(i => ({ ...i, name: str(i?.name), amount: +i?.amount || 0, pids: Array.isArray(i?.pids) ? i.pids.filter(x => ID_RE.test(x)) : [] })) : null };
 }
 const cleanPayment = p => ({ ...p, from: str(p.from, 64), to: str(p.to, 64), amount: +p.amount || 0 });
+/* ---------- Payment check (v2.4.25, Ted Dec 24 and 25) ----------
+   A payment counts when the person who got it, or the organizer, confirms it. Until then it is a claim: a payments record with
+   kind "claim", amount 0 (so it moves no balance, also on phones with an older version) and the money in "claimed".
+   Confirming adds a second record, <claim id>_ok, with the amount that arrived. "Not received" adds <claim id>_no. Nothing is ever edited
+   (database rules v10), and because the id is fixed, two people confirming at once can only count it once. */
+const realMoney = v => Number.isFinite(+v) && +v > 0 && +v < 1e7 ? round2(+v) : 0;
+function sortPayments(all) {
+  const ok = {}, no = {}, pays = [], claims = [];
+  for (const x of all) { if (x.kind === "claim") continue; if (x.kind === "declined") { no[x.claimId] = x; continue; } pays.push(x); if (x.claimId) ok[x.claimId] = x; }
+  for (const x of all) { if (x.kind !== "claim" || ok[x.id]) continue; const claimed = realMoney(x.claimed); if (!claimed || x.from === x.to) continue;
+    claims.push({ ...x, amount: 0, claimed, due: Math.min(claimed, realMoney(x.due)), no: no[x.id] || null }); }
+  claims.sort((a, b) => (+a.createdAt || 0) - (+b.createdAt || 0) || (a.id < b.id ? -1 : 1));
+  return { pays, claims };
+}
+function setPayments(all) { S.payAll = all; const r = sortPayments(all); S.payments = r.pays; S.claims = r.claims; }
 // Money typed by hand: "1,234.56" and "1.234,56" are both 1234.56; "12,50" is 12.50; "1,234" is 1234.
 function parseAmount(v) {
   let t = String(v ?? "").replace(/[^\d.,\-]/g, "");
@@ -746,6 +786,7 @@ const CATS = ["Food","Drinks","Lodging","Transport","Activities","Groceries","Ti
    font, weight, size, dy: lettering. tone: button color and its ink. text: accent text on light and on dark screens (4.6 to 1 or better).
    tint: the picture's darkest color, used for glass and shade (glass and shade tune its strength). px: which part of the picture to keep
    in view. game: what people call it. title, go, win: the game's words. lift: how far the scene moves up for the controls.
+   calm: a quiet look. Pale by day, dim when the phone is in dark mode, no signs, no voice, and only soft sounds.
    Trips store only the key. A phone on an older version shows a key it does not know as Passport. */
 const LOOKS = {
   montecarlo: { name: "Monte Carlo", font: "Limelight", size: 1, tone: ["#d9a441", "#1b1206"], text: ["#8f6500", "#d9a441"], tint: "28,10,34", px: "50%", game: "Roulette", picker: "roulette", title: "Rien ne va plus", go: "Spin the wheel", win: "buys the round", lift: [70, 60] },
@@ -770,18 +811,29 @@ const LOOKS = {
   cruise: { name: "Cruise", font: "Sansita Swashed", weight: 800, size: 0.92, also: ["Hanken Grotesk:wght@400..900"], tone: ["#1fc9bf", "#04282e"], text: ["#087973", "#1fc9bf"], tint: "5,42,58", glass: 0.5, px: "50%", game: "Ducks overboard", picker: "ducks", title: "First one overboard buys", go: "Hit rough water", win: "went overboard and buys", lift: [0, 60] },
   camping: { name: "Family camping", font: "Ranchers", size: 0.98, tone: ["#ffa62b", "#2a1203"], text: ["#9a6004", "#ffa62b"], tint: "14,20,54", glass: 0.5, px: "50%", game: "Marshmallow roast", picker: "campfire", title: "First to catch fire buys the ice cream", go: "Light the fire", win: "caught fire. Ice cream is on them", lift: [40, 70], low: [26, 0], log: ["Food", "Ice cream"] },
   singles: { name: "Singles", font: "Leckerli One", size: 0.98, also: ["Oswald:wght@600", "Hanken Grotesk:wght@400..900"], tone: ["#ff6a62", "#2b0410"], text: ["#c63333", "#fe7b72"], tint: "24,14,62", glass: 0.5, px: "50%", game: "Pigeon with an arrow", picker: "cupid", title: "Whoever's heart pops buys the round", go: "Release the pigeon", win: "fell for it and buys", lift: [40, 60] },
-  tropical: { name: "Tropical", font: "Spicy Rice", size: 0.98, tone: ["#ffc52e", "#3b1d02"], text: ["#896703", "#ffc52e"], tint: "3,50,64", glass: 0.62, shade: 1.2, px: "50%", game: "Limbo", picker: "limbo", title: "Knock the bar down and you buy", go: "Start the limbo", win: "knocked it down and buys", lift: [30, 62], low: [34, 38] }
+  tropical: { name: "Tropical", font: "Spicy Rice", size: 0.98, tone: ["#ffc52e", "#3b1d02"], text: ["#896703", "#ffc52e"], tint: "3,50,64", glass: 0.62, shade: 1.2, px: "50%", game: "Limbo", picker: "limbo", title: "Knock the bar down and you buy", go: "Start the limbo", win: "knocked it down and buys", lift: [30, 62], low: [34, 38] },
+  abacus: { name: "Abacus", calm: true, font: "Marcellus", size: 1.04, tone: ["#6a4a34", "#fff8ee"], text: ["#6a4a34", "#af8b73"], tint: "236,228,216", px: "50%", game: "Wooden beads, soft clicks", picker: "abacus", title: "Last bead left buys", go: "Let them slide", win: "has the last bead and buys", lift: [82, 60] },
+  sand: { name: "Sand", calm: true, font: "Quicksand", weight: 600, size: 0.98, tone: ["#4c5157", "#ffffff"], text: ["#4c5157", "#8e949a"], tint: "233,224,211", px: "50%", game: "A ball writes the name", picker: "sand", title: "The sand picks a name", go: "Let it roll", win: "is written in the sand and buys", lift: [70, 60] }
 };
+// A calm look has two shades, one for each half of the day. Whoever asks for its tint gets the right one.
+const DIM = "46,38,31", darkNow = () => { const t = document.documentElement.dataset.theme; return t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; };
+for (const L of Object.values(LOOKS)) if (L.calm) { L.day = L.tint; Object.defineProperty(L, "tint", { get: () => darkNow() ? DIM : L.day }); }
 const SKINS = [...Object.entries(LOOKS).map(([k, L]) => [k, L.name]), ["desert", "Desert"]];
 const mixHex = (a, b, p) => "#" + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * p + parseInt(b.slice(i, i + 2), 16) * (1 - p)).toString(16).padStart(2, "0")).join("");
 function lookCss() {
+  // By day a calm look is dark ink on a pale picture: the glass, the lettering's shadow and the main button turn around. After dark they turn back, and the picture is dimmed.
+  const paper = L => `--tint:${L.day};--hero-a:rgb(${L.day});--hero-b:${mixHex(L.tone[0], "#ece4d8", .16)};--hero-ink:#2c241b;--hero-muted:#4d4236;--sh:1.6;--ga:.7;--pi:#2c241b;--pts:none;--pglass:rgba(255,252,247,.74);--pedge:inset 0 0 0 1px rgba(255,255,255,.6),0 8px 26px rgba(60,44,28,.13);--pbtn:#2c241b;--pbtn-ink:#fff;--pveil:rgba(var(--tint),.8);--pband:linear-gradient(rgba(60,44,28,.62),rgba(60,44,28,.5) 45%,rgba(60,44,28,0)) 0 0/100% calc(var(--safe-t)*1.6) no-repeat`;
+  const night = `;--tint:${DIM};--hero-a:rgb(${DIM});--hero-b:#54463a;--hero-ink:#fff;--hero-muted:rgba(255,255,255,.88);--sh:1;--ga:.58;--pi:initial;--pts:initial;--pglass:initial;--pedge:initial;--pbtn:initial;--pbtn-ink:initial;--pband:initial;--pdim:brightness(.5) saturate(1.08);--accent:#efe3cf;--accent-ink:#2c241b;--accent-text:#efe3cf`;
+  const quiet = Object.entries(LOOKS).filter(([, L]) => L.calm).map(([k]) => `[data-skin="${k}"]`).join(",");
   const all = Object.entries(LOOKS), any = `:is(${all.map(([k]) => `[data-skin="${k}"]`).join(",")})`;
-  const base = all.map(([k, L]) => `[data-skin="${k}"]{--display:"${L.font}","Big Shoulders Display",Impact,sans-serif;--display-w:${L.weight || 400};--ds:${L.size};--accent:${L.tone[0]};--accent-ink:${L.tone[1]};--accent-text:${L.text[k === "tokyo" ? 1 : 0]};--accent-soft:${k === "tokyo" ? mixHex(L.tone[0], "#151027", .22) : mixHex(L.tone[0], "#ffffff", .14)};--tint:${L.tint};--hero-a:rgb(${L.tint});--hero-b:${mixHex(L.tone[0], "#1b1530", .45)};--hero-ink:#fff;--hero-muted:rgba(255,255,255,.88);--px:${L.px};--ga:${L.glass || .42};--sh:${L.shade || 1}}`).join("\n");
-  const dark = pre => all.filter(([k]) => k !== "tokyo").map(([k, L]) => `${pre} [data-skin="${k}"]{--accent-text:${L.text[1]};--accent-soft:${mixHex(L.tone[0], "#1c1e25", .22)}}`).join("");
+  const base = all.map(([k, L]) => `[data-skin="${k}"]{--display:"${L.font}","Big Shoulders Display",Impact,sans-serif;--display-w:${L.weight || 400};--ds:${L.size};--accent:${L.tone[0]};--accent-ink:${L.tone[1]};--accent-text:${L.text[k === "tokyo" ? 1 : 0]};--accent-soft:${k === "tokyo" ? mixHex(L.tone[0], "#151027", .22) : mixHex(L.tone[0], "#ffffff", .14)};--px:${L.px};${L.calm ? paper(L) : `--tint:${L.tint};--hero-a:rgb(${L.tint});--hero-b:${mixHex(L.tone[0], "#1b1530", .45)};--hero-ink:#fff;--hero-muted:rgba(255,255,255,.88);--ga:${L.glass || .42};--sh:${L.shade || 1}`}}`).join("\n");
+  const dark = pre => all.filter(([k]) => k !== "tokyo").map(([k, L]) => `${pre} [data-skin="${k}"]{--accent-text:${L.text[1]};--accent-soft:${mixHex(L.tone[0], "#1c1e25", .22)}${L.calm ? night : ""}}`).join("") + `${pre} .home-top:has(${quiet}) .brand{color:#fff;text-shadow:0 1px 10px rgba(0,0,0,.45)}`;
   // Bright button colors are too pale for thin lines and small icons on a white screen, so those use the text color instead
   const thin = `${any} :is(.badge,.stamp){color:var(--accent-text)}${any} .stamp{border-color:var(--accent-text)}${any} :is(.walk-bar i,.dots i.on){background:var(--accent-text)}`;
+  // Pieces of the interface that sit on a picture. An iPhone's clock is always white, so a pale picture gets a soft shadow under it (--pband)
+  const on = `.pic :is(.icon-btn,.ico-pill){background:var(--pglass,rgba(var(--tint),.5));box-shadow:var(--pedge,inset 0 0 0 1px rgba(255,255,255,.24))}.pic .ico-pill .icon-btn{background:none;box-shadow:none}.home-tiles .trip-card .bal{text-shadow:var(--pts,0 1px 5px rgba(0,0,0,.7))}.win{color:var(--pi,#fff)}.th{filter:var(--pdim,none)}.pass.pic::before{content:"";position:absolute;inset:0;background:var(--pband,none);pointer-events:none}.trip-card.hero::before{background:var(--pband,linear-gradient(rgba(var(--tint),.62),rgba(var(--tint),0)))}:is(${quiet}).trip-card.hero::before,:is(${quiet}) .pass.pic::before{z-index:1}.home-top:has(${quiet}) .brand{color:#2c241b;text-shadow:none}`;
   const st = document.createElement("style"); st.id = "lookCss";
-  st.textContent = `${base}\n@media (prefers-color-scheme:dark){${dark(':root:not([data-theme="light"])')}}\n${dark(':root[data-theme="dark"]')}\n${thin}`;
+  st.textContent = `${base}\n${on}\n@media (prefers-color-scheme:dark){${dark(':root:not([data-theme="light"])')}}\n${dark(':root[data-theme="dark"]')}\n${thin}`;
   document.head.append(st);
 }
 lookCss();
@@ -968,10 +1020,10 @@ const S = {
   store: null, uid: null,
   tripIds: LS.get("trips", []),
   trips: {},           // id -> trip doc
-  tripId: null, trip: null, people: [], expenses: [], payments: [],
+  tripId: null, trip: null, people: [], expenses: [], payments: [], payAll: [], claims: [],
   view: "home", tab: LS.get("tab", "feed"),
   inbox: [],           // receipts waiting for review
-  settings: Object.assign({ sound: true, voice: true, tease: true, haptics: true }, LS.get("settings", {})),
+  settings: Object.assign({ sound: true, voice: true, tease: true, haptics: true, extras: true }, LS.get("settings", {})),
   unsubTrip: [], unsubTrips: {}, gone: {}, deleting: null, ready: false, loaded: { expenses: false }, plan: [], planDraft: [], planQ: [], planText: ""
 };
 const refused = e => /permission/i.test(`${e?.code} ${e?.message}`);
@@ -1019,7 +1071,8 @@ function computeBalances(people, expenses, payments) {
 // Round every balance to whole cents so they still add up to exactly zero: the stray cents from rounding
 // go to the people whose amounts were closest to rounding the other way (largest remainder).
 function centsOf(bal) {
-  const rows = Object.entries(bal).map(([p, v]) => { const x = v.net * 100, c = Math.round(x); return { p, c, err: x - c }; });
+  const rows = Object.entries(bal).map(([p, v]) => { const own = v.paid !== undefined && v.sent !== undefined, x = (own ? v.paid - v.share : v.net) * 100, r = Math.round(x);
+    return { p, c: r + (own ? Math.round((v.sent - v.recv) * 100) : 0), err: x - r }; }); // payments are whole cents, so only the shares round
   let off = rows.reduce((a, r) => a + r.c, 0);
   if (off) {
     const order = rows.slice().sort((a, b) => off > 0 ? a.err - b.err : b.err - a.err);
@@ -1058,13 +1111,13 @@ function blip(f, t0, dur, type = "sine", vol = .15, f2) {
   o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + .05);
 }
 const SFX = {
-  add() { blip(1318, 0, .09, "square", .06); blip(1760, .08, .22, "square", .06); },
+  add() { blip(784, 0, .16, "triangle", .13); blip(1175, .07, .26, "triangle", .11); },
   big() { [523, 659, 784, 1047].forEach((f, i) => blip(f, i * .1, .2, "sawtooth", .05)); blip(1047, .42, .6, "square", .05); blip(1568, .42, .6, "sine", .05); },
   sad() { [392, 370, 349, 294].forEach((f, i) => blip(f, i * .4, i === 3 ? .9 : .42, "sawtooth", .07, f * .97)); },
   paid() { blip(880, 0, .12, "triangle", .15); blip(1175, .1, .14, "triangle", .15); blip(1760, .22, .4, "triangle", .12); },
   ping() { blip(1568, 0, .16, "sine", .07); }
 };
-function sfx(name) { if (S.settings.sound) try { SFX[name](); } catch {} }
+function sfx(name) { if (S.settings.sound) try { if (retroOn()) { const b = eggBench(); if (b) RETRO[name](b); } else if (name === "add" && lateNow()) egg("night", { first: eggOnce("night") }); else SFX[name](); } catch {} }
 /* v2.4.15: a roast lands the joke first, then a short beat, then the money as its own line ("Pay up. 200 dollars. Scott.").
    ROAST_BEAT_MS is the pause between the two. Most phones add a little of their own before a new line starts. */
 const ROAST_BEAT_MS = 250;
@@ -1546,9 +1599,9 @@ function watchTrip(id) {
   if (S.unsubTrips[id]) return;
   S.unsubTrips[id] = S.store.sub("trips/" + id, t => {
     if (S.deleting === id) return;  // openTripForm reports how the delete ends
-    if (t) { S.trips[id] = t; delete S.gone[id]; } else { delete S.trips[id]; S.gone[id] = true; }
+    const was = S.trips[id]; if (t) { S.trips[id] = t; delete S.gone[id]; } else { delete S.trips[id]; S.gone[id] = true; }
     if (id === S.tripId) { S.trip = t; if (!t) { goHome(); toast("That trip was deleted."); return; } resumeInbox(); }
-    render();
+    render(); eggReady(id, was, t);
   }, e => console.warn(e));
 }
 function openTrip(id) {
@@ -1556,7 +1609,7 @@ function openTrip(id) {
   if (!S.histTrip) { S.histTrip = true; histPush(); }
   S.unsubTrip.forEach(u => u()); S.unsubTrip = [];
   if (id !== LS.get("lastTrip", null)) { S.tab = "feed"; LS.set("tab", "feed"); }  // WS9: a different trip opens on Expenses, with the boarding pass
-  S.tripId = id; S.trip = S.trips[id] || null; S.view = "trip"; S.people = []; S.expenses = []; S.payments = []; S.requests = []; S.reqSubFor = null; S.loaded = { expenses: false }; S.plan = []; S.planDraft = []; S.planQ = [];
+  S.tripId = id; S.trip = S.trips[id] || null; S.view = "trip"; S.people = []; S.expenses = []; setPayments([]); S.paySeen = null; S.requests = []; S.reqSubFor = null; S.loaded = { expenses: false }; S.plan = []; S.planDraft = []; S.planQ = [];
   LS.set("lastTrip", id);
   const base = "trips/" + id;
   S.unsubTrip.push(S.store.sub(base + "/plan", docs => { S.plan = docs.filter(okDoc).map(cleanPlan); render(); }, e => console.warn(e)));
@@ -1570,7 +1623,7 @@ function openTrip(id) {
     }
     render();
   }));
-  S.unsubTrip.push(S.store.sub(base + "/payments", docs => { S.payments = docs.filter(okDoc).map(cleanPayment).filter(x => ID_RE.test(x.from) && ID_RE.test(x.to)); render(); }));
+  S.unsubTrip.push(S.store.sub(base + "/payments", docs => { const had = S.paySeen; setPayments(docs.filter(okDoc).map(cleanPayment).filter(x => ID_RE.test(x.from) && ID_RE.test(x.to))); S.paySeen = new Set(S.payAll.map(x => x.id)); if (had) payNews(had); render(); }));
   render(); scrollTo(0, 0); resumeInbox();
 }
 function goHome(fromBack) { if (game3d) closeGame(); if (S.histTrip) { S.histTrip = false; if (fromBack !== true) histBack(); } if (S.tripId && S.trip && S.loaded?.expenses) cardFromData(S.tripId, S.people, S.expenses, S.payments); S.unsubTrip.forEach(u => u()); S.unsubTrip = []; S.reqSubFor = null; S.tripId = null; S.trip = null; S.view = "home"; LS.set("lastTrip", null); render(); scrollTo(0, S.homeY || 0); }
@@ -1596,7 +1649,7 @@ function render() {
   $('meta[name="theme-color"]').content = LOOKS[k] ? `rgb(${LOOKS[k].tint})` : S.view === "trip" ? "#5c2212" : LOOKS[topSkin()] ? `rgb(${LOOKS[topSkin()].tint})` : "#5c2212";
   if (k) { app.dataset.skin = k; lookFonts([k]); app.innerHTML = renderTrip(); readyGame(); }
   else { delete app.dataset.skin; lookFonts(S.tripIds.length ? S.tripIds.map(id => S.trips[id] && skinOf(S.trips[id])).filter(Boolean) : ["passport"]); app.innerHTML = renderHome(); setTimeout(refreshCardBalances); }
-  hangSigns();
+  hangSigns(); eggSquare();
 }
 const topSkin = () => { const l = S.tripIds.map(id => S.trips[id]).filter(Boolean), n = todayISO(), t = l.find(t => t.start && t.end && t.start <= n && t.end >= n) || l.sort((a, b) => (b.start || "").localeCompare(a.start || ""))[0]; return t ? skinOf(t) : "passport"; };
 const diceOK = t => skinOf(t) === "vegas";  // dice only on the Las Vegas skin (Ted, Nov 1)
@@ -1661,15 +1714,15 @@ function renderHome() {
 }
 // Pass stub figure (v2.4.9). In a household the number is the household's total, so nobody sees "you are owed"
 // while their partner owes more (Portugal). Whole cents, the same figures as the Settle tab (K17 R37).
-function homeStub(bal, me) {
+function homeStub(bal, me, early = false) {
   const C = Object.fromEntries(centsOf(bal));
   const u = unitsMap()[unitKey(me)];
-  if (!u || u.members.length < 2) { const c = C[me] ?? 0; return { cents: c, label: c >= 0 ? "You are owed" : "You owe" }; }
+  if (!u || u.members.length < 2) { const c = C[me] ?? 0; return { cents: c, label: early && c ? (c > 0 ? "You have prepaid" : "You are holding for the crew") : c >= 0 ? "You are owed" : "You owe" }; }
   const byHH = !!S.trip?.byHousehold;
   const c = byHH ? (Object.fromEntries(centsOf(unitBalances(bal)))[u.key] ?? 0) : u.members.reduce((a, m) => a + (C[m] ?? 0), 0);
   const mine = [me, ...u.members.filter(m => m !== me)];
   const part = m => `${m === me ? "You" : short(m)} ${(C[m] ?? 0) > 0 ? "+" : (C[m] ?? 0) < 0 ? "-" : ""}${fmt(Math.abs(C[m] ?? 0) / 100, tripCur())}`;
-  return { cents: c, label: c >= 0 ? "Your household is owed" : "Your household owes", split: `${u.label}: ${mine.map(part).join(" · ")}` };
+  return { cents: c, label: early && c ? (c > 0 ? "Your household has prepaid" : "Your household is holding for the crew") : c >= 0 ? "Your household is owed" : "Your household owes", split: `${u.label}: ${mine.map(part).join(" · ")}` };
 }
 function renderTrip() {
   const t = S.trip, cur = tripCur();
@@ -1678,7 +1731,7 @@ function renderTrip() {
   const total = S.expenses.reduce((s, e) => s + expTotal(e), 0);
   const days = tripDays(t).length || 1;
   const myBal = me && bal[me] ? bal[me].net : null;
-  const stub = me ? homeStub(bal, me) : null;
+  const stub = me ? homeStub(bal, me, settleCtx(bal).early) : null;
   const visitor = !me && !isOrganizer();
   const newbie = visitor && S.people.length > 0;  // WS9 (Ted, Nov 1): no tab bar, + or header actions until a name is picked
   const claim = !me && !S.people.length && !isOrganizer() ? `<div class="banner act"><b>Add yourself</b><span class="muted" style="font-size:var(--fs-sm)">Nobody is on this trip's crew yet. Add your name to get started.</span><div class="chips"><button class="chip" data-act="add-me">Add me</button></div></div>`
@@ -1715,7 +1768,8 @@ function renderTrip() {
   else if (S.tab === "plan") body = renderPlan();
   else if (S.tab === "crew") body = renderCrew(bal);
   else body = renderFeed(bal);
-  const nb = (tab, icon, label) => `<button data-act="tab" data-tab="${tab}" ${(S.tab || "feed") === tab ? 'aria-current="page"' : ""}>${icon}<span>${label}</span></button>`;
+  const dueN = toCheck().length;
+  const nb = (tab, icon, label) => `<button data-act="tab" data-tab="${tab}" ${(S.tab || "feed") === tab ? 'aria-current="page"' : ""}>${icon}<span>${label}</span>${tab === "settle" && dueN ? `<i class="nav-dot" aria-label="${dueN} payment${dueN === 1 ? "" : "s"} to check">${dueN}</i>` : ""}</button>`;
   ensureReqSub();
   const tops = (onFeed ? [reqBanner, claim, pending, safariNote] : [claim]).filter(Boolean).join("");
   return `<div class="wrap">${onFeed ? header : mini}${onFeed ? '<div class="under">' : ""}${tops ? `<div class="section">${tops}</div>` : ""}${body}${onFeed ? "</div>" : ""}</div>
@@ -1730,7 +1784,7 @@ function tripDays(t) {
 function payButtons(person, amount, cur, note) {
   const p = person.kitty ? personById(S.trip.kitty?.holder) : person;
   const pay = [], h = s => encodeURIComponent(String(s).replace(/^@/, "").trim());
-  if (p.venmo) pay.push(`<a class="btn small" target="_blank" rel="noopener" href="https://venmo.com/?txn=pay&recipients=${h(p.venmo)}&amount=${amount.toFixed(2)}&note=${encodeURIComponent(note)}">Pay in Venmo</a>`);
+  if (p.venmo) pay.push(`<a class="btn small" target="_blank" rel="noopener" href="https://venmo.com/?txn=pay&recipients=${h(p.venmo)}${cur === "USD" ? `&amount=${amount.toFixed(2)}` : ""}&note=${encodeURIComponent(note)}">Pay in Venmo${cur === "USD" ? "" : " (enter US dollars)"}</a>`);
   if (p.revolut) pay.push(`<a class="btn small" target="_blank" rel="noopener" href="https://revolut.me/${h(p.revolut)}">Pay in Revolut</a>`);
   if (p.paypal) pay.push(`<a class="btn small" target="_blank" rel="noopener" href="https://paypal.me/${h(p.paypal)}/${amount.toFixed(2)}${cur}">Pay in PayPal</a>`);
   if (p.zelle) pay.push(`<button class="btn small" data-act="copy" data-text="${esc(p.zelle)}">Copy Zelle for your bank app</button>`);
@@ -1803,7 +1857,35 @@ function unitBalances(bal) {
   return out;
 }
 // The one settle-up plan. The Settle tab and the settle-up message both read it from here, so they can never disagree.
-function settleCtx(bal) {
+// Pure, so it can be tested without a phone. B: confirmed balances. waiting: claims nobody has answered yet; they come off what is left to
+// send, so nobody is asked to pay twice, but only up to what was owed, so an inflated claim can't send other people's money anywhere.
+// Payments marked "back" were more than was owed: that part returns from the person who got it. Everything is whole cents and sums to zero.
+function planWith(B, mode, hub, pays, waiting, key = k => k) {
+  const C = Object.fromEntries(centsOf(B)), c100 = v => Math.round((+v || 0) * 100);
+  for (const w of waiting) {
+    const f = key(w.from), t = key(w.to); if (f === t || !(f in C) || !(t in C)) continue;
+    const c = Math.min(c100(w.claimed), Math.max(-C[f], c100(w.due), 0)); C[f] += c; C[t] -= c;
+  }
+  const pins = [], back = pays.filter(x => +x.back > 0).sort((a, b) => (+a.createdAt || 0) - (+b.createdAt || 0)), used = {};
+  for (const p of back) {
+    const f = key(p.from), t = key(p.to); if (f === t || !(f in C) || !(t in C)) continue;
+    let left = Math.min(c100(p.back), c100(p.amount));
+    for (const r of pays) { if (key(r.from) !== t || key(r.to) !== f || (+r.createdAt || 0) < (+p.createdAt || 0)) continue; // already sent back
+      const u = Math.min(left, c100(r.amount) - (used[r.id] || 0)); if (u > 0) { used[r.id] = (used[r.id] || 0) + u; left -= u; } }
+    const c = Math.min(left, Math.max(0, C[f])); if (c <= 0) continue;
+    C[f] -= c; C[t] += c; const same = pins.find(x => x.from === t && x.to === f); if (same) same.amount = (Math.round(same.amount * 100) + c) / 100; else pins.push({ from: t, to: f, amount: c / 100, back: true });
+  }
+  const rest = settlePlan(Object.fromEntries(Object.entries(C).map(([k, c]) => [k, { net: c / 100 }])), mode, hub);
+  // one line for each pair of people: money due both ways between two people is a single, smaller payment
+  const out = [];
+  for (const l of [...pins, ...rest]) {
+    const a = Math.round(l.amount * 100), o = out.find(x => (x.from === l.from && x.to === l.to) || (x.from === l.to && x.to === l.from)); if (!o) { out.push({ ...l }); continue; }
+    const c = Math.round(o.amount * 100) + (o.from === l.from ? a : -a); o.back = !!(o.back || l.back); if (c < 0) [o.from, o.to] = [o.to, o.from]; o.amount = Math.abs(c) / 100;
+  }
+  return out.filter(x => x.amount > 0);
+}
+window.__pay = { planWith, sortPayments };
+function settleCtx(bal, skipId = null) {
   const t = S.trip;
   const byHH = !!t.byHousehold && households().length > 0;
   const U = unitsMap();
@@ -1812,13 +1894,15 @@ function settleCtx(bal) {
   const lead = k => byHH ? (U[k]?.lead || k) : k;
   const mode = t.settleMode || "fewest", hubP = t.hub || S.people[0]?.id;
   const hub = byHH ? unitKey(hubP) : hubP;
-  const plan = settlePlan(B, mode, hub);
+  const waiting = openClaims().filter(c => c.id !== skipId);
+  const early = !S.expenses.length && settleSt() !== "ready" && !S.payments.some(x => x.back > 0);  // money in before any expense is prepaid, not owed back
+  const plan = early ? [] : planWith(B, mode, hub, S.payments, waiting, k => byHH && k !== KITTY ? unitKey(k) : k);
   const holder = kittyOn() && S.people.some(p => p.id === t.kitty?.holder) ? t.kitty.holder : null;
   const inUnit = (k, pid) => byHH ? (U[k]?.members || []).includes(pid) : k === pid;
   // The pot's leftover going to the person who already holds the cash, or the holder topping the pot up: no money moves
   const keeps = x => !!holder && x.from === KITTY && inUnit(x.to, holder);
   const selfPot = x => !!holder && x.to === KITTY && inUnit(x.from, holder);
-  return { byHH, U, B, label, lead, mode, hubP, hub, plan, holder, inUnit, keeps, selfPot };
+  return { byHH, U, B, label, lead, mode, hubP, hub, plan, holder, inUnit, keeps, selfPot, early };
 }
 /* ---------- Settle-up status (v2.4.20, Ted Dec 13): the crew holds off paying until the organizer says ready ----------
    Kept on the trip as settle: { status, at, sentAt, sentTotal, sentN, rev, revAt }. Trips started before this version have no
@@ -1830,6 +1914,28 @@ const onHold = () => { const v = settleSt(); return !!v && v !== "ready"; };
 const holdWhy = () => `${organizerName()} ${SETTLE_ST.find(x => x[0] === settleSt())?.[2] || "is not finished yet"}`;
 const cap1 = t => t.charAt(0).toUpperCase() + t.slice(1);
 const realPays = () => S.payments.filter(x => x.kind !== "topup");
+const known = id => id === KITTY ? kittyOn() : S.people.some(p => p.id === id);
+const openClaims = () => S.claims.filter(c => !c.no && known(c.from) && known(c.to));
+const turnedDown = () => S.claims.filter(c => c.no && known(c.from) && known(c.to));
+const sameUnit = (a, b) => !!a && !!b && (a === b || (a !== KITTY && b !== KITTY && unitKey(a) === unitKey(b)));
+const getter = to => to === KITTY ? S.trip.kitty?.holder || null : to;  // whoever holds the pot is the one who sees pot money arrive
+const isGetter = to => sameUnit(getter(to), myPid());
+const canConfirm = c => isOrganizer() || isGetter(c.to);
+const hasPhone = id => { const g = getter(id); return !!g && S.people.some(p => p.uid && sameUnit(p.id, g)); };
+// Counts at once when the one recording it got the money, or is the organizer. The organizer's own payment still waits for the
+// person who got it, unless nobody has claimed that name on a phone.
+const countsNow = (from, to) => isGetter(to) || (isOrganizer() && (!sameUnit(getter(from), myPid()) || !hasPhone(to)));
+const getterName = to => { const g = getter(to); return g && hasPhone(to) ? short(g) : organizerName(); };
+const settleVia = () => S.trip.settleMode === "hub" ? S.trip.hub || S.people[0]?.id || "fewest" : "fewest";
+const viaText = v => !v ? "" : v === "fewest" ? "fewest payments" : `everyone through ${short(v)}`;
+// What the plan asked this person to send that person, before this payment
+function lineDue(from, to, skipId) { const x = settleCtx(computeBalances(S.people, S.expenses, S.payments), skipId), k = p => x.byHH && p !== KITTY ? unitKey(p) : p; return x.plan.filter(l => l.from === k(from) && l.to === k(to)).reduce((a, l) => a + l.amount, 0); }
+// More than the plan asked for, and it leaves the payer ahead: an overpayment. Money in before the numbers are final is prepaid instead.
+function overBy(v, skipId) {
+  if (!S.expenses.length || onHold() || v.from === KITTY) return 0;
+  const after = standing(computeBalances(S.people, S.expenses, [...S.payments, v]), v.from).cents;
+  return Math.max(0, Math.min(Math.round((v.amount - lineDue(v.from, v.to, skipId)) * 100), after)) / 100;
+}
 const tripTotalCents = () => Math.round(S.expenses.reduce((a, e) => a + expTotal(e), 0) * 100);
 function changedSinceSent() {
   const i = settleInfo(); if (!+i.sentAt) return false;
@@ -1844,7 +1950,8 @@ function settleMessage(details = true, only = null, preview = false) {
   if (preview) details = false;
   const t = S.trip, cur = tripCur(), bal = computeBalances(S.people, S.expenses, S.payments);
   const { byHH, U, mode, hub, plan, lead, holder, keeps, selfPot } = settleCtx(bal);
-  if (!plan.length) return "";
+  const waits = openClaims();
+  if (!plan.length && !waits.length) return "";
   const useCode = multiCur() || S.expenses.some(e => e.currency && e.currency !== cur);
   const money = n => useCode ? `${cur} ${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : fmt(n, cur);
   const dup = new Set(S.people.map(dn).filter((n, i, a) => a.indexOf(n) !== i));
@@ -1857,7 +1964,7 @@ function settleMessage(details = true, only = null, preview = false) {
     if (!details) return [];
     const p = payee(k); if (!p) return [pad + `Ask who holds the ${pot}.`];
     const L = [];
-    if (p.venmo) L.push("Venmo: " + (amt ? `https://venmo.com/?txn=pay&recipients=${h(p.venmo)}&amount=${amt.toFixed(2)}&note=${encodeURIComponent(t.name + " settle up")}` : `https://venmo.com/u/${h(p.venmo)}`));
+    if (p.venmo) L.push("Venmo: " + (amt ? `https://venmo.com/?txn=pay&recipients=${h(p.venmo)}${cur === "USD" ? `&amount=${amt.toFixed(2)}` : ""}&note=${encodeURIComponent(t.name + " settle up")}${cur === "USD" ? "" : ` (Venmo sends US dollars: convert ${money(amt)} first)`}` : `https://venmo.com/u/${h(p.venmo)}`));
     if (p.paypal) L.push(`PayPal: https://paypal.me/${h(p.paypal)}` + (amt ? `/${amt.toFixed(2)}${cur}` : ""));
     if (p.revolut) L.push(`Revolut: https://revolut.me/${h(p.revolut)}`);
     if (p.zelle) L.push("Zelle: " + p.zelle);
@@ -1898,15 +2005,16 @@ function settleMessage(details = true, only = null, preview = false) {
     out.push(`${t.name} ${preview ? "so far" : "is settled"}. ${moving.length} payment${moving.length === 1 ? " clears" : "s clear"} everyone.${progress}`, "");
     for (const x of moving) out.push(`${who(x.from)} pays ${who(x.to)} ${money(x.amount)}`, ...payLines(x.to, x.amount, "  "));
     still.forEach(x => out.push(keepLine(x)));
-    if (!preview) out.push("", `Tap "Mark paid" in the app after you send it.`);
+    if (!preview && moving.length) out.push("", `Tap "I paid" in the app after you send it.`);
   }
+  if (waits.length) out.push("", "Sent, waiting to be confirmed (no need to send again):", ...waits.map(c => `${who(c.from === KITTY ? KITTY : byHH ? unitKey(c.from) : c.from)} to ${who(c.to === KITTY ? KITTY : byHH ? unitKey(c.to) : c.to)}: ${money(c.claimed)}`));
   out.push(foot);
   return out.join("\n").replace(/\n{3,}/g, "\n\n");
 }
 window.__tt = { settleMessage, settleCtx };
 function renderSettle(bal) {
   const cur = tripCur(), t = S.trip;
-  const { byHH, U, B, label, lead, mode, hubP, hub, plan, holder, inUnit, keeps, selfPot } = settleCtx(bal);
+  const { byHH, U, B, label, lead, mode, hubP, hub, plan, holder, inUnit, keeps, selfPot, early } = settleCtx(bal);
   const keys = byHH ? Object.keys(U).filter(k => k !== KITTY) : S.people.map(p => p.id);
   if (kittyOn()) keys.push(KITTY);
   const C = Object.fromEntries(centsOf(B));  // same whole cents as the plan, so the list adds to exactly zero
@@ -1923,25 +2031,26 @@ function renderSettle(bal) {
   const ft = x => x.from === meK && !byHH ? `<span>You pay ${esc(label(x.to))}</span>` : x.to === meK && !byHH ? `<span>${esc(label(x.from))} pays you</span>` : `<span>${esc(who(x.from))}</span>${ICON.arrow}<span>${esc(who(x.to))}</span>`;
   const ticket = x => {
     const from = lead(x.from), to = lead(x.to), mark = `data-act="mark-paid" data-from="${esc(from)}" data-to="${esc(to)}" data-amount="${x.amount}"`;
-    if (keeps(x)) return `<div class="ticket">${obj("pot", 48)}<div class="ft"><span>${esc(holder === meP ? "You keep" : short(holder) + " keeps")} ${fmt(x.amount, cur)} from the ${esc(potName())}</span></div><div class="a" style="font:500 14.5px/1.35 var(--body);color:var(--muted);letter-spacing:0">Cash already in hand</div><button class="btn small mk" ${mark}>Mark done</button></div>`;
+    if (keeps(x)) return `<div class="ticket">${obj("pot", 48)}<div class="ft"><span>${esc(holder === meP ? "You keep" : short(holder) + " keeps")} ${fmt(x.amount, cur)} from the ${esc(potName())}</span></div><div class="a" style="font:500 14.5px/1.35 var(--body);color:var(--muted);letter-spacing:0">Cash already in hand</div>${isOrganizer() || isGetter(x.to) ? `<button class="btn small mk" ${mark}>Mark done</button>` : ""}</div>`;
     const head = `${face(x.from === meK ? x.to : x.from)}<div class="ft">${ft(x)}</div><div class="a num">${fmt(x.amount, cur)}</div>`;
     if (hold) return `<div class="ticket">${head}<div class="pay"><span class="muted" style="font-size:var(--fs-sm);margin-inline-end:10px">Not final yet</span>${isOrganizer() || mine(x) ? `<button class="btn small quiet mark" data-act="record-pay" data-from="${esc(from)}" data-to="${esc(to)}" data-amount="${x.amount}">Already paid</button>` : ""}</div></div>`;
-    const links = selfPot(x) ? "" : payButtons(personById(to), x.amount, cur, `${t.name} settle up`);
+    const links = selfPot(x) || !(isOrganizer() || mine(x) || (x.from === KITTY && holder === meP)) ? "" : payButtons(personById(to), x.amount, cur, `${t.name} settle up`);
     const part = meP && inUnit(x.from, meP) && !selfPot(x) ? `<button class="btn small quiet" data-act="copy-part" data-i="${plan.indexOf(x)}">Copy my part</button>` : "";
-    return `<div class="ticket">${head}<button class="btn small mk" ${mark}>Mark paid</button>
-      <div class="pay">${x.from === meK ? links.replace('class="btn small"', 'class="btn small primary"') : x.to === meK || !(mine(x) || !meK || (x.from === KITTY && holder === meP)) ? "" : links}${part}<button class="btn small quiet" data-act="record-pay" data-from="${esc(from)}" data-to="${esc(to)}" data-amount="${x.amount}">Other amount</button></div></div>`;
+    const own = isOrganizer() || mine(x) || (x.from === KITTY && meP && holder === meP);
+    return `<div class="ticket">${head}${own ? `<button class="btn small mk" ${mark}>${x.to === meK ? "I got it" : x.from === meK || (x.from === KITTY && holder === meP) ? "I paid" : "Mark paid"}</button>` : ""}
+      <div class="pay">${x.from === meK ? links.replace('class="btn small"', 'class="btn small primary"') : x.to === meK || !(mine(x) || !meK || (x.from === KITTY && holder === meP)) ? "" : links}${part}${own ? `<button class="btn small quiet" data-act="record-pay" data-from="${esc(from)}" data-to="${esc(to)}" data-amount="${x.amount}">Other amount</button>` : ""}</div>${x.back ? `<span class="muted pay-back">Pays back money sent over the amount.</span>` : ""}</div>`;
   };
   const mineL = plan.filter(mine).sort((a, b) => (a.from === KITTY) - (b.from === KITTY)), rest = plan.filter(x => !mine(x));  // the pot line goes last
   const group = (h, l) => l.length ? `${h ? `<div class="grp">${h}</div>` : ""}<div>${l.map(ticket).join("")}</div>` : "";
   const tickets = plan.length ? group(mineL.length ? "Yours" : "", mineL) + group(mineL.length ? "Everyone else" : "", rest)
+    : early && S.payments.length ? "" : openClaims().length ? `<div class="card empty"><b>Nothing left to send</b><span class="muted">Waiting for payments to be confirmed.</span></div>`
     : S.expenses.length ? `<div class="win">${artImg(skinOf(t), "stage")}<b>All square</b><span>Nobody owes anybody. Enjoy the trip.</span></div>` : `<div class="card empty"><b>All square</b><span class="muted">Nobody owes anybody. Enjoy the trip.</span></div>`;
-  const pays = [...S.payments].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-  const me = myPid(), stub = me && bal[me] ? homeStub(bal, me) : null, paidN = realPays().length;
+  const me = myPid(), stub = me && bal[me] ? homeStub(bal, me, early) : null, paidN = realPays().length;
   // "pass-stub" and "big" are the hooks the test suite reads for this person's figure (same cents as the Settle rows)
   const hero = stub ? `<div class="lead-fig pass-stub"><span class="lead">${esc(stub.cents ? stub.label : "All square")}</span><span class="big-num big num">${fmt(Math.abs(stub.cents) / 100, cur)}</span>${stub.split ? `<span class="muted num" style="font-size:var(--fs-sm)">${esc(stub.split)}</span>` : ""}<button class="link my-share" style="color:var(--fg)" data-act="statement" data-pid="${esc(me)}">What makes up my share</button></div>` : "";
-  const progress = paidN && plan.length ? `<div class="stack" style="gap:8px"><span class="num" style="font-size:15px">${paidN} of ${paidN + plan.length} payments made</span><div class="track"><i style="width:${paidN / (paidN + plan.length) * 100}%"></i></div></div>` : "";
+  const toGo = plan.length + openClaims().length, progress = paidN && toGo ? `<div class="stack" style="gap:8px"><span class="num" style="font-size:15px">${paidN} of ${paidN + toGo} payments made${openClaims().length ? `, ${openClaims().length} waiting` : ""}</span><div class="track"><i style="width:${paidN / (paidN + toGo) * 100}%"></i></div></div>` : "";
   const st = settleSt(), outN = payoutLines(bal).length;
-  const status = isOrganizer() ? (S.expenses.length || st ? `<div class="section"><div class="card stack"><div class="section-head"><span class="label">Where settling up stands</span></div>
+  const status = isOrganizer() ? (S.expenses.length || S.payAll.length || st ? `<div class="section"><div class="card stack"><div class="section-head"><span class="label">Where settling up stands</span></div>
       <div class="seg three" role="group" aria-label="Where settling up stands">${SETTLE_ST.map(([k, n]) => `<button aria-pressed="${st === k}" data-act="settle-status" data-st="${k}">${n}</button>`).join("")}</div>
       <span class="hint">${st === "ready" ? "The crew sees the pay buttons." : st ? `The crew sees "Don't send money yet" and no pay buttons.` : "Pick one so the crew knows whether to pay yet. Until you do, they can."}</span>
       ${!hold && plan.length && changedSinceSent() ? `<div class="warn-box"><b>Expenses changed since you sent the plan</b><span class="muted" style="font-size:var(--fs-sm)">The amounts in your last message may be out of date. Send the plan again.</span></div>` : ""}</div></div>` : "")
@@ -1954,19 +2063,20 @@ function renderSettle(bal) {
       ${plan.length ? `<label class="toggle"><span>Include payment details<br><span class="hint">Turn off for a chat that has people outside the trip.</span></span><button class="switch" role="switch" aria-checked="${planDetails()}" data-act="plan-details" aria-label="Include payment details"></button></label>` : ""}
       ${!kittyOn() ? `<button class="btn ghost block" data-act="kitty-setup">Start a slush fund or kitty</button>` : ""}</div>` : "";
   const send = plan.length && isOrganizer() ? `<div class="foot-act"><button class="btn primary block" data-act="send-plan">${hold ? "Send the settle-up plan or a preview" : "Send the settle-up plan"}</button></div>` : "";
-  return `${hero}${status}
+  return `${hero}${payCheckHTML("top")}${status}
   <div class="section">${S.people.length > 1 ? `<div class="section-head"><span class="label">Who pays whom</span></div>` : ""}
     ${isOrganizer() ? "" : `<span class="muted" style="font-size:15px">${mode === "hub" ? "Everyone settles with " + esc(short(hubP)) : "Fewest payments"} (set by the organizer)</span>`}
     ${progress}${tickets}
     ${outN && !hold && (isOrganizer() || outN > 1) ? `<button class="btn ghost block" data-act="payouts">My payouts (${outN})</button>` : ""}
     ${S.people.length > 1 ? `<button class="btn ghost block" data-act="record-pay">Record a payment</button>` : ""}
   </div>
+  ${payCheckHTML("wait")}${prepaidHTML(bal, early)}
   <div class="section"><div><span class="label" style="font:750 20px/1.25 var(--body);letter-spacing:-.02em;color:var(--fg)">Balances${byHH ? " by household" : ""}</span><div class="muted" style="font-size:15px;margin-top:3px">Green is owed, red owes. Tap a name for the detail.</div></div><div>${rows || '<span class="muted">Add your crew first.</span>'}</div>
     ${households().length && !isOrganizer() ? `<span class="hint">${byHH ? "Settling by household" : "Settling person by person"}, set by the organizer.</span>` : ""}
     ${S.expenses.some(e => e.currency && e.currency !== cur) ? `<span class="hint">Some expenses were in other currencies and converted at estimated rates, so balances are close but may differ slightly from what cards actually charged.</span>` : ""}</div>
   ${kittyOn() ? `<div class="duo one" style="margin-top:24px">${kittyCard(bal, true, true)}</div>` : ""}
   ${how}
-  ${pays.length ? `<details class="section fold"><summary class="label">Payments recorded (${pays.length})</summary><div class="card">${pays.map(p => `<div class="list-row"><div class="grow"><b>${esc(short(p.from))}</b> ${p.to === KITTY ? "put into" : p.from === KITTY ? "paid out to" : "paid"} <b>${esc(short(p.to))}</b><div class="muted" style="font-size:var(--fs-sm)">${esc([p.date ? shortDate(p.date) : "", str(p.note, 120)].filter(Boolean).join(" · "))}</div></div><span class="num" style="font-weight:600">${fmt(p.amount, cur)}</span>${p.createdBy === S.uid || isOrganizer() ? `<button class="btn small quiet" data-act="undo-pay" data-id="${p.id}">Undo</button>` : ""}</div>`).join("")}</div></details>` : ""}${send}`;
+  ${payTableHTML(bal)}${send}`;
 }
 function budgetTile() {
   const b = +S.trip.budget; if (!b || !S.people.length) return "";
@@ -2010,7 +2120,7 @@ function renderStats(bal) {
     ${dayKeys.length ? `<div class="section"><span class="label">By day</span><div class="cols">${dayKeys.map(d => `<div class="col"><span class="num" style="font-size:13px">${byDay[d] ? fmt(byDay[d], cur, { whole: true }) : ""}</span><div class="c" style="height:${Math.max(0, byDay[d] || 0) / maxD * 100}%"></div><span>${esc(new Date(d + "T12:00:00").toLocaleDateString(undefined, { weekday: "short", day: "numeric" }))}</span></div>`).join("")}</div></div>` : ""}
     <div class="section"><button class="wrapped-btn pic" data-act="wrapped">${artImg(skinOf(S.trip), "card")}<b>Trip Wrapped</b><span>Story cards to drop in the group chat</span></button></div>
     <div class="section" style="gap:4px"><span class="label">Top three</span>${top.map(e => `<button class="exp" data-act="exp" data-id="${e.id}"><span class="cat">${obj(e.category)}</span><span style="min-width:0"><div class="t">${esc(e.description)}</div><div class="s">${esc(dateLabel(e.date))}</div></span><span class="amt num">${fmt(expTotal(e), cur)}</span></button>`).join("")}</div>
-    <div class="section"><button class="btn ghost block" data-act="export">${ICON.sheet} Export to spreadsheet</button></div>`;
+    <div class="section"><button class="btn ghost block" data-act="export">${ICON.sheet} Export to spreadsheet</button></div>${eggStamps()}`;
 }
 function computeBadges(bal) {
   const out = {}, people = S.people;
@@ -2176,7 +2286,7 @@ async function allowReclaim(reqId) {
   const base = "trips/" + S.tripId, dup = S.people.find(x => x.uid && x.uid === r.uid && x.id !== r.pid);
   let ops;
   if (dup) { // they had already added themselves again: fold that entry into the old name
-    const plan = planMerge(dup.id, keep.id, { trip: { id: S.tripId, ...S.trip }, people: S.people, expenses: S.expenses, payments: S.payments }, S.uid, myPid() ? short(myPid()) : "");
+    const plan = planMerge(dup.id, keep.id, { trip: { id: S.tripId, ...S.trip }, people: S.people, expenses: S.expenses, payments: S.payAll }, S.uid, myPid() ? short(myPid()) : "");
     ops = plan.ops.map(o => o.op === "set" && o.path === `${base}/people/${keep.id}` ? { ...o, data: { ...o.data, uid: r.uid } } : o);
   } else { const { id, ...kp } = keep; ops = [{ op: "set", path: `${base}/people/${keep.id}`, data: { ...kp, uid: r.uid } }]; }
   ops.push({ op: "del", path: `${base}/requests/${r.id}` });
@@ -2204,18 +2314,116 @@ function claimPerson(pid) {
   sfx("paid"); toast("Welcome aboard, " + short(pid) + ".");
 }
 let lastPaid = ["", 0];
-function payId(from, to, amount) {
-  const pair = S.payments.filter(x => (x.from === from && x.to === to) || (x.from === to && x.to === from)), c = Math.round(amount * 100);
-  let n = pair.length, id; do id = `p_${from}_${to}_${c}_${n++}`; while (S.payments.some(x => x.id === id));
+function payId(from, to, amount) { // the same tap on two phones gives the same id, and the database keeps only the first
+  const recs = S.payAll.filter(x => !x.claimId), taken = new Set(S.payAll.flatMap(x => [x.id, x.claimId || ""]));
+  const pair = recs.filter(x => (x.from === from && x.to === to) || (x.from === to && x.to === from)), c = Math.round(amount * 100);
+  let n = pair.length, id; do id = `p_${from}_${to}_${c}_${n++}`; while (taken.has(id));
   return id;
 }
-const samePay = (from, to, amount) => S.payments.filter(x => x.from === from && x.to === to && Math.round(x.amount * 100) === Math.round(amount * 100));
-const savePay = (id, data) => S.store.set(`trips/${S.tripId}/payments/${id}`, data).catch(e => { console.error(e);
-  toast(/permission/i.test(`${e.code} ${e.message}`) ? "That payment was already recorded on another phone, so it counts once." : "Could not save. Check your connection; it will retry when you are back online.", 5000); });
+const samePay = (from, to, amount) => [...S.payments, ...openClaims().map(c => ({ ...c, amount: c.claimed }))].filter(x => x.from === from && x.to === to && Math.round(x.amount * 100) === Math.round(amount * 100));
+const payErr = e => { console.error(e);
+  toast(/permission/i.test(`${e.code} ${e.message}`) ? "That payment was already recorded on another phone, so it counts once." : "Could not save. Check your connection; it will retry when you are back online.", 5000); };
+const payPath = id => `trips/${S.tripId}/payments/${id}`;
+const savePay = (id, data) => S.store.set(payPath(id), data).catch(payErr);
+// One way in for every payment: money that counts now, or a claim that waits. over = { back } or { pot } from the overpaid question.
+function recordPay(v, over = 0, choice = "back", kind = null) {
+  const id = payId(v.from, v.to, v.amount), at = Date.now(), now = countsNow(v.from, v.to), { amount, ...rest } = v;
+  const base = { ...rest, date: v.date || todayISO(), createdAt: at, createdBy: S.uid, via: settleVia(), ...(kind ? { kind } : {}) };
+  if (!now) { savePay(id, { ...base, amount: 0, claimed: round2(amount), due: round2(Math.min(amount, lineDue(v.from, v.to))), ...(kind ? { was: kind } : {}), kind: "claim" }); return false; }
+  putPay(id, { ...base, amount: round2(amount) }, over, choice);
+  return true;
+}
+function putPay(id, data, over, choice) {
+  if (over > 0 && choice === "back") data.back = round2(over);
+  if (!(over > 0 && choice === "pot")) return savePay(id, data);
+  const x = { date: data.date, createdBy: S.uid, note: "Extra moved to the pot" }; // the holder already has the cash, so it only changes hands on paper
+  return S.store.batch([{ op: "set", path: payPath(id), data }, { op: "set", path: payPath(rid(12)), data: { ...x, from: data.to, to: data.from, amount: round2(over), createdAt: data.createdAt + 1 } },
+    { op: "set", path: payPath(rid(12)), data: { ...x, from: data.from, to: KITTY, amount: round2(over), createdAt: data.createdAt + 2, kind: "topup" } }]).catch(payErr);
+}
+const thePot = () => "the " + potName().replace(/^the /i, "");
+const claimSaid = c => `${short(c.from)} says ${c.to === KITTY ? thePot() : isGetter(c.to) ? "you" : short(c.to)} got ${fmt(c.claimed, tripCur())}`;
 function markPaid(from, to, amount) {
   const key = [from, to, amount].join("|"); if (lastPaid[0] === key && Date.now() - lastPaid[1] < 4000) return; lastPaid = [key, Date.now()]; // double tap
-  savePay(payId(from, to, amount), { from, to, amount: round2(amount), date: todayISO(), createdAt: Date.now(), createdBy: S.uid });
-  sfx("paid"); toast(`${short(from)} paid ${short(to)} ${fmt(amount, tripCur())}`);
+  const counted = recordPay({ from, to, amount: round2(amount) });
+  sfx("paid"); toast(counted ? `${short(from)} paid ${short(to)} ${fmt(amount, tripCur())}` : `Marked as sent. It counts once ${getterName(to)} confirms it.`, 4500);
+}
+/* Checking a payment */
+const toCheck = () => { const me = myPid(); return openClaims().filter(c => isGetter(c.to) || (isOrganizer() && !hasPhone(c.to))); };
+function payNews(had) { if (S.tab === "settle") return; // someone just sent me money, or said mine did not arrive
+  const c = toCheck().find(x => !had.has(x.id) && x.createdBy !== S.uid); if (c) return toast(`${claimSaid(c)}. Check it on Settle.`, 6000);
+  const n = turnedDown().find(x => !had.has(x.no.id) && x.no.createdBy !== S.uid && sameUnit(getter(x.from), myPid())); if (n) toast(`${fmt(n.claimed, tripCur())} to ${short(n.to)} was marked not received. See Settle.`, 6000);
+}
+// A payment from the same person to the same person that was entered directly, close in time: probably the same money
+const twinOf = c => S.payments.filter(x => !x.claimId && x.from === c.from && x.to === c.to && Math.abs((+x.createdAt || 0) - (+c.createdAt || 0)) < 3 * 864e5).at(-1);
+const POSTCARD_ROWS = true;
+const payFace = id => id === KITTY ? obj("pot", 48) : (p => `<span class="avatar" style="background:${p.color || "#888"}">${esc(initials(p.nickname || p.name))}</span>`)(personById(id));
+function payCheckHTML(which = "all") {
+  const cur = tripCur(), me = myPid(), mine = new Set(toCheck().map(c => c.id)), open = openClaims(), no = turnedDown();
+  const row = c => { const sender = sameUnit(getter(c.from), me), can = canConfirm(c), first = mine.has(c.id), tw = can ? twinOf(c) : null;
+    if (POSTCARD_ROWS) return `<div class="ticket" data-claim="${esc(c.id)}">${payFace(c.from)}<div class="ft"><span>${esc(sender && c.from !== KITTY ? "You" : short(c.from))} sent ${esc(c.to === KITTY ? thePot() : isGetter(c.to) ? "you" : short(c.to))}</span></div><div class="a num">${fmt(c.claimed, cur)}</div>${first ? `<button class="btn small mk" data-act="pay-ok" data-id="${esc(c.id)}">I got it</button>` : ""}
+      <span class="muted why">${esc([c.date ? shortDate(c.date) : "", str(c.note, 120), first ? "" : `waiting for ${getterName(c.to)}`].filter(Boolean).join(" · "))}</span>
+      ${tw ? `<span class="muted why">${fmt(tw.amount, cur)} from ${esc(short(c.from))} is already recorded${tw.date ? " on " + esc(shortDate(tw.date)) : ""}. If this is the same money, tap Same payment.</span>` : ""}
+      <div class="pay">${can ? `${first ? "" : `<button class="btn small" data-act="pay-ok" data-id="${esc(c.id)}">Confirm for ${esc(getterName(c.to))}</button><i class="brk"></i>`}<button class="btn small quiet" data-act="pay-other" data-id="${esc(c.id)}">Different amount</button>${tw ? `<button class="btn small quiet" data-act="pay-same" data-id="${esc(c.id)}">Same payment</button>` : ""}<button class="btn small quiet" data-act="pay-no" data-id="${esc(c.id)}">Not received</button>` : ""}${sender && c.createdBy === S.uid ? `<button class="btn small quiet" data-act="pay-drop" data-id="${esc(c.id)}">Take it back</button>` : ""}</div></div>`;
+    return `<div class="chk" data-claim="${esc(c.id)}"><div class="row"><div class="grow"><b>${esc(short(c.from))}</b> sent <b>${esc(c.to === KITTY ? thePot() : isGetter(c.to) ? "you" : short(c.to))}</b><div class="muted" style="font-size:var(--fs-sm)">${esc([c.date ? shortDate(c.date) : "", str(c.note, 120), first ? "" : `waiting for ${getterName(c.to)}`].filter(Boolean).join(" · "))}</div></div><span class="num" style="font-weight:700">${fmt(c.claimed, cur)}</span></div>
+      ${tw ? `<span class="muted" style="font-size:var(--fs-sm)">${fmt(tw.amount, cur)} from ${esc(short(c.from))} is already recorded${tw.date ? " on " + esc(shortDate(tw.date)) : ""}. If this is the same money, tap Same payment.</span>` : ""}
+      <div class="row">${can ? `<button class="btn small ${first ? "primary" : "ghost"}" data-act="pay-ok" data-id="${esc(c.id)}">${first ? "I got it" : `Confirm for ${esc(getterName(c.to))}`}</button><button class="btn small quiet" data-act="pay-other" data-id="${esc(c.id)}">Different amount</button>${tw ? `<button class="btn small quiet" data-act="pay-same" data-id="${esc(c.id)}">Same payment</button>` : ""}<button class="btn small quiet" data-act="pay-no" data-id="${esc(c.id)}">Not received</button>` : ""}${sender && c.createdBy === S.uid ? `<button class="btn small quiet" data-act="pay-drop" data-id="${esc(c.id)}">Take it back</button>` : ""}</div></div>`; };
+  const bad = c => { const sender = sameUnit(getter(c.from), me), can = canConfirm(c); if (!sender && !can) return "";
+    return `<div class="chk" data-claim="${esc(c.id)}"><div class="row"><div class="grow"><b>${c.no.same ? "Counted once" : "Not received"}</b>: ${esc(short(c.from))} to ${esc(short(c.to))}<div class="muted" style="font-size:var(--fs-sm)">${esc([c.no.same ? "Already recorded as another payment" : `Marked by ${str(c.no.byName, 60) || "the crew"}`, str(c.no.note, 120)].filter(Boolean).join(" · "))}</div></div><span class="num" style="font-weight:700">${fmt(c.claimed, cur)}</span></div>
+      <div class="row">${can ? `<button class="btn small quiet" data-act="pay-other" data-id="${esc(c.id)}">It did arrive</button>` : ""}${sender && c.createdBy === S.uid && !c.no.same ? `<button class="btn small ghost" data-act="pay-again" data-id="${esc(c.id)}">I checked, ask again</button>` : ""}${c.createdBy === S.uid || isOrganizer() ? `<button class="btn small quiet" data-act="pay-drop" data-id="${esc(c.id)}">Clear</button>` : ""}</div></div>`; };
+  const a = open.filter(c => mine.has(c.id)), b = open.filter(c => !mine.has(c.id)), n = no.map(bad).join("");
+  const top = `${a.length ? `<div class="section pay-check"><div class="section-head"><span class="label">Payments to check</span><span class="muted" style="font-size:var(--fs-sm)">${a.length}</span></div><div${POSTCARD_ROWS ? "" : ` class="card"`}>${a.map(row).join("")}</div><span class="hint">Look in your payment app or bank first. It counts once you confirm it.</span></div>` : ""}${n ? `<div class="section pay-no"><span class="label">Look into these</span><div class="card">${n}</div></div>` : ""}`, wait = `${b.length ? `<div class="section pay-wait"><span class="label">Sent, waiting to be confirmed</span><div${POSTCARD_ROWS ? "" : ` class="card"`}>${b.map(row).join("")}</div></div>` : ""}`;
+  return which === "top" ? top : which === "wait" ? wait : top + wait;
+}
+function prepaidHTML(bal, early) {
+  if (!early && !onHold()) return "";
+  const cur = tripCur(), L = S.people.map(p => { const b = bal[p.id] || {}, due = Math.max(0, (b.share || 0) - (b.paid || 0)); return { p, sent: Math.round((b.sent || 0) * 100) / 100, extra: Math.round((b.net || 0) * 100) / 100, due }; }).filter(x => x.sent > .004 && x.extra > .004 && (bal[x.p.id].paid || 0) <= (bal[x.p.id].share || 0) + .004);
+  if (!L.length) return "";
+  return `<div class="section prepaid"><span class="label">Prepaid</span><div class="card">${L.map(x => `<div class="list-row"><div class="grow"><b>${esc(short(x.p.id))}</b><div class="muted" style="font-size:var(--fs-sm)">${x.due > .004 ? `${fmt(x.extra, cur)} more than their share so far` : "Comes off their share as expenses go in"}</div></div><span class="num" style="font-weight:600">${fmt(x.sent, cur)}</span></div>`).join("")}</div><span class="hint">Nothing goes back until the numbers are final. If the trip is off, mark it Ready to see who gets money back.</span></div>`;
+}
+// Every payment, whichever way the trip was settling when it was made
+function payTableHTML(bal) {
+  if (!S.payments.length && !S.claims.length) return "";
+  const cur = tripCur(), wait = {}; for (const c of openClaims()) wait[c.from] = (wait[c.from] || 0) + c.claimed;
+  const who = [...S.people.map(p => p.id), ...(bal[KITTY] ? [KITTY] : [])].filter(k => bal[k]?.sent > .004 || bal[k]?.recv > .004 || wait[k]);
+  const list = [...S.payments].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  const row = p => { const c = p.claimId ? S.payAll.find(x => x.id === p.claimId) : null, was = realMoney(c?.claimed ?? p.claimed);
+    const by = p.createdBy === S.uid ? "you" : S.people.find(x => x.uid === p.createdBy)?.id, how = [p.date ? shortDate(p.date) : "", str(p.note, 120), p.claimId ? `confirmed by ${by === "you" ? "you" : by ? short(by) : "the crew"}` : "", was && Math.abs(was - p.amount) > .004 ? `marked as ${fmt(was, cur)}` : "", +p.back > 0 ? `${fmt(+p.back, cur)} over, goes back` : "", viaText(p.via)].filter(Boolean).join(" · ");
+    return `<div class="list-row"><div class="grow"><b>${esc(short(p.from))}</b> ${p.to === KITTY ? "put into" : p.from === KITTY ? "paid out to" : "paid"} <b>${esc(short(p.to))}</b><div class="muted" style="font-size:var(--fs-sm)">${esc(how)}</div></div><span class="num" style="font-weight:600">${fmt(p.amount, cur)}</span>${p.createdBy === S.uid || isOrganizer() ? `<button class="btn small quiet" data-act="undo-pay" data-id="${esc(p.id)}">Undo</button>` : ""}</div>`; };
+  return `<details class="section fold pay-table"><summary class="label">Payments recorded (${list.length})</summary><div class="card"><div class="pt"><span class="muted who">Person</span><span class="muted num">Sent</span><span class="muted num">Got</span><span class="muted num">Waiting</span>${who.map(k => `<b>${esc(short(k))}</b><span class="num">${bal[k]?.sent > .004 ? fmt(bal[k].sent, cur) : ""}</span><span class="num">${bal[k]?.recv > .004 ? fmt(bal[k].recv, cur) : ""}</span><span class="num">${wait[k] ? fmt(wait[k], cur) : ""}</span>`).join("")}</div></div>${list.length ? `<div class="card">${list.map(row).join("")}</div>` : ""}<span class="hint">Payments stay here and keep counting when the organizer changes how the trip settles.</span></details>`;
+}
+// The overpaid question, shared by Record a payment and the confirm sheet
+function overHTML(v, over, choice) {
+  const cur = tripCur(), pot = kittyOn() && S.trip.kitty.holder && sameUnit(S.trip.kitty.holder, v.to) && v.to !== KITTY;
+  const opt = (k, t, h) => `<button type="button" class="chip" style="display:grid;gap:2px;justify-items:start;text-align:start;white-space:normal;width:100%;height:auto;padding:10px 14px;border-radius:12px" aria-pressed="${choice === k}" data-over="${k}"><b>${t}</b><span class="hint">${h}</span></button>`;
+  return `<div class="warn-box over-box"><b>${esc(short(v.from))} paid ${fmt(over, cur)} more than was owed</b>${opt("back", "Send it back", `${esc(short(v.to))} pays ${fmt(over, cur)} back to ${esc(short(v.from))}`)}${opt("plan", "Leave it in the plan", `${esc(short(v.from))} is owed it, from whoever still has to pay`)}${pot ? opt("pot", `Put it in the ${esc(potName())}`, `${esc(short(v.to))} already holds the cash`) : ""}</div>`;
+}
+function confirmPay(c, amount, over = 0, choice = "back") {
+  const data = { from: c.from, to: c.to, amount: round2(amount), claimed: c.claimed, claimId: c.id, date: ISO_RE.test(c.date) ? c.date : todayISO(), createdAt: Date.now(), createdBy: S.uid, ...(c.via ? { via: c.via } : {}), ...(c.note ? { note: str(c.note, 120) } : {}), ...(c.was ? { kind: str(c.was, 20) } : {}) };
+  putPay(c.id + "_ok", data, over, choice); sfx("paid"); toast(`${fmt(amount, tripCur())} from ${short(c.from)} confirmed.`, 4000);
+}
+const claimOf = el => { const c = S.claims.find(x => x.id === el.dataset.id); if (!c) { toast("That payment was already answered."); render(); } return c; };
+function openConfirm(c, start = c.claimed) {
+  let choice = "back";
+  openSheet(`${sheetHead("How much arrived?")}<div class="stack"><p class="muted" style="margin:0">${esc(claimSaid(c))}. Enter what really arrived; that is the amount that counts.</p>
+    <label class="field"><span class="label">Amount (${esc(tripCur())})</span><input class="input num" id="cfA" inputmode="decimal" value="${start ? (+start).toFixed(2) : ""}"></label>
+    <div id="cfO"></div><button class="btn primary block" id="cfGo">Confirm this amount</button></div>`, { skin: skinOf(S.trip), onMount(sh) {
+    const val = () => ({ from: c.from, to: c.to, amount: round2(parseAmount($("#cfA", sh).value)) || 0 });
+    const draw = () => { const v = val(), over = v.amount > 0 ? overBy(v, c.id) : 0, less = round2(c.claimed - v.amount), b = $("#cfO", sh);
+      b.innerHTML = over > 0 ? overHTML(v, over, choice) : v.amount > 0 && less > 0 ? `<span class="hint">${fmt(less, tripCur())} less than ${esc(short(c.from))} said. What is still owed stays in the plan.</span>` : "";
+      b.querySelectorAll("[data-over]").forEach(x => x.onclick = () => { choice = x.dataset.over; draw(); }); };
+    $("#cfA", sh).addEventListener("input", draw); draw();
+    $("#cfGo", sh).onclick = () => { const v = val(), btn = $("#cfGo", sh); if (btn.disabled) return; if (!(v.amount > 0) || v.amount >= 1e7) return toast("Enter the amount that arrived.");
+      if (!S.claims.some(x => x.id === c.id)) { closeSheet(); return toast("That payment was already answered."); }
+      btn.disabled = true; confirmPay(c, v.amount, overBy(v, c.id), choice); closeSheet(); };
+  } });
+}
+function refusePay(c, extra = {}) { return savePay(c.id + "_no", { from: c.from, to: c.to, amount: 0, kind: "declined", claimId: c.id, date: todayISO(), createdAt: Date.now(), createdBy: S.uid, byName: myPid() ? short(myPid()) : "", ...extra }); }
+function openRefuse(c) {
+  openSheet(`${sheetHead("Not received")}<div class="stack"><p style="margin:0">${esc(short(c.from))} will see that ${fmt(c.claimed, tripCur())} has not arrived, and it goes back to unpaid.</p>
+    <label class="field"><span class="label">Note, optional</span><input class="input" id="rfN" maxlength="120" placeholder="e.g. sent to the wrong Venmo?"></label>
+    <button class="btn primary block" id="rfGo">Mark not received</button></div>`, { skin: skinOf(S.trip), onMount(sh) {
+    $("#rfGo", sh).onclick = () => { const note = $("#rfN", sh).value.trim(); closeSheet(); refusePay(c, note ? { note } : {}); toast("Marked not received."); };
+  } });
 }
 
 /* ---------- Exchange rates and dictation ---------- */
@@ -2523,7 +2731,7 @@ function openExpenseForm(d, opts = {}) {
   const sh = openSheet(`${sheetHead(d.id ? "Edit expense" : "New expense")}<div id="ef" class="stack"></div>`, { skin: skinOf(S.trip) });
   const host = $("#ef", sh);
   let showShares = !!wayOf(d) || Object.values(d.split).some(w => +w !== 1);
-  let dupWarned = false, saving = false, clashOk = null;
+  let depAsked = false, dupWarned = false, saving = false, clashOk = null;
   let rcBusy = "", rcRead = d.id ? rcptReads[d.id] || null : null, saved = false;  // v2.4.19: receipt on a saved expense
   const people = () => S.people;
   const doubts = () => (d._doubts || []).filter(u => u.was === doubtVal(d, u.field)); // changing a field clears its question
@@ -2702,7 +2910,7 @@ function openExpenseForm(d, opts = {}) {
     const rec = expRec(d);
     if (!rec.paidBy) return toast("Pick who paid.");
     rec.hasReceipt = !!(d.hasReceipt || d._file || d._thumb || (d.id && S.expenses.find(x => x.id === d.id)?.hasReceipt));
-    rec.updatedAt = Date.now();
+    rec.updatedAt = Date.now(); if (d.depositIds) rec.depositIds = d.depositIds;
     let patch = null;
     if (d.id && d._base) { // an edit writes only what changed here, so it can't undo a fix someone else made while this was open
       const now = S.expenses.find(x => x.id === d.id); if (!now) return toast("That expense was deleted on another phone.", 4500);
@@ -2729,13 +2937,28 @@ function openExpenseForm(d, opts = {}) {
         return;
       }
     }
+    // a deposit that was entered earlier must not be paid for twice when the full bill comes in
+    if (!d.id && !depAsked && !rec.refund && rec.category !== "Deposit") {
+      const used = new Set(S.expenses.flatMap(e => Array.isArray(e.depositIds) ? e.depositIds : [])), bill = expTotal(rec), about = [rec.description, rec.merchant].join(" ").toLowerCase().match(/[a-z]{4,}/g) || [];
+      const deps = S.expenses.filter(e => e.category === "Deposit" && !e.refund && !used.has(e.id) && expTotal(e) < bill - .004);
+      const dep = ["Lodging", "Activities", "Transport", "Other"].includes(rec.category) && (deps.find(e => about.some(w => String(e.description || "").toLowerCase().includes(w))) || (rec.category === "Lodging" ? deps[0] : null));
+      if (dep) {
+        depAsked = true;
+        const left = round2(rec.amount - (dep.currency === rec.currency ? dep.amount : expTotal(dep) / (rateOf(rec) || 1))), easy = rec.mode === "even" && !rec.splitBy && !d.multi && left > 0;
+        $("#dupBox", host).innerHTML = `<div class="warn-box dep-box"><span><b>Does this include the ${fmt(expTotal(dep), cur)} deposit?</b> ${esc(short(dep.paidBy))} already logged ${esc(dep.description || "a deposit")}${dep.date ? " on " + esc(shortDate(dep.date)) : ""}.</span>${easy ? `<button class="btn small ${POSTCARD_ROWS ? "" : "primary"}" type="button" id="depYes">Yes, add only the other ${fmt(left, rec.currency)}</button>` : `<span class="muted" style="font-size:var(--fs-sm)">If it does, lower the total and the split to what was paid after the deposit.</span>`}<button class="btn small ghost" type="button" id="depNo">No, add all of it</button></div>`;
+        if (easy) $("#depYes", host).onclick = () => { d.note = [d.note, `Full bill ${fmt(rec.amount, rec.currency)}, less the deposit already entered`].filter(Boolean).join(". ").slice(0, 500); d.amount = String(left); d.depositIds = [dep.id]; draw(); save(); };
+        $("#depNo", host).onclick = () => save();
+        $("#dupBox", host).scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
+    }
     if (saving) return; saving = true; saved = true; if (d.id) delete rcptReads[d.id]; // a second tap while the photo is being prepared must not save it twice
-    const id = d.id || rid(12);
+    const id = d.id || rid(12), newCur = eggsOn() && !d.id && rec.currency !== cur && !S.expenses.some(e => e.currency === rec.currency);
     const myName = myPid() ? short(myPid()) : "";
     if (!d.id) { rec.createdAt = Date.now(); rec.createdBy = S.uid; rec.createdByName = myName; }
     else { rec.createdAt = d.createdAt || Date.now(); rec.createdBy = d.createdBy || S.uid; rec.createdByName = d.createdByName || ""; rec.editedBy = S.uid; rec.editedByName = myName; rec.editedAt = Date.now(); }
     if (patch) write(S.store.update(`trips/${S.tripId}/expenses/${id}`, { ...patch, updatedAt: rec.updatedAt, editedBy: rec.editedBy, editedByName: rec.editedByName, editedAt: rec.editedAt }));
-    else write(S.store.set(`trips/${S.tripId}/expenses/${id}`, rec));
+    else write(eggSent(S.store.set(`trips/${S.tripId}/expenses/${id}`, rec)));
     if (d._file || (d._thumb && !d.id)) {
       const img = d._thumb && !d._file ? d._thumb : await thumbFor(d._file);
       write(S.store.set(`trips/${S.tripId}/receipts/${id}`, { img, at: Date.now() }), "The receipt photo did not upload. The expense itself saved.");
@@ -2748,7 +2971,7 @@ function openExpenseForm(d, opts = {}) {
       const who = short(rec.paidBy);
       sfx("big"); stamp("Big spender", `${who} · ${fmt(tot, cur)}`);
       if (S.settings.tease && !personById(rec.paidBy).noRoast) { const sp = spokenMoney(tot, cur), dd = roastName(rec) || "that"; const r = roastData("b", rec.paidBy, sp, tot, dd) || roastLine("b", who, sp, dd, 1); setTimeout(() => { roastCard(r, r.tag.replace(sp, fmt(tot, cur))); say(r.text, r.voice, r.tag, () => roastHearIt(r)); }, 700); }
-    } else { sfx("add"); toast(d.id ? "Saved" : `Added ${fmt(expTotal(rec), cur)}`); }
+    } else { if (newCur) { egg("stamp") || sfx("add"); stamp(rec.currency, "First one in this currency"); } else sfx("add"); toast(d.id ? "Saved" : `Added ${fmt(expTotal(rec), cur)}`); }
   }
   draw(); ensureRate();
   if (d.id && d.hasReceipt && !d._file) S.store.get(`trips/${S.tripId}/receipts/${d.id}`).catch(() => null).then(r => {
@@ -2914,7 +3137,7 @@ function openTripInfo(t) {
       <button class="btn ghost block" id="tLeave">Remove from this phone</button>
     </div>`, {
     skin: skinOf(t),
-    onMount(sh) { $("#tLeave", sh).onclick = () => { S.tripIds = S.tripIds.filter(x => x !== S.tripId); LS.set("trips", S.tripIds); S.unsubTrips[S.tripId]?.(); delete S.unsubTrips[S.tripId]; closeSheet(); goHome(); toast("Removed from this phone. Rejoin any time with the code."); }; }
+    onMount(sh) { $(".card", sh).onclick = e => { if (e.target.closest(".list-row")) notYours("Only the organizer can change this."); }; $("#tLeave", sh).onclick = () => { S.tripIds = S.tripIds.filter(x => x !== S.tripId); LS.set("trips", S.tripIds); S.unsubTrips[S.tripId]?.(); delete S.unsubTrips[S.tripId]; closeSheet(); goHome(); toast("Removed from this phone. Rejoin any time with the code."); }; }
   });
 }
 function openTripForm(t) {
@@ -2922,7 +3145,7 @@ function openTripForm(t) {
   const editing = !!t;
   t = t ? { ...t } : { name: "", from: "", to: "", start: todayISO(), end: "", currency: "USD", skin: "passport" };
   const past = S.tripIds.filter(id => id !== S.tripId && S.trips[id]);
-  const curLocked = editing && (!S.loaded.expenses || S.expenses.length > 0 || S.payments.length > 0);
+  const curLocked = editing && (!S.loaded.expenses || S.expenses.length > 0 || S.payAll.length > 0);
   openSheet(`${sheetHead(editing ? "Trip settings" : "New trip")}
     <div class="stack">
       ${editing ? "" : `<label class="field"><span class="label">Your name</span><input class="input" id="tMe" maxlength="80" placeholder="e.g. Ted Brown" autocomplete="name"><span class="hint">You're the organizer. Add the crew next.</span></label>`}
@@ -2973,7 +3196,7 @@ function openTripForm(t) {
         const editedRates = {}; sh.querySelectorAll("[data-ratecur]").forEach(i => { const v = parseFloat(String(i.value).replace(",", ".")); if (v > 0) editedRates[i.dataset.ratecur] = v; });
         if (Object.keys(editedRates).length) rec.rates = { ...(t.rates || {}), ...editedRates };
         if (editing) {
-          if (rec.currency !== S.trip.currency && (S.expenses.length || S.payments.length)) rec.currency = S.trip.currency; // someone added money while this was open
+          if (rec.currency !== S.trip.currency && (S.expenses.length || S.payAll.length)) rec.currency = S.trip.currency; // someone added money while this was open
           if ($("#tBig", sh)) rec.bigSpender = parseAmount($("#tBig", sh).value) || null;
           if (rec.picker !== S.trip.picker) LS.set("picker:" + S.tripId, rec.picker);
           write(S.store.update("trips/" + S.tripId, rec)); closeSheet(); toast("Saved"); return;
@@ -3006,7 +3229,7 @@ function openTripForm(t) {
         const id = S.tripId, base = "trips/" + id, name = S.trip.name || "The trip";
         if (offlineNow()) return toast("You're offline. Deleting a trip needs a connection; try again when you have signal.", 5000);
         if (S.deleting) return toast("Another trip is still being deleted. Try again in a moment.");
-        const ops = [...S.expenses.map(e => ({ op: "del", path: `${base}/expenses/${e.id}` })), ...S.expenses.filter(e => e.hasReceipt).map(e => ({ op: "del", path: `${base}/receipts/${e.id}` })), ...S.payments.map(p => ({ op: "del", path: `${base}/payments/${p.id}` })), ...S.people.map(p => ({ op: "del", path: `${base}/people/${p.id}` })), ...(S.requests || []).map(r => ({ op: "del", path: `${base}/requests/${r.id}` })), ...S.plan.map(p => ({ op: "del", path: `${base}/plan/${p.id}` })), ...S.planDraft.map(p => ({ op: "del", path: `${base}/planDraft/${p.id}` })), { op: "del", path: base }];
+        const ops = [...S.expenses.map(e => ({ op: "del", path: `${base}/expenses/${e.id}` })), ...S.expenses.filter(e => e.hasReceipt).map(e => ({ op: "del", path: `${base}/receipts/${e.id}` })), ...S.payAll.map(p => ({ op: "del", path: `${base}/payments/${p.id}` })), ...S.people.map(p => ({ op: "del", path: `${base}/people/${p.id}` })), ...(S.requests || []).map(r => ({ op: "del", path: `${base}/requests/${r.id}` })), ...S.plan.map(p => ({ op: "del", path: `${base}/plan/${p.id}` })), ...S.planDraft.map(p => ({ op: "del", path: `${base}/planDraft/${p.id}` })), { op: "del", path: base }];
         S.deleting = id; closeSheet(); goHome();
         // "Deleted" only once the server says so. A refusal brings everything back.
         S.store.batch(ops).then(() => {
@@ -3091,7 +3314,7 @@ function openPersonForm(p, claimSelf) {
       ${isOrganizer() && days.length ? `<div class="field"><span class="label">Days out (left off that day's expenses)</span><div class="chips">${days.map(d => `<button class="chip" aria-pressed="${p.away.includes(d)}" data-away="${d}">${esc(new Date(d + "T12:00:00").toLocaleDateString(undefined, { weekday: "short", day: "numeric" }))}</button>`).join("")}</div></div>` : ""}
       <button class="btn primary block" id="pSave">Save</button>
       ${editing && isOrganizer() && p.uid && p.uid !== S.uid ? `<button class="btn ghost block" id="pFree">Free up this name</button><span class="hint">Use this if ${esc(dn(p))} deleted and re-added the app or got a new phone. They tap their name again to get back in. Nothing they entered is lost.</span>` : ""}
-      ${editing && isOrganizer() && !S.expenses.some(e => payerMap(e)[p.id] || shareMap(e)[p.id]) && !S.payments.some(x => x.from === p.id || x.to === p.id) ? `<button class="btn danger block" id="pDel">Remove from trip</button>` : ""}
+      ${editing && isOrganizer() && !S.expenses.some(e => payerMap(e)[p.id] || shareMap(e)[p.id]) && !S.payAll.some(x => x.from === p.id || x.to === p.id) ? `<button class="btn danger block" id="pDel">Remove from trip</button>` : ""}
       ${editing && isOrganizer() && S.people.length > 1 ? `<button class="btn ghost block" id="pMerge">Merge with another name</button><span class="hint">Use this when the same person ended up on the crew twice. Everything under both names is combined into one.</span>` : ""}
     </div>`, {
     skin: skinOf(S.trip),
@@ -3158,6 +3381,7 @@ function planMerge(dropId, keepId, data, uid, signer) {
     Object.assign(n, { editedBy: uid, editedByName: signer || "", editedAt: now, mergedFrom: dropId });
     ops.push({ op: "set", path: `${base}/expenses/${id}`, data: n }); sum.expenses++;
   }
+  const newId = {}; for (const pm of payments) if (pm.from === dropId || pm.to === dropId) newId[pm.id] = rid(10); // an answer follows its claim to the new id
   for (const pm of payments) {
     if (pm.from !== dropId && pm.to !== dropId) continue;
     const { id, ...n } = pm;
@@ -3165,7 +3389,7 @@ function planMerge(dropId, keepId, data, uid, signer) {
     n.from = sw(n.from); n.to = sw(n.to);
     if (n.from === n.to) { sum.dropped++; continue; } // a payment between the two listings of the same person
     // Payments can't be edited, so the organizer re-records it; who first recorded it is kept for the record.
-    ops.push({ op: "set", path: `${base}/payments/${rid(10)}`, data: { ...n, createdBy: uid, recordedBy: pm.recordedBy || pm.createdBy || null, mergedFrom: dropId } });
+    ops.push({ op: "set", path: `${base}/payments/${newId[id]}`, data: { ...n, ...(newId[n.claimId] ? { claimId: newId[n.claimId] } : {}), createdBy: uid, recordedBy: pm.recordedBy || pm.createdBy || null, mergedFrom: dropId } });
     sum.payments++;
   }
   const drop = people.find(x => x.id === dropId) || {}, keep = people.find(x => x.id === keepId) || {};
@@ -3193,12 +3417,12 @@ function applyOpsToCopy(data, ops) { // what the trip looks like after the merge
 }
 window.__merge = { planMerge, applyOpsToCopy };
 function openMerge(firstId) {
-  if (!isOrganizer()) return toast("Only the organizer can merge names.");
+  if (!isOrganizer()) return notYours("Only the organizer can merge names.");
   const cur = tripCur();
   let other = null, keep = null;
   const sh = openSheet(`${sheetHead("Merge names")}<div class="stack" id="mg"></div>`, { skin: skinOf(S.trip) });
   const host = $("#mg", sh);
-  const counts = id => ({ e: S.expenses.filter(e => payerMap(e)[id] || shareMap(e)[id]).length, p: S.payments.filter(x => x.from === id || x.to === id).length });
+  const counts = id => ({ e: S.expenses.filter(e => payerMap(e)[id] || shareMap(e)[id]).length, p: S.payAll.filter(x => (x.kind !== "declined") && (x.from === id || x.to === id)).length });
   const line = id => { const p = personById(id), c = counts(id); return `${esc(p.name)}${p.uid ? " (joined)" : ""} · ${c.e} expense${c.e === 1 ? "" : "s"}${c.p ? ` · ${c.p} payment${c.p === 1 ? "" : "s"}` : ""}`; };
   function draw() {
     const first = personById(firstId);
@@ -3209,7 +3433,7 @@ function openMerge(firstId) {
       if (a.uid && b.uid && a.uid !== b.uid) html += `<div class="warn-box"><span>Both names were claimed on different phones. The phone on the name you drop will be asked "Which one are you?" and taps the kept name.</span></div>`;
       html += `<span class="label">Keep which name</span><div class="stack" style="gap:8px">${[firstId, other].map(id => `<button class="chip" style="justify-content:flex-start;min-height:44px" aria-pressed="${keep === id}" data-mk="${id}">${line(id)}</button>`).join("")}</div>`;
       const drop = keep === firstId ? other : firstId;
-      const data = { trip: { id: S.tripId, ...S.trip }, people: S.people, expenses: S.expenses, payments: S.payments };
+      const data = { trip: { id: S.tripId, ...S.trip }, people: S.people, expenses: S.expenses, payments: S.payAll };
       const plan = planMerge(drop, keep, data, S.uid, myPid() ? short(myPid()) : "");
       const before = computeBalances(S.people, S.expenses, S.payments), after = applyOpsToCopy(data, plan.ops);
       const ab = computeBalances(after.people, after.expenses, after.payments);
@@ -3228,7 +3452,7 @@ function openMerge(firstId) {
     if ($("#mGo", host)) $("#mGo", host).onclick = () => {
       const drop = keep === firstId ? other : firstId, keepName = personById(keep).name, dropName = personById(drop).name;
       confirmBox(`Merge into ${keepName}?`, `${dropName} is removed and everything moves to ${keepName}. Export a backup first if you have not today. This can't be undone in the app.`, "Merge", async () => {
-        const data = { trip: { id: S.tripId, ...S.trip }, people: S.people, expenses: S.expenses, payments: S.payments };
+        const data = { trip: { id: S.tripId, ...S.trip }, people: S.people, expenses: S.expenses, payments: S.payAll };
         const plan = planMerge(drop, keep, data, S.uid, myPid() ? short(myPid()) : "");
         try {
           await settled(S.store.batch(plan.ops));
@@ -3260,18 +3484,178 @@ async function pickContacts() {
     if (ops.length) { write(S.store.batch(ops)); toast(`Added ${ops.length}`); }
   } catch { toast("Contacts were not shared."); }
 }
+/* ===================== Little extras (v2.4.26, Ted Dec 25: "All twelve") =====================
+   Twelve small surprises with sounds. Rules: silent when Sounds is off, gone when Little extras is off, a surprise plays once a day
+   at most, and nothing here ever writes to the trip or changes who pays. Apple rule 2.5.19: list every one in the review notes.
+   Every sound below is made in code. To use an approved recording instead, add its file to EGG_FILES under the same name. */
+const EGG_FILES = {};  // for example { shutter: "sounds/shutter.mp3" }
+const eggsOn = () => S.settings.extras !== false;
+const eggOnce = k => { if (!eggsOn() || LS.get("egg:" + k, "") === todayISO()) return false; LS.set("egg:" + k, todayISO()); return true; };
+const hz = n => 440 * 2 ** ((n - 69) / 12);
+const KEYPAD = { 1: [697, 1209], 2: [697, 1336], 3: [697, 1477], 4: [770, 1209], 5: [770, 1336], 6: [770, 1477], 7: [852, 1209], 8: [852, 1336], 9: [852, 1477], 0: [941, 1336] };
+const keyOf = c => /\d/.test(c) ? c : ["ABC", "DEF", "GHI", "JKL", "MNO", "PQRS", "TUV", "WXYZ"].findIndex(g => g.includes(c.toUpperCase())) + 2;
+let eggNoise;
+// A small bench of sound tools. Everything goes through one volume, so a sound can be stopped early.
+function eggBench() {
+  const c = ac(); if (!c) return null;
+  const out = c.createGain(), t0 = c.currentTime + .02, live = []; out.gain.value = 1; out.connect(c.destination);
+  if (!eggNoise) { eggNoise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const d = eggNoise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const env = (at, dur, vol, a = .004, flat) => { const g = c.createGain(), t = t0 + at; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + a); if (flat) { g.gain.setValueAtTime(vol, t + Math.max(a, dur - .01)); g.gain.linearRampToValueAtTime(0, t + dur); } else g.gain.exponentialRampToValueAtTime(.0001, t + dur); g.connect(out); return g; };
+  return {
+    tone(f, at, dur, vol, { type = "sine", to, a, flat } = {}) { const o = c.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t0 + at); if (to) o.frequency.linearRampToValueAtTime(to, t0 + at + dur); o.connect(env(at, dur, vol, a, flat)); o.start(t0 + at); o.stop(t0 + at + dur + .05); live.push(o); },
+    noise(at, dur, vol, { f = 1200, q = .7, type = "bandpass", a, flat, to } = {}) { const n = c.createBufferSource(), fl = c.createBiquadFilter(); n.buffer = eggNoise; n.loop = true; fl.type = type; fl.Q.value = q; fl.frequency.setValueAtTime(f, t0 + at); if (to) fl.frequency.linearRampToValueAtTime(to, t0 + at + dur); n.connect(fl).connect(env(at, dur, vol, a, flat)); n.start(t0 + at, Math.random()); n.stop(t0 + at + dur + .05); live.push(n); },
+    bell(n, at, dur, vol) { this.tone(hz(n), at, dur, vol); this.tone(hz(n) * 2, at, dur * .6, vol * .25); this.tone(hz(n) * 3, at, dur * .4, vol * .1); },
+    file(url) { const n = c.createBufferSource(); live.push({ stop: () => { try { n.stop(); } catch {} } }); fetch(url).then(r => r.arrayBuffer()).then(b => c.decodeAudioData(b)).then(b => { n.buffer = b; n.connect(out); n.start(); }).catch(() => {}); },
+    stop() { out.gain.setTargetAtTime(0, c.currentTime, .06); setTimeout(() => live.forEach(x => { try { x.stop(); } catch {} }), 350); }
+  };
+}
+const dtmf = (b, ch, at, d = .13) => { const k = KEYPAD[keyOf(ch)]; if (k) for (const f of k) b.tone(f, at, d, .07, { flat: true }); };
+const crickets = (b, at, end, vol) => { for (let t = at; t < end; t += .62 + Math.random() * .25) for (let i = 0; i < 3; i++) b.tone(4300 + Math.random() * 60, t + i * .055, .045, vol); };
+const EGG = {
+  keys: (b, { text }) => [...text].slice(0, 8).forEach((c, i) => dtmf(b, c, i * .16)),
+  dialup(b) {
+    [..."7587"].forEach((c, i) => dtmf(b, c, i * .1, .07));
+    b.tone(2100, .6, .7, .05, { flat: true });
+    for (let i = 0; i < 14; i++) b.tone(Math.random() < .5 ? 980 : 1180, 1.32 + i * .03, .03, .05, { flat: true, type: "triangle" });
+    b.tone(600, 1.76, .3, .05, { flat: true, to: 2600 });
+    b.noise(2.08, .85, .11, { f: 1700, q: .8, flat: true, a: .03 });
+  },
+  square(b) { [[74, 0], [78, .2], [81, .4], [83, .7], [81, .9], [76, 1.1], [78, 1.4], [74, 1.8]].forEach(([n, t]) => b.bell(n, t, t > 1.7 ? 2 : 1.1, .13)); },
+  flap(b) { for (let t = 0, i = 0; t < 1.5; t += .024 + i * i * .00003, i++) b.noise(t, .025, .1 + Math.random() * .1, { f: 2100, q: 1.2, a: .001 }); },
+  ding(b) { b.bell(79, 0, 1.7, .2); },
+  shutter(b) { b.noise(0, .03, .3, { f: 2600, a: .001 }); b.noise(.06, .05, .22, { f: 1500, a: .001 }); for (let i = 0; i < 13; i++) b.noise(.42 + i * .034, .018, .12, { f: 3000 + i * 70, q: 2, a: .001 }); b.noise(.9, .04, .2, { f: 1100, a: .001 }); },
+  stamp(b) { b.tone(150, 0, .16, .5, { to: 62, a: .001 }); b.noise(0, .05, .35, { f: 700, a: .001 }); b.noise(.2, .07, .06, { f: 2400 }); },
+  calc(b) { [84, 88, 86].forEach((n, i) => b.tone(hz(n), i * .11, .08, .05, { type: "triangle", flat: true })); },
+  morse(b) { let t = 0; for (const ch of [".--.", ".-", "-.--"]) { for (const s of ch) { const d = s === "." ? .07 : .21; b.tone(760, t, d, .11, { flat: true, a: .005 }); t += d + .07; } t += .16; } },
+  busy(b) { for (const t of [0, 1]) for (const f of [480, 620]) b.tone(f, t, .5, .07, { flat: true }); },
+  night(b) { b.tone(hz(67), 0, .16, .05, { type: "sine" }); b.tone(hz(74), .09, .25, .04, { type: "sine" }); if (b.first) crickets(b, .5, 2.9, .035); },
+  ring(b) { let t = 0; for (const [n, d] of [[69, .15], [76, .15], [74, .15], [72, .15], [79, .3], [77, .15], [72, .15], [74, .15], [70, .15], [69, .45]]) { b.tone(hz(n), t, d * .92, .045, { type: "square", flat: true }); t += d; } },
+  place(b, { kind }) {
+    const D = 10, r = (a, z) => a + Math.random() * (z - a);
+    if (kind === "sea") for (let t = 0; t < D; t += 3.1) b.noise(t, 3.6, .16, { f: 380, to: 900, a: 1.5, q: .4 });
+    else if (kind === "night") { b.noise(0, D, .025, { f: 500, q: .4, flat: true, a: .5 }); crickets(b, .2, D, .04); }
+    else if (kind === "cabin") { b.noise(0, D, .2, { f: 260, q: .3, flat: true, a: .6 }); b.noise(0, D, .03, { f: 2200, q: .3, flat: true, a: .6 }); b.bell(79, 3, 1.7, .12); }
+    else if (kind === "wind") for (let t = 0; t < D; t += 2.4) b.noise(t, 3.4, .13, { f: r(300, 500), to: r(500, 900), a: 1.3, q: 1.4 });
+    else if (kind === "road") { b.noise(0, D, .1, { f: 220, q: .4, flat: true, a: .5 }); for (let t = .8; t < D; t += 1.05) for (const o of [0, .12]) b.noise(t + o, .07, .13, { f: 160, a: .002 }); }
+    else { b.noise(0, D, .07, { f: 420, q: .3, flat: true, a: .5 }); for (let t = .4; t < D - 2; t += r(1.8, 3)) b.noise(t, 2.4, .12, { f: r(500, 700), to: 300, a: 1.1, q: .6 }); for (const t of [2.2, 2.55, 7.4]) b.bell(88, t, .8, .05); }
+  }
+};
+const eggLog = []; window.__egg = { log: eggLog };  // what played last, for the tests
+function egg(name, opt = {}) {
+  if (!eggsOn() || !S.settings.sound || document.hidden) return null;
+  try { const b = eggBench(); if (!b) return null; eggLog.push(name + (opt.kind ? ":" + opt.kind : "")); if (eggLog.length > 30) eggLog.shift(); b.first = opt.first; EGG_FILES[name] ? b.file(EGG_FILES[name]) : EGG[name](b, opt); return b; } catch { return null; }
+}
+function eggShow(html, ms, cls = "") { const w = document.createElement("div"); w.className = "egg-wrap " + cls; w.setAttribute("aria-hidden", "true"); w.innerHTML = html; document.body.append(w); setTimeout(() => w.remove(), ms); return w; }
+
+// 1. Trip code: every character plays the tone of its key on an old phone
+document.addEventListener("input", e => {
+  if (e.target.id !== "jc") return;
+  const v = e.target.value.replace(/[^a-z0-9]/gi, ""), more = v.length - (+e.target.dataset.n || 0); e.target.dataset.n = v.length;
+  if (more > 0) egg("keys", { text: v.slice(-more) });
+});
+// 7. 0.7734 upside down says hello on a pocket calculator
+const SEG = { h: "cefg", E: "adefg", L: "def", o: "abcdef" };  // letters as a calculator shows them the right way up
+const segChar = ch => { const on = SEG[ch] || "", P = { a: "4,2 20,2", b: "21,4 21,18", c: "21,22 21,36", d: "4,38 20,38", e: "3,22 3,36", f: "3,4 3,18", g: "4,20 20,20" }; return `<svg viewBox="0 0 24 40">${Object.entries(P).map(([k, p]) => `<polyline points="${p}" class="${on.includes(k) ? "on" : ""}"/>`).join("")}</svg>`; };
+document.addEventListener("input", e => {
+  if (e.target.id !== "fAmt" || e.target.value.trim() !== "0.7734" || !eggOnce("hello")) return;
+  egg("calc"); eggShow(`<div class="egg-calc${lessMotion() ? " still" : ""}"><div>${[..."hELLo"].map(segChar).join("")}</div></div>`, 3000);
+});
+// 5. Film camera: the shutter and the wind-on lever when a receipt photo comes back from the camera
+document.addEventListener("change", e => { if (e.target.matches?.("input[type=file][capture]") && e.target.files?.length && eggOnce("camera")) egg("shutter"); }, true);
+// 2. Dial-up: expenses saved with no signal have now reached the database
+let offWait = 0, offDone = 0;
+function eggSent(p) {
+  if (S.store?.mode === "cloud" && !navigator.onLine) {
+    offWait++;
+    p.then(() => { offDone++; }, () => {}).then(() => {
+      if (--offWait || !offDone) return;
+      const n = offDone; offDone = 0; if (!eggOnce("dialup")) return;
+      egg("dialup"); toast(`You're connected. ${n === 1 ? "One expense" : `${n} expenses`} went through.`, 4500);
+    });
+  }
+  return p;
+}
+// 3. The last payment clears the last balance. Only a change seen on this phone counts, not opening a trip that is already square.
+let sqTrip = null, sqWas = null;
+function eggSquare() {
+  if (S.view !== "trip" || !S.trip) { sqTrip = null; return; }
+  if (sqTrip !== S.tripId) { sqTrip = S.tripId; sqWas = null; }
+  if (!S.loaded.expenses || !S.paySeen || !S.people.length) return;
+  const x = settleCtx(computeBalances(S.people, S.expenses, S.payments)); if (x.early) return;
+  const now = !!S.expenses.length && !!S.payments.length && !x.plan.length && !openClaims().length, was = sqWas; sqWas = now;
+  if (was !== false || !now || !eggOnce("square:" + S.tripId)) return;
+  setTimeout(() => {
+    egg("flap"); setTimeout(() => egg("square"), 1500);
+    const goal = "ALL SQUARE", w = eggShow(`<div class="egg-board">${[...goal].map(c => `<i${c === " " ? ' class="sp"' : ""}></i>`).join("")}</div>`, 5200), cells = [...w.querySelectorAll("i")];
+    const set = done => cells.forEach((el, i) => { if (goal[i] !== " ") el.textContent = i < done ? goal[i] : ALPH[Math.floor(Math.random() * 24)]; });
+    if (lessMotion()) return set(goal.length);
+    let k = 0; set(0); const t = setInterval(() => { k++; set(Math.max(0, k - 8)); if (k > 18 || !w.isConnected) clearInterval(t); }, 85);
+  }, 500);
+}
+// 4. Cabin ding on the first and last day. Phones only allow sound after a tap, so it waits for the first tap of the day.
+document.addEventListener("click", () => setTimeout(() => {
+  if (!S.ready || !eggsOn() || sheetStack.length || (typeof game3d !== "undefined" && game3d)) return;
+  const d = todayISO(), t = S.trip || S.tripIds.map(id => S.trips[id]).find(t => t && t.start !== t.end && (t.start === d || t.end === d));
+  if (!t || t.start === t.end || (t.start !== d && t.end !== d) || !eggOnce("cabin")) return;
+  const line = t.start === d ? `Welcome aboard ${t.name}. Please keep your receipts where you can reach them.` : "We have started our descent. Please return your wallets to the upright position.";
+  egg("ding"); toast(line, 5500); if (S.settings.sound) setTimeout(() => say(line, "Captain"), 900);
+}, 350));
+// 6. First expense in a new currency gets a stamp; the stamps stay on the Stats tab
+const eggCurs = () => [...new Set(S.expenses.slice().sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)).map(e => e.currency).filter(c => c && c !== tripCur()))];
+const eggStamps = () => { const l = eggsOn() ? eggCurs() : []; return l.length ? `<div class="section"><span class="label">Passport stamps</span><div class="egg-stamps">${l.slice(0, 12).map((c, i) => `<span style="--r:${[-7, 5, -3, 8, -5, 3][i % 6]}deg">${esc(c)}</span>`).join("")}</div></div>` : ""; };
+// 8. The organizer says the numbers are final while this phone is open and this person still owes: P-A-Y in Morse
+function eggReady(id, was, t) {
+  if (id !== S.tripId || !was || !t || was.settle?.status === "ready" || t.settle?.status !== "ready" || isOrganizer()) return;
+  const me = myPid(); if (!me || !S.loaded.expenses) return;
+  const b = computeBalances(S.people, S.expenses, S.payments)[me]; if (!b || b.net > -.005 || !eggOnce("morse:" + id)) return;
+  egg("morse"); toast("The numbers are final. Those beeps were P, A, Y in Morse code.", 5500);
+}
+// 9. Busy signal when someone taps a setting only the organizer can change
+const notYours = msg => { if (eggOnce("busy")) egg("busy"); toast(msg); };
+// 10. Hold a finger on the trip picture to hear the place
+const PLACE = { riviera: "sea", girls: "sea", cruise: "sea", tropical: "sea", camping: "night", hunting: "night", safari: "night", guys: "night", fishing: "night", passport: "cabin", roadtrip: "road", alpine: "wind", golf: "wind", desert: "wind" };
+let held = 0, holdT = 0, holdB = null, holdAt = null;
+const holdEnd = () => { clearTimeout(holdT); holdAt = null; if (holdB) { held = Date.now(); holdB.stop(); holdB = null; } };
+document.addEventListener("pointerdown", e => {
+  holdEnd(); if (!eggsOn() || !e.isPrimary || !e.target.closest(".pass.pic") || e.target.closest("button:not(.signtap),a,[data-act],.pass-stub")) return;
+  ac(); holdAt = [e.clientX, e.clientY]; holdT = setTimeout(() => { holdB = egg("place", { kind: PLACE[skinOf(S.trip)] || "street" }); if (holdB) { held = Date.now(); haptic(15); holdT = setTimeout(holdEnd, 10000); } }, 500);
+});
+document.addEventListener("pointermove", e => { if (holdAt && Math.hypot(e.clientX - holdAt[0], e.clientY - holdAt[1]) > 14) holdEnd(); });
+for (const ev of ["pointerup", "pointercancel", "scroll", "blur", "visibilitychange"]) addEventListener(ev, holdEnd, true);
+document.addEventListener("contextmenu", e => { if (holdAt || holdB) e.preventDefault(); });
+document.addEventListener("click", e => { if (Date.now() - held < 300 && e.target.closest?.(".pass.pic")) { held = 0; e.stopPropagation(); e.preventDefault(); } }, true);  // letting go is not a tap on the sign
+// 11. After midnight the save sound is quieter, with crickets the first time each night
+const lateNow = () => eggsOn() && new Date().getHours() < 4;
+// 12. Old phone mode: five taps on the version number. Every sound turns into a beep until it is switched off the same way.
+const RETRO = {
+  add: b => { b.tone(1050, 0, .06, .05, { type: "square", flat: true }); b.tone(840, .09, .06, .05, { type: "square", flat: true }); },
+  big: b => EGG.ring(b),
+  sad: b => [700, 560, 420].forEach((f, i) => b.tone(f, i * .2, .16, .05, { type: "square", flat: true })),
+  paid: b => [840, 1050, 840, 1260].forEach((f, i) => b.tone(f, i * .1, .08, .05, { type: "square", flat: true })),
+  ping: b => { b.tone(1400, 0, .05, .05, { type: "square", flat: true }); b.tone(1400, .1, .05, .05, { type: "square", flat: true }); }
+};
+const retroOn = () => eggsOn() && !!S.settings.retro;
+document.addEventListener("click", e => { if (retroOn() && S.settings.sound && e.target.closest("button,[data-act]")) { const b = eggBench(); if (b) dtmf(b, "1234567890"[Math.floor(Math.random() * 10)], 0, .07); } }, true);
+let verTaps = [];
+document.addEventListener("click", e => {
+  if (!e.target.closest("[data-ver]") || !eggsOn()) return;
+  const n = Date.now(); verTaps = [...verTaps.filter(t => n - t < 4000), n]; if (verTaps.length < 5) return;
+  verTaps = []; S.settings.retro = !S.settings.retro; LS.set("settings", S.settings);
+  toast(S.settings.retro ? "Old phone mode is on. Tap the version five times to turn it off." : "Old phone mode is off.", 4500); if (S.settings.retro) egg("ring");
+});
 function openSettings() {
   const sw = (k, label, sub) => `<label class="toggle"><span>${label}<br><span class="muted" style="font-size:var(--fs-sm)">${sub}</span></span><button class="switch" role="switch" aria-checked="${k === "games3d" ? games3d() : k === "signs" ? signsOn() : S.settings[k]}" data-set="${k}"></button></label>`;
   openSheet(`${sheetHead("Settings")}<div class="card stack">
-    ${sw("sound", "Sounds", "Cha-ching on save, fanfare for big spenders")}
+    ${sw("sound", "Sounds", "A chime on save, fanfare for big spenders")}
     ${sw("voice", "Voice", "Read roasts and big spender calls out loud")}
     ${sw("tease", "Teasing", "Roast buttons and big spender calls")}
     ${sw("haptics", "Vibration", "Taps you feel on the wheel and dice")}
     ${sw("games3d", "3D games", lessMotion() ? "Your phone has Reduce Motion on, so this starts off" : "Full-screen game for who's buying. Off uses the simple wheel")}
     ${sw("signs", "Local signs", "A sign in the local language on each trip and game. Tap it to see what it means")}
+    ${sw("extras", "Little extras", "A few surprises along the way, like an old phone or a cabin ding")}
   </div>
   <div class="section"><button class="btn ghost block" data-act="install-help">Add to Home Screen</button>
-  <p class="muted" style="font-size:var(--fs-sm)">${S.store.mode === "cloud" ? "Synced with your crew." : "Single-phone mode. Sync is not set up."} ${claudeReady() ? "Receipt reading is on." : "Receipt reading is off."} Version ${VERSION}.</p></div>`, {
+  <p class="muted" style="font-size:var(--fs-sm)">${S.store.mode === "cloud" ? "Synced with your crew." : "Single-phone mode. Sync is not set up."} ${claudeReady() ? "Receipt reading is on." : "Receipt reading is off."} <span data-ver>Version ${VERSION}</span>.</p></div>`, {
     onMount(sh) { sh.querySelectorAll("[data-set]").forEach(b => b.onclick = () => { const k = b.dataset.set; S.settings[k] = k === "games3d" ? !games3d() : k === "signs" ? !signsOn() : !S.settings[k]; LS.set("settings", S.settings); b.setAttribute("aria-checked", S.settings[k]); if (k === "sound" && S.settings.sound) sfx("add"); render(); }); }
   });
 }
@@ -3453,7 +3837,7 @@ async function exportXlsx() {
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([bh, ...[...ppl, ...(bal[KITTY] ? [personById(KITTY)] : [])].map(p => { const b = bal[p.id]; return [p.name, round2(b.paid), round2(b.share), round2(b.sent), round2(b.recv), round2(b.net), p.kitty ? "" : p.nickname || "", p.kitty ? "" : p.household || ""]; })]), "Balances");
     const { plan, byHH, label, lead } = settleCtx(bal);  // the same plan as the Settle tab, households included
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["From", "To", `Amount (${cur})`, "Venmo", "Zelle", "PayPal"], ...plan.map(x => { const to = personById(lead(x.to)); return [label(x.from), byHH ? label(x.to) : to.name, x.amount, to.venmo || "", to.zelle || "", to.paypal || ""]; })]), "Settle up");
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Date", "From", "To", "Amount"], ...S.payments.map(p => [p.date, personById(p.from).name, personById(p.to).name, p.amount])]), "Payments");
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Date", "From", "To", "Amount", "Status", "Marked as sent", "Settling by", "Note"], ...S.payments.map(p => [p.date, personById(p.from).name, personById(p.to).name, p.amount, p.claimId ? "Confirmed" : "Recorded", realMoney(p.claimed) || "", viaText(p.via), str(p.note, 120) || ""]), ...S.claims.map(c => [c.date, personById(c.from).name, personById(c.to).name, 0, c.no ? "Not received" : "Waiting", c.claimed, viaText(c.via), str(c.note, 120) || ""])]), "Payments");
     const buf = XLSX.write(wb, { type: "array", bookType: "xlsx" });
     // Each backup gets its own name, so one never overwrites or gets mistaken for another (K17 R29)
     const now = new Date(), p2 = n => String(n).padStart(2, "0");
@@ -3483,10 +3867,10 @@ ACT["settle-status"] = el => { const v = el.dataset.st; if (!isOrganizer() || v 
 function switchPlan(patch) {
   if (!isOrganizer()) return;
   const n = realPays().length, i = settleInfo(), path = "trips/" + S.tripId;
-  if (!n && !+i.sentAt) return write(S.store.update(path, patch));
+  if (!n && !openClaims().length && !+i.sentAt) return write(S.store.update(path, patch));
   let went = false;
   openSheet(`${sheetHead("Has anyone paid already?")}<div class="stack">
-    <p style="margin:0">${n ? `${n} payment${n === 1 ? " is" : "s are"} recorded, and ${n === 1 ? "it counts" : "they count"} in the new plan.` : "You already sent the plan, and no payments are recorded yet."}</p>
+    <p style="margin:0">${n ? `${n} payment${n === 1 ? " is" : "s are"} recorded, and ${n === 1 ? "it counts" : "they count"} in the new plan.${openClaims().length ? ` ${openClaims().length} more ${openClaims().length === 1 ? "is" : "are"} waiting to be confirmed and won't be asked for again.` : ""}` : openClaims().length ? `${openClaims().length} payment${openClaims().length === 1 ? " is" : "s are"} waiting to be confirmed and won't be asked for again.` : "You already sent the plan, and no payments are recorded yet."}</p>
     <p class="muted" style="margin:0">If someone sent money that isn't recorded here, record it first. Otherwise the new plan asks them to pay again.</p>
     <button class="btn primary block" id="swRec">Record a payment first</button>
     <button class="btn ghost block" id="swGo">Everything is recorded, switch</button>
@@ -3517,18 +3901,20 @@ function openRecordPay(from, to, amount) {
     <div class="two"><label class="field"><span class="label">Amount (${esc(tripCur())})</span><input class="input num" id="rpA" inputmode="decimal" placeholder="0.00" value="${amount ? (+amount).toFixed(2) : ""}"></label>
       <label class="field"><span class="label">Date</span><input class="input" type="date" id="rpD" value="${todayISO()}"></label></div>
     <label class="field"><span class="label">Note, optional</span><input class="input" id="rpN" maxlength="120" placeholder="e.g. cash at dinner"></label>
-    <div class="card" id="rpP" style="font-size:var(--fs-sm)" role="status"></div>
+    <div class="card" id="rpP" style="font-size:var(--fs-sm)" role="status"></div><div id="rpO"></div>
     <button class="btn primary block" id="rpSave">Save payment</button></div>`, { skin: skinOf(S.trip), onMount(sh) {
-    let okTwin = null;
+    let okTwin = null, choice = "back";
     const val = () => ({ from: $("#rpF", sh).value, to: $("#rpT", sh).value, amount: round2(parseAmount($("#rpA", sh).value)) || 0 });
     const show = () => {
-      const v = val(), box = $("#rpP", sh);
+      const v = val(), box = $("#rpP", sh), ob = $("#rpO", sh); ob.innerHTML = "";
       if (v.from === v.to) { box.textContent = "Pick two different people."; return; }
       const b0 = computeBalances(S.people, S.expenses, S.payments), was = standing(b0, v.from);
       if (!(v.amount > 0)) { box.textContent = `Now: ${standText(was)}.`; return; }
       const b1 = computeBalances(S.people, S.expenses, [...S.payments, v]), a = standing(b1, v.from), c = standing(b1, v.to);
-      const over = was.cents <= 0 && a.cents > 0 ? ` That is ${fmt(a.cents / 100, tripCur())} more than ${was.name} owed, so the plan sends the extra back.` : "";
-      box.textContent = a.name === c.name ? `${a.name} settles as one household, so this changes nothing in the plan.` : `After this: ${standText(a)}, and ${standText(c)}.${over}`;
+      const over = was.cents <= 0 && a.cents > 0 ? ` That is ${fmt(a.cents / 100, tripCur())} more than ${was.name} owed, so the extra goes back.` : "";
+      const now = countsNow(v.from, v.to), wait = now || a.name === c.name ? "" : ` It counts once ${getterName(v.to)} confirms it.`, extra = now ? overBy(v) : 0;
+      if (extra > 0 && a.name !== c.name) { ob.innerHTML = overHTML(v, extra, choice); ob.querySelectorAll("[data-over]").forEach(x => x.onclick = () => { choice = x.dataset.over; show(); }); }
+      box.textContent = a.name === c.name ? `${a.name} settles as one household, so this changes nothing in the plan.` : `After this: ${standText(a)}, and ${standText(c)}.${extra > 0 ? "" : over}${wait}`;
     };
     ["#rpF", "#rpT", "#rpA"].forEach(q => { $(q, sh).addEventListener("input", show); $(q, sh).addEventListener("change", show); }); show();
     $("#rpSave", sh).onclick = () => {
@@ -3540,11 +3926,18 @@ function openRecordPay(from, to, amount) {
       if (twin && okTwin !== twin.id) { okTwin = twin.id; $("#rpP", sh).textContent = `${short(v.from)} to ${short(v.to)}, ${fmt(v.amount, tripCur())}, was already recorded ${timeAgo(twin.createdAt)}. If this is a second payment, tap Save again.`; btn.textContent = "Save a second payment"; return; }
       btn.disabled = true; // one payment per tap
       const left = standText(standing(computeBalances(S.people, S.expenses, [...S.payments, v]), v.from));
-      savePay(payId(v.from, v.to, v.amount), { ...v, date: ISO_RE.test(date) ? date : todayISO(), createdAt: Date.now(), createdBy: S.uid, ...(note ? { note } : {}) });
-      closeSheet(); sfx("paid"); toast(`${fmt(v.amount, tripCur())} recorded. ${left}.`, 5000);
+      const counted = recordPay({ ...v, date: ISO_RE.test(date) ? date : todayISO(), ...(note ? { note } : {}) }, countsNow(v.from, v.to) ? overBy(v) : 0, choice);
+      closeSheet(); sfx("paid"); toast(counted ? `${fmt(v.amount, tripCur())} recorded. ${left}.` : `${fmt(v.amount, tripCur())} marked as sent. It counts once ${getterName(v.to)} confirms it.`, 5000);
     };
   } });
 }
+ACT["pay-ok"] = el => { const c = claimOf(el); if (!c || !canConfirm(c)) return; if (overBy({ from: c.from, to: c.to, amount: c.claimed }, c.id) > 0) return openConfirm(c); el.disabled = true; confirmPay(c, c.claimed); };
+ACT["pay-other"] = el => { const c = claimOf(el); if (c && canConfirm(c)) openConfirm(c); };
+ACT["pay-same"] = el => { const c = claimOf(el); if (!c || !canConfirm(c)) return; el.disabled = true; refusePay(c, { same: true }); toast("Counted once."); };
+ACT["pay-no"] = el => { const c = claimOf(el); if (c && canConfirm(c)) openRefuse(c); };
+const dropClaim = c => write(S.store.batch([c, ...(c.no && (c.no.createdBy === S.uid || isOrganizer()) ? [c.no] : [])].map(x => ({ op: "del", path: payPath(x.id) }))));
+ACT["pay-drop"] = el => { const c = claimOf(el); if (c && (c.createdBy === S.uid || isOrganizer())) { dropClaim(c); toast("Removed."); } };
+ACT["pay-again"] = el => { const c = claimOf(el); if (!c) return; el.disabled = true; const { id, no, amount, claimed, due, kind, was, createdAt, createdBy, ...v } = c; recordPay({ ...v, amount: claimed }, 0, "back", was || null); dropClaim(c); toast(`Asked again. It counts once ${getterName(c.to)} confirms it.`, 4500); };
 ACT["record-pay"] = el => openRecordPay(el.dataset.from, el.dataset.to, +el.dataset.amount || 0);
 /* ---------- My payouts: only the payments this person has to send, one at a time (Ted Dec 13) ---------- */
 function payoutLines(bal) {
@@ -3554,21 +3947,21 @@ function payoutLines(bal) {
 }
 function openPayouts() {
   const bal = computeBalances(S.people, S.expenses, S.payments), { plan, label, lead, inUnit } = settleCtx(bal), cur = tripCur(), me = myPid();
-  const had = new Set(S.payments.map(x => x.id)), L = payoutLines(bal).map(x => ({ x, done: false })); if (!L.length) return toast("Nothing for you to send.");
-  const ins = plan.filter(x => x.to !== KITTY && inUnit(x.to, me)), inSum = ins.reduce((a, x) => a + Math.round(x.amount * 100), 0) / 100;
+  const had = new Set(S.payAll.map(x => x.id)), L = payoutLines(bal).map(x => ({ x, done: false })); if (!L.length) return toast("Nothing for you to send.");
+  const ins = [...plan.filter(x => x.to !== KITTY && inUnit(x.to, me)), ...openClaims().filter(c => c.to !== KITTY && isGetter(c.to)).map(c => ({ from: settleCtx(bal).byHH ? unitKey(c.from) : c.from, amount: c.claimed }))], inSum = ins.reduce((a, x) => a + Math.round(x.amount * 100), 0) / 100;
   const pay = x => x.to === KITTY ? personById(S.trip.kitty?.holder) : personById(lead(x.to));
   const listText = () => {
     const left = L.filter(r => !r.done), h = v => encodeURIComponent(String(v).replace(/^@/, "").trim());
     return [`${S.trip.name}: payouts to send, ${fmt(left.reduce((a, r) => a + Math.round(r.x.amount * 100), 0) / 100, cur)} total`, "", ...left.flatMap(({ x }) => { const p = pay(x);
-      return [`${label(x.to)}: ${fmt(x.amount, cur)}`, ...(p.venmo ? [`  Venmo ${p.venmo}: https://venmo.com/?txn=pay&recipients=${h(p.venmo)}&amount=${x.amount.toFixed(2)}&note=${encodeURIComponent(S.trip.name + " settle up")}`] : []), ...(p.zelle ? [`  Zelle: ${p.zelle}`] : []), ...(p.paypal ? [`  PayPal: ${p.paypal}`] : []), ...(p.revolut ? [`  Revolut: ${p.revolut}`] : []), ...(p.other ? [`  ${p.other}`] : [])]; })].join("\n");
+      return [`${label(x.to)}: ${fmt(x.amount, cur)}`, ...(p.venmo ? [`  Venmo ${p.venmo}: https://venmo.com/?txn=pay&recipients=${h(p.venmo)}${cur === "USD" ? `&amount=${x.amount.toFixed(2)}` : ""}&note=${encodeURIComponent(S.trip.name + " settle up")}${cur === "USD" ? "" : " (Venmo sends US dollars: convert first)"}`] : []), ...(p.zelle ? [`  Zelle: ${p.zelle}`] : []), ...(p.paypal ? [`  PayPal: ${p.paypal}`] : []), ...(p.revolut ? [`  Revolut: ${p.revolut}`] : []), ...(p.other ? [`  ${p.other}`] : [])]; })].join("\n");
   };
   openSheet(`${sheetHead("My payouts")}<div class="stack" id="poB"></div>`, { skin: skinOf(S.trip), onMount(sh) {
     const draw = () => {
       const left = L.filter(r => !r.done).reduce((a, r) => a + Math.round(r.x.amount * 100), 0) / 100;
       $("#poB", sh).innerHTML = `<div class="card stack" style="gap:4px"><span class="label">Left to send</span><span class="money-big num">${fmt(left, cur)}</span><span class="muted" style="font-size:var(--fs-sm)">${L.filter(r => r.done).length} of ${L.length} sent</span></div>
-        ${ins.length ? `<div class="warn-box"><b>${fmt(inSum, cur)} hasn't come in to you yet</b><span class="muted" style="font-size:var(--fs-sm)">From ${esc(ins.map(x => `${label(x.from)} ${fmt(x.amount, cur)}`).join(", "))}. Wait for it if you don't want to front the money.</span></div>` : ""}
+        ${ins.length ? `<div class="warn-box"><b>${fmt(inSum, cur)} hasn't come in to you yet, or isn't confirmed</b><span class="muted" style="font-size:var(--fs-sm)">From ${esc(ins.map(x => `${label(x.from)} ${fmt(x.amount, cur)}`).join(", "))}. Wait for it if you don't want to front the money.</span></div>` : ""}
         <div class="card">${L.map((r, i) => `<div class="pay-row${r.done ? " done" : ""}"><div class="top"><b>${esc(label(r.x.to))}</b><span class="num" style="font-weight:700">${fmt(r.x.amount, cur)}</span></div>
-          <div class="acts">${r.done ? `<span class="muted">Sent and recorded</span>` : `${payButtons(pay(r.x), r.x.amount, cur, `${S.trip.name} settle up`)}<button class="btn small mark" style="margin-left:auto" data-done="${i}">Done</button>`}</div></div>`).join("")}</div>
+          <div class="acts">${r.done ? `<span class="muted">Marked as sent</span>` : `${payButtons(pay(r.x), r.x.amount, cur, `${S.trip.name} settle up`)}<button class="btn small mark" style="margin-left:auto" data-done="${i}">Done</button>`}</div></div>`).join("")}</div>
         <button class="btn ghost block" id="poCopy"${left ? "" : " disabled"}>Copy the list</button>
         <span class="hint">Tap the pay button, send it, come back and tap Done. If you sent a different amount, use Other amount on the Settle tab.</span>`;
       sh.querySelectorAll("[data-done]").forEach(b => b.onclick = () => { const r = L[+b.dataset.done]; if (r.done) return; r.done = true;
@@ -3583,7 +3976,7 @@ ACT.payouts = () => openPayouts();
 ACT["plan-details"] = () => { LS.set("planDetails", !planDetails()); render(); };
 ACT["copy-part"] = el => { const text = settleMessage(true, +el.dataset.i); if (text) copyText(text, "your part"); };
 ACT["toggle-hh"] = () => switchPlan({ byHousehold: !S.trip.byHousehold });
-ACT["kitty-setup"] = () => isOrganizer() ? openKittySetup() : toast("Only the organizer can change the pot settings.");
+ACT["kitty-setup"] = () => isOrganizer() ? openKittySetup() : notYours("Only the organizer can change the pot settings.");
 ACT["kitty-topup"] = () => openKittyTopup();
 ACT["kitty-spend"] = () => { const d = blankDraft(true); d.paidBy = KITTY; openExpenseForm(d); };
 ACT.spin = el => openSpin(el);
@@ -3618,7 +4011,9 @@ function openKittySetup() {
 }
 function recordTopups(pids, each) {
   const now = Date.now();
-  write(S.store.batch(pids.map((p, i) => ({ op: "set", path: `trips/${S.tripId}/payments/${rid(10)}`, data: { from: p, to: KITTY, amount: each, date: todayISO(), createdAt: now + i, createdBy: S.uid, kind: "topup" } }))));
+  const sure = isOrganizer() || !S.trip.kitty?.holder || isGetter(KITTY);
+  write(S.store.batch(pids.map((p, i) => ({ op: "set", path: `trips/${S.tripId}/payments/${rid(10)}`, data: { from: p, to: KITTY, date: todayISO(), createdAt: now + i, createdBy: S.uid, ...(sure ? { amount: each, kind: "topup" } : { amount: 0, claimed: each, due: 0, kind: "claim", was: "topup" }) } }))));
+  return sure;
 }
 function openKittyTopup() {
   const cur = tripCur(), sel = new Set(S.people.map(p => p.id));
@@ -3637,7 +4032,7 @@ function openKittyTopup() {
   $("#tuA", sh).oninput = draw; draw();
   $("#tuGo", sh).onclick = () => {
     const a = round2(parseAmount($("#tuA", sh).value) || 0); if (!(a > 0) || !sel.size) return toast("Enter an amount and pick people.");
-    recordTopups([...sel], a); closeSheet(); sfx("paid"); toast(`${potName()} +${fmt(a * sel.size, cur)}`);
+    const sure = recordTopups([...sel], a); closeSheet(); sfx("paid"); toast(sure ? `${potName()} +${fmt(a * sel.size, cur)}` : `Marked as sent. It counts once ${getterName(KITTY)} confirms it.`, sure ? undefined : 4500);
   };
 }
 
@@ -3683,8 +4078,8 @@ function shaker(go) {
 /* ---------- Who's buying in 3D (v2.4.22) ----------
    Each picture look has its own full-screen game. The games live in the skins folder and load only when a trip needs them.
    If one cannot run (no signal the first time, an old phone, more than 12 people, Reduce Motion), the wheel opens instead. */
-const PLAY = "./skins/play-WQJ4G47N.js"; // the build writes the real file name here; it changes whenever the games change
-const PARTS = {"play":["play-WQJ4G47N.js","chunk-4NAVBSLY.js","chunk-2LJIVQHG.js","chunk-LE6MDBGY.js"],"signs":["tripsigns-HISVWPWM.js","chunk-4NAVBSLY.js","chunk-LE6MDBGY.js"],"roulette":["roulette-EWDUPDBR.js"],"dice":["dice-QXITIQUX.js"],"bigwheel":["bigwheel-SPOK6QRF.js","chunk-7XQRB2NK.js","chunk-FS4YYJYE.js"],"bottle":["bottle-6LTKDK5T.js"],"pong":["pong-J2FPAH3X.js","chunk-7XQRB2NK.js","chunk-FS4YYJYE.js"],"golf":["golf-X7MAPJAO.js","chunk-7XQRB2NK.js","chunk-FS4YYJYE.js"],"tach":["tach-F5NJF365.js"],"drop":["drop-F5LH34LM.js","chunk-RDNT4G4X.js"],"pachinko":["pachinko-OAF6HE3Z.js"],"pump":["pump-3EA5RKHD.js"],"ski":["ski-FZ4U2DI4.js"],"belt":["belt-QNCRKHF4.js"],"petanque":["petanque-KHHONXWT.js"],"bobber":["bobber-GPGYDBNU.js","chunk-OCXOZONF.js","chunk-FS4YYJYE.js"],"buck":["buck-7NXA6CYB.js","chunk-UYRTD655.js"],"elephant":["elephant-GVPZY37Z.js","chunk-UYRTD655.js","chunk-OCXOZONF.js","chunk-FS4YYJYE.js"],"claw":["claw-AR4GEVQ3.js","chunk-UYRTD655.js"],"nod":["nod-A2M3B5KS.js","chunk-RDNT4G4X.js"],"ducks":["ducks-D7OGRW6X.js","chunk-52KN4GA4.js","chunk-3U6ENKSJ.js","chunk-RDNT4G4X.js","chunk-OCXOZONF.js","chunk-FS4YYJYE.js"],"campfire":["campfire-E43DQUWQ.js","chunk-4BFTGDKC.js","chunk-3U6ENKSJ.js","chunk-RDNT4G4X.js"],"cupid":["cupid-RUUWPGVX.js","chunk-3U6ENKSJ.js","chunk-RDNT4G4X.js"],"limbo":["limbo-NAXNJG6C.js","chunk-FZDGRT2A.js","chunk-RDNT4G4X.js","chunk-EK3ZO2RI.js","chunk-52KN4GA4.js","chunk-4BFTGDKC.js"]}; // and here the files each game needs
+const PLAY = "./skins/play-3CT2QAEC.js"; // the build writes the real file name here; it changes whenever the games change
+const PARTS = {"play":["play-3CT2QAEC.js","chunk-IX4LZGMU.js","chunk-2LJIVQHG.js","chunk-LE6MDBGY.js"],"signs":["tripsigns-J4S73YC6.js","chunk-IX4LZGMU.js","chunk-LE6MDBGY.js"],"roulette":["roulette-EWDUPDBR.js"],"dice":["dice-QXITIQUX.js"],"bigwheel":["bigwheel-SPOK6QRF.js","chunk-7XQRB2NK.js","chunk-FS4YYJYE.js"],"bottle":["bottle-6LTKDK5T.js"],"pong":["pong-J2FPAH3X.js","chunk-7XQRB2NK.js","chunk-FS4YYJYE.js"],"golf":["golf-X7MAPJAO.js","chunk-7XQRB2NK.js","chunk-FS4YYJYE.js"],"tach":["tach-F5NJF365.js"],"drop":["drop-RPCS2IBY.js","chunk-EZLEAYJV.js","chunk-RDNT4G4X.js","wood-RJSUOFQZ.js","chunk-VJENU7CQ.js","kalimba-BJEPJ56Z.js"],"pachinko":["pachinko-OAF6HE3Z.js"],"pump":["pump-3EA5RKHD.js"],"ski":["ski-FZ4U2DI4.js"],"belt":["belt-QNCRKHF4.js"],"petanque":["petanque-KHHONXWT.js"],"bobber":["bobber-GPGYDBNU.js","chunk-OCXOZONF.js","chunk-FS4YYJYE.js"],"buck":["buck-7NXA6CYB.js","chunk-UYRTD655.js"],"elephant":["elephant-GVPZY37Z.js","chunk-UYRTD655.js","chunk-OCXOZONF.js","chunk-FS4YYJYE.js"],"claw":["claw-AR4GEVQ3.js","chunk-UYRTD655.js"],"nod":["nod-A2M3B5KS.js","chunk-RDNT4G4X.js"],"ducks":["ducks-QTAC3XJQ.js","chunk-3U6ENKSJ.js","chunk-OCXOZONF.js","chunk-FS4YYJYE.js","chunk-52KN4GA4.js","chunk-RDNT4G4X.js"],"campfire":["campfire-E43DQUWQ.js","chunk-4BFTGDKC.js","chunk-3U6ENKSJ.js","chunk-RDNT4G4X.js"],"cupid":["cupid-RUUWPGVX.js","chunk-3U6ENKSJ.js","chunk-RDNT4G4X.js"],"limbo":["limbo-QEYD2WD3.js","chunk-4BFTGDKC.js","chunk-FZDGRT2A.js","chunk-RDNT4G4X.js","chunk-EK3ZO2RI.js","chunk-52KN4GA4.js"],"abacus":["abacus-UDRAGIGE.js","chunk-6BCPEIXG.js","chunk-VJENU7CQ.js","chunk-EZLEAYJV.js"],"sand":["sand-YW45SBYK.js","chunk-6BCPEIXG.js","chunk-VJENU7CQ.js","chunk-EZLEAYJV.js"],"heard":["heard-DQABBKDA.js"]}; // and here the files each game needs
 let playMod = null, game3d = null, readied = "";
 // An iPhone remembers a failed import until the app restarts. So every file is fetched first, and imported only once it has arrived:
 // a bad signal at the bar costs one spin, not the whole evening.
@@ -3720,11 +4115,11 @@ async function openSpin(btn) {
   const over = () => { game3d = null; behind(false); histBack(); $("[data-act=spin]")?.focus({ preventScroll: true }); };
   const flip = shaker(() => game3d?.spin(.8));
   game3d = mod.play({
-    skin: k, look, game: gameKey(id), need: name => within(20000, need(name)), art: ART, fonts: lookFonts([k]), signs: signsOn(), units: units.map(u => ({ key: u.key, label: [...String(u.label)].slice(0, 14).join(""), color: u.color })),
+    skin: k, look, game: gameKey(id), need: name => within(20000, need(name)), art: ART, fonts: lookFonts([k]), signs: signsOn() && !look.calm, test: !!CFG.space, set: LS.get("dropSound", ""), setSet: id => LS.set("dropSound", id), units: units.map(u => ({ key: u.key, label: [...String(u.label)].slice(0, 14).join(""), color: u.color })),
     modes: BUY_MODES, mode: LS.get("wheelMode", "behind"), weights: pool.weights, draw: pool.draw,
     sound: S.settings.sound, audio: ac, haptic, shake: navigator.maxTouchPoints > 0 && "DeviceMotionEvent" in window ? flip : null,
     setMode: m => LS.set("wheelMode", m), setSound: on => { S.settings.sound = on; LS.set("settings", S.settings); }, setGame: i => LS.set("game:" + id, i),
-    won: i => { haptic(60); if (S.settings.voice) say(callRound(units[i].label)); },
+    won: i => { haptic(look.calm ? 10 : 60); if (S.settings.voice && !look.calm) say(callRound(units[i].label)); },
     log: i => logRound(units[i]), close: over,
     fail: e => { over(); openWheel(/no signal|import/i.test(e?.message) ? noSignal : "The 3D game would not run on this phone, so here is the wheel."); }
   });
@@ -3735,14 +4130,14 @@ function closeGame() { const g = game3d; game3d = null; behind(false); g.close(t
 // A few quiet seconds after a trip opens, its game is fetched, so the first tap on Spin does not wait. Skipped when the phone is saving data.
 function readyGame() {
   const k = skinOf(S.trip), id = S.tripId; if (!LOOKS[k] || readied === k) return; readied = k;
-  setTimeout(() => { if (S.tripId !== id || !games3d() || navigator.connection?.saveData || !can3d()) { if (S.tripId !== id) readied = ""; return; } Promise.all([playLoad(), need(pickerOf(LOOKS[k], gameKey(id))), lookFonts([k])]).then(([m]) => m.prepare(k, LOOKS[k], gameKey(id), ART)).catch(() => { readied = ""; }); }, 2500);
+  setTimeout(() => { if (S.tripId !== id || !games3d() || navigator.connection?.saveData || !can3d()) { if (S.tripId !== id) readied = ""; return; } Promise.all([playLoad(), need(pickerOf(LOOKS[k], gameKey(id))), lookFonts([k]), CFG.space && need("heard").catch(() => {})]).then(([m]) => m.prepare(k, LOOKS[k], gameKey(id), ART)).catch(() => { readied = ""; }); }, 2500);
 }
 
 /* ---------- Signs in the local language (v2.4.22) ----------
    Each picture look hangs a sign over the trip's picture in the language of the place: who just bought, who is up next, a welcome.
    A tap says what it means, a second tap says it out loud. The drawing code is its own small file in the skins folder, fetched once the
    trip is on screen. No file, no signal, or the switch in Settings off: no sign, and nothing else changes. */
-const SIGNS = "./skins/tripsigns-HISVWPWM.js"; // the build writes the real file name here
+const SIGNS = "./skins/tripsigns-J4S73YC6.js"; // the build writes the real file name here
 let signUp = null;
 const signsOn = () => S.settings.signs ?? true;
 const nick = id => [...short(id)].slice(0, 14).join("");
@@ -3750,7 +4145,7 @@ const nick = id => [...short(id)].slice(0, 14).join("");
 const signRoom = head => { const t = head.getBoundingClientRect().top, y = q => Math.round((head.querySelector(q)?.getBoundingClientRect().top ?? t) - t); return { top: y(".icon-btn"), floor: y(".hero-cap>*"), wide: head.clientWidth }; };
 function hangSigns() {
   const head = $("#app header.pass.pic"), k = head ? skinOf(S.trip) : "", down = () => { signUp?.stop(); signUp = null; };
-  if (!LOOKS[k] || !signsOn() || navigator.connection?.saveData) return down();
+  if (!LOOKS[k] || LOOKS[k].calm || !signsOn() || navigator.connection?.saveData) return down();
   const put = el => { const art = head.querySelector(".art"); art ? art.after(el) : head.prepend(el); };
   const last = Object.entries(computeBalances(S.people, S.expenses, S.payments)).filter(([id, v]) => id !== KITTY && v.net < -0.5).sort((a, b) => a[1].net - b[1].net)[0];
   const round = S.expenses.filter(e => isRound(e) && !e.refund && personById(e.paidBy) && Date.now() - (+e.createdAt || 0) < 3 * 36e5).sort((a, b) => b.createdAt - a.createdAt)[0];
@@ -3770,8 +4165,9 @@ addEventListener("resize", () => { if (signUp) requestAnimationFrame(hangSigns);
 /* ---------- Pick a look ---------- */
 function openLooks(now, choose) {
   lookFonts(Object.keys(LOOKS));
+  const calm = k => !!LOOKS[k]?.calm;
   const row = ([k, n]) => `<button type="button" class="look" data-skin="${k}" data-skin-pick="${k}" aria-pressed="${k === now}"><span class="pic">${artImg(k, "mini", true)}<b>${esc(n)}</b></span><small>${esc(LOOKS[k]?.game || "Classic wheel")}</small></button>`;
-  openSheet(`${sheetHead("Pick a look")}<p class="muted" style="margin:0 0 14px">The picture, the lettering and the game that picks who buys. Everyone on the trip sees it.</p><div class="looks">${SKINS.map(row).join("")}</div>`, { onMount(sh) {
+  openSheet(`${sheetHead("Pick a look")}<p class="muted" style="margin:0 0 14px">The picture, the lettering and the game that picks who buys. Everyone on the trip sees it.</p>${[["Calm", calm], ["All the others", k => !calm(k)]].map(([h, f]) => `<h3 class="group-h">${h}</h3>${h === "Calm" ? '<p class="muted" style="margin:5px 0 14px">Two soft sounds, no music, no signs. You can play with them while you wait.</p>' : ""}<div class="looks">${SKINS.filter(([k]) => f(k)).map(row).join("")}</div>`).join("")}`, { onMount(sh) {
     sh.querySelectorAll("[data-skin-pick]").forEach(b => b.onclick = () => { closeSheet(); choose(b.dataset.skinPick); });
     sh.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: "center" });
   } });
@@ -3959,7 +4355,7 @@ function wrappedCards() {
   const badges = computeBadges(bal), list = [];
   for (const p of S.people) for (const b of badges[p.id] || []) if (b.title !== "Square Deal") list.push([b.title, dn(p)]);
   if (list.length) cards.push({ k: "Awards", list: list.slice(0, 7) });
-  const plan = settlePlan(bal, t.settleMode || "fewest", t.hub || S.people[0]?.id);
+  const plan = settleCtx(bal).plan;
   const worst = Object.entries(bal).filter(([k]) => k !== KITTY).sort((a, b) => a[1].net - b[1].net)[0];
   cards.push(plan.length ? { k: "Still on the tab", big: `${plan.length} payment${plan.length > 1 ? "s" : ""} left`, sub: worst && worst[1].net < -1 ? `${short(worst[0])}, this one's mostly about you. ${fmt(-worst[1].net, cur)}.` : "Open Settle up to close it out." } : { k: "The tab", big: "All square", sub: "Everybody's even. Same crew next year?" });
   return cards;
@@ -3986,7 +4382,7 @@ async function shareCard(c, sh) {
   const L = LOOKS[skinOf(S.trip)], disp = L ? `"${L.font}"` : '"Big Shoulders Display"', dw = L ? L.weight || 400 : 800, ds = L ? L.size * .82 : 1, up = s => L ? String(s) : String(s).toUpperCase();
   await Promise.all(['600 34px "Hanken Grotesk"', '500 50px "Hanken Grotesk"', `${dw} 64px ${disp}`].map(f => document.fonts.load(f).catch(() => {}))); // a picture drawn before a font arrives would come out in Arial
   const art = L && await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = `${ART}${skinOf(S.trip)}-stage.webp`; });
-  if (art) { const f = Math.max(W / art.width, H / art.height), w = art.width * f; x.drawImage(art, (W - w) * parseFloat(L.px) / 100, 0, w, art.height * f); const s = x.createLinearGradient(0, 0, 0, H); for (const [a, b] of [[0, .54], [.2, .22], [.46, .32], [.66, .54], [1, .88]]) s.addColorStop(a, `rgba(${L.tint},${b})`); x.fillStyle = s; x.fillRect(0, 0, W, H); x.shadowColor = "rgba(0,0,0,.62)"; x.shadowBlur = 30; x.shadowOffsetY = 4; }
+  if (art) { const f = Math.max(W / art.width, H / art.height), w = art.width * f; x.drawImage(art, (W - w) * parseFloat(L.px) / 100, 0, w, art.height * f); const s = x.createLinearGradient(0, 0, 0, H); for (const [a, b] of L.calm ? [[0, .8], [1, .84]] : [[0, .54], [.2, .22], [.46, .32], [.66, .54], [1, .88]]) s.addColorStop(a, `rgba(${L.tint},${b})`); x.fillStyle = s; x.fillRect(0, 0, W, H); if (!L.calm) { x.shadowColor = "rgba(0,0,0,.62)"; x.shadowBlur = 30; x.shadowOffsetY = 4; } }
   if (!L) { x.globalAlpha = .35; x.strokeStyle = v("--accent"); x.lineWidth = 80; x.beginPath(); x.arc(W - 40, H - 40, 260, 0, Math.PI * 2); x.stroke(); x.globalAlpha = 1; }
   const ink = v("--hero-ink"), muted = v("--hero-muted");
   x.fillStyle = muted; x.font = '600 34px "Hanken Grotesk", Arial, sans-serif'; const kt = c.k.toUpperCase().split("").join(String.fromCharCode(8202));
@@ -4005,6 +4401,9 @@ async function shareCard(c, sh) {
 }
 
 /* ===================== Start ===================== */
+// The dark strip under the iPhone's clock: on whenever no picture is at the top of the screen, and sooner on the pale looks
+const clockStrip = () => { const h = document.querySelector("#app :is(.pass.pic,.trip-card.hero,.home-new)"); document.documentElement.classList.toggle("strip", !h || h.getBoundingClientRect().bottom < 96 || (scrollY > 24 && !!getComputedStyle(h).getPropertyValue("--pi"))); };
+new MutationObserver(clockStrip).observe($("#app"), { childList: true }); addEventListener("scroll", clockStrip, { passive: true }); clockStrip();
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 if (iosOther) setTimeout(() => { if (!sheetStack.length) openSheet(`${sheetHead("Open in Safari")}<div class="stack">${otherBrowserBanner()}<p class="muted" style="margin:0">Then follow the steps there to add ${esc(APP)} to your Home Screen. The icon you add from Safari opens the app; one added from ${esc(otherName)} opens a browser and forgets your trip.</p></div>`); }, 900);
 addEventListener("popstate", () => {
@@ -4188,6 +4587,7 @@ function openStatement(pid) {
       <div class="section-head"><span class="label">${rows.length} ${rows.length === 1 ? "expense" : "expenses"}</span><span class="muted" style="font-size:var(--fs-sm)">${mine ? "your" : esc(nm) + "'s"} share</span></div>
       <div class="card">${rows.map(row).join("") || `<span class="muted">Not in any expenses yet.</span>`}</div>
       ${pays.length ? `<span class="label">Payments</span><div class="card">${pays.map(x => `<div class="list-row"><div class="grow">${esc(stPayLine(x, pid))}<div class="muted" style="font-size:var(--fs-sm)">${esc(x.date ? shortDate(x.date) : "")}</div></div><span class="num" style="font-weight:600">${fmt(+x.amount || 0, cur)}</span></div>`).join("")}</div>` : ""}
+      ${openClaims().filter(c => c.from === pid || c.to === pid).map(c => `<span class="hint">Waiting to be confirmed, not counted yet: ${esc(short(c.from))} to ${esc(short(c.to))}, ${fmt(c.claimed, cur)}.</span>`).join("")}
       <span class="hint">${canAsk ? `Something look wrong? Tap Question this to text ${esc(organizerName())} with the details. Tap any expense to see who paid and who was in it.` : `Tap any expense to see who paid and who was in it${org ? ", and to fix it" : ""}.`}</span>
       ${sendNum ? `<a class="btn ghost block" href="${esc(smsHref([sendNum], statementText(pid)))}">Text this to ${esc(nm)}</a>` : ""}
       <button class="btn ghost block" data-act="share-statement" data-pid="${pid}">${sendTo ? "Share another way" : "Share or copy"}</button>

@@ -86,10 +86,10 @@
      play, set and setName are optional. set says which version of the sound it was. */
   var heard = [], TAGS = ["Soothing", "Fun", "Too loud", "Too quiet", "Too sharp", "Annoying", "Gets old fast", "Doesn't fit"];
   addEventListener("tt-sound", function (e) { var d = e.detail || {}; if (!d.id || !d.name) return;
-    var h = { key: d.id + "/" + (d.set || ""), set: String(d.set || "").slice(0, 40), play: d.play, name: (String(d.name).slice(0, 60) + (d.setName ? ", " + String(d.setName).slice(0, 40) : "")) };
-    heard = [h].concat(heard.filter(function (o) { return o.key !== h.key; })).slice(0, 5); });
-  function choices(place) {
-    var named = heard.map(function (h) { return h.name; });
+    var h = { look: here().look, key: d.id + "/" + (d.set || ""), set: String(d.set || "").slice(0, 40), play: d.play, name: (String(d.name).slice(0, 60) + (d.setName ? ", " + String(d.setName).slice(0, 40) : "")) };
+    heard = [h].concat(heard.filter(function (o) { return o.key !== h.key; })).slice(0, 12); });
+  function choices(place, look) {   // the last five from the game they are looking at
+    var named = heard.filter(function (h) { return h.look === look; }).slice(0, 5).map(function (h) { return h.name; });
     return named.concat(/game/.test(place) ? ["All of this game's sounds", "While it plays", "The moment it picks", "Winner tune"] : ["App sounds", "Roast voice", "Spoken sign"], ["No sound at all"]);
   }
 
@@ -157,7 +157,7 @@
       var snd = draft.topic === "Sound", again = heard.filter(function (h) { return h.play && h.name === draft.sound; })[0];
       sheet("<div class='top'><h2>Comment</h2><button class='x' data-f='close'>Close</button></div><p class='muted'>About: " + esc([draft.trip, draft.place].filter(Boolean).join(", ")) + "</p>" +
         "<div class='seg' role='group' aria-label='What is this about'><button data-topic='Screen' aria-pressed='" + !snd + "'>The screen</button><button data-topic='Sound' aria-pressed='" + snd + "'>The sounds</button></div>" +
-        (snd ? "<p class='lab'>Which sound?</p>" + chips("sound", choices(draft.place), [draft.sound]) + (again ? "<button class='link' data-f='again'>Hear it again</button>" : "") : "") +
+        (snd ? "<p class='lab'>Which sound?</p>" + chips("sound", choices(draft.place, draft.look), [draft.sound]) + (again ? "<button class='link' data-f='again'>Hear it again</button>" : "") : "") +
         "<div class='kinds' role='group' aria-label='How do you feel about it'>" + ["Love it", "It's OK", "Not for me"].map(function (k) { return "<button data-k=\"" + k + "\" aria-pressed='" + (draft.kind === k) + "'>" + k + "</button>"; }).join("") + "</div>" +
         (snd ? "<p class='lab'>Tap any that fit</p>" + chips("tag", TAGS, draft.tags) + "<p class='lab'>How did you listen?</p>" + chips("heard", ["Phone speaker", "Headphones"], [draft.heard]) : "") +
         "<label for='t'>What would you change, or what did you like?</label><textarea id='t' maxlength='900'>" + esc(draft.text) + "</textarea>" +

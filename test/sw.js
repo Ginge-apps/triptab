@@ -1,6 +1,6 @@
 // Ted's Tab service worker: keeps the app shell available offline.
-const VERSION = "triptab-v2-28";
-const SKINS_V = "skins-26a322bf"; // written by the build: changes only when a file in the skins folder changes
+const VERSION = "triptab-v2-30";
+const SKINS_V = "skins-e82232d6"; // written by the build: changes only when a file in the skins folder changes
 // The sync library has its own cache, so an app update never throws it away. Change the name only when the library version changes.
 const FB = "https://www.gstatic.com/firebasejs/10.12.2/", LIB = "triptab-lib-10.12.2";
 const LIBS = ["firebase-app.js", "firebase-auth.js", "firebase-firestore.js"].map(f => FB + f);

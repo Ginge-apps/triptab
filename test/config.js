@@ -4,9 +4,9 @@ window.TRIPTAB_CONFIG = { appName: "Skins Test", space: "test", firebase: {}, cl
 // The name an iPhone offers under the icon, so the test copy is never mistaken for the live app.
 (function () { var m = document.querySelector('meta[name="apple-mobile-web-app-title"]'); if (m) m.content = "Skins Test"; document.title = "Skins Test"; })();
 
-// Sample trips, one per look, written once. The crew are made up.
+// Sample trips, one per look, written once. The crew are made up. A newer copy adds its new trips and leaves the ones on the phone alone.
 (function () {
-  var SEED = "2", P = "tt-test:";
+  var SEED = "3", P = "tt-test:";
   try { if (localStorage.getItem(P + "seed") === SEED) return; } catch (e) { return; }
   var CREW = ["Ted", "Mack", "Rory", "Duke", "Sal", "Hank", "Gus", "Nate", "Vince", "Walt", "Cal", "Ozzy"];
   var GIRLS = ["Lexi", "Dana", "Mo", "Bea", "Tess", "Kim", "Josie", "Carmen", "Pam", "Ruth", "Nell", "Viv"];
@@ -16,6 +16,8 @@ window.TRIPTAB_CONFIG = { appName: "Skins Test", space: "test", firebase: {}, cl
   var COLORS = ["#e4572e", "#2e86ab", "#7a9e2b", "#8e44ad", "#d35f8d", "#c08a1e", "#16a085", "#5d6d7e", "#c0392b", "#2c7be5", "#9b6a3c", "#0f8b8d"];
   // code, look, name, from, to, first day, last day, currency, crew size, bills: [day, category, what, amount, who paid]
   var T = [
+    ["ABACUS", "abacus", "Slow Weekend", "", "", "2026-11-06", "2026-11-08", "USD", 7, [[0, "Lodging", "Cottage, two nights", 392, 0], [0, "Groceries", "Soup, bread, firewood", 94, 2], [1, "Drinks", "One bottle, very good", 48, 4], [1, "Food", "Pie, the whole pie", 36, 1], [2, "Drinks", "Coffee to go", 27.5, 5]]],
+    ["SANDYS", "sand", "Nothing Planned", "", "", "2026-09-18", "2026-09-22", "USD", 7, [[0, "Lodging", "The house by the dunes", 840, 3], [1, "Food", "Breakfast until noon", 148, 0], [1, "Drinks", "Iced tea on the porch", 31.5, 6], [2, "Activities", "Two kayaks, one hour", 70, 4], [3, "Drinks", "Sunset, second glass", 64, 1]]],
     ["CAMPFR", "camping", "Camp Wanna-Buy", "", "", "2026-07-09", "2026-07-12", "USD", 7, [[0, "Lodging", "Two lake sites, three nights", 432, 0], [0, "Groceries", "S'mores, hot dogs, ice", 252, 1], [1, "Food", "Ice cream", 41.5, 3], [1, "Activities", "Canoes, two hours", 168, 2], [2, "Food", "Ice cream", 38, 5]]],
     ["SINGLE", "singles", "Plus None", "DTW", "AUS", "2026-02-12", "2026-02-15", "USD", 7, [[0, "Transport", "Cabs from the airport", 88, 3], [1, "Drinks", "Rooftop bar, all of it", 742, 0], [1, "Food", "Tacos at two in the morning", 294, 4], [2, "Activities", "Dance class, two left feet", 210, 1], [2, "Drinks", "One more place", 96, 2]]],
     ["TROPIC", "tropical", "Shore Thing", "DTW", "SJU", "2026-01-15", "2026-01-20", "USD", 7, [[0, "Transport", "Van to the beach", 120, 1], [1, "Activities", "Boat to the reef, masks and all", 595, 0], [1, "Drinks", "Coconuts, round three", 189, 4], [2, "Food", "Fish on the sand", 312, 2], [3, "Drinks", "The last night", 148, 5]]],
@@ -38,8 +40,10 @@ window.TRIPTAB_CONFIG = { appName: "Skins Test", space: "test", firebase: {}, cl
     ["GAMEDY", "gameday", "The Away Game", "DTW", "CHI", "2018-04-09", "2018-04-11", "USD", 7, [[0, "Transport", "Van and a driver", 480, 5], [1, "Activities", "Dugout seats", 735, 0], [1, "Food", "Hot dogs and nachos", 311, 6], [1, "Drinks", "First inning", 91, 2], [1, "Drinks", "Extra innings", 119, 1]]],
     ["CRUISE", "cruise", "Seas the Day", "DTW", "MIA", "2018-03-06", "2018-03-13", "USD", 12, [[0, "Transport", "Cabs to the port", 132, 7], [2, "Activities", "Catamaran day", 1560, 0], [2, "Drinks", "Swim-up bar", 256, 6], [3, "Food", "Dinner in port", 742, 3], [3, "Drinks", "Midnight deck", 188, 9]]]
   ];
-  var db = {}, ids = [], uid = "local-tester", put = function (k, v) { localStorage.setItem(P + k, JSON.stringify(v)); };
+  var db = {}, ids = [], have = function (k) { try { return JSON.parse(localStorage.getItem(P + k)); } catch (e) { return null; } }, old = have("localdb"), mine = have("trips"), uid = have("localuid") || "local-tester", put = function (k, v) { localStorage.setItem(P + k, JSON.stringify(v)); };
+  if (old && mine) { db = old; ids = mine; }
   T.forEach(function (t) {
+    if (db["trips/" + t[0]]) return;
     var id = t[0], base = "trips/" + id, names = CREWS[t[1]] || CREW, n = t[8], split = {}, at = new Date(t[5] + "T12:00:00Z").getTime();
     ids.push(id); put("me:" + id, "p0");
     db[base] = { name: t[2], from: t[3], to: t[4], start: t[5], end: t[6], currency: t[7], skin: t[1], createdBy: uid, createdAt: at, settleMode: "fewest", hub: null, rates: {}, rateMode: "daily", multiCurrency: false, picker: "wheel", roast: { heat: 0, pack: "A" } };
@@ -49,7 +53,7 @@ window.TRIPTAB_CONFIG = { appName: "Skins Test", space: "test", firebase: {}, cl
       db[base + "/expenses/e" + j] = { description: b[2], amount: b[3], currency: t[7], rate: null, date: day, category: b[1], paidBy: "p" + b[4], payers: null, split: split, mode: "even", items: null, refund: false, note: "", source: "manual", hasReceipt: false, createdAt: at + b[0] * 864e5 + j * 6e4, createdBy: uid };
     });
   });
-  try { put("localuid", uid); put("localdb", db); put("trips", ids); put("lastTrip", null); localStorage.setItem(P + "seed", SEED); } catch (e) {}
+  try { put("localuid", uid); put("localdb", db); put("trips", ids); if (!old) put("lastTrip", null); localStorage.setItem(P + "seed", SEED); } catch (e) {}
 })();
 
 // COMMENT TOOL (carry this block over when config.js is rebuilt). The Comment tab on the right edge, for testers.
