@@ -707,7 +707,7 @@ const CFG = window.TRIPTAB_CONFIG || {};
 const APP = CFG.appName || "Ted's Tab";
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const VERSION = "2.4.26";
+const VERSION = "2.4.27";
 // Stop pinch zoom from the iPhone gesture system. Double-tap zoom is stopped by touch-action in the CSS.
 document.addEventListener("gesturestart", e => e.preventDefault(), { passive: false });
 // Everything in a trip is typed by people who hold the trip code, so nothing from the database goes on screen unchecked.
@@ -1117,7 +1117,7 @@ const SFX = {
   paid() { blip(880, 0, .12, "triangle", .15); blip(1175, .1, .14, "triangle", .15); blip(1760, .22, .4, "triangle", .12); },
   ping() { blip(1568, 0, .16, "sine", .07); }
 };
-function sfx(name) { if (S.settings.sound) try { if (retroOn()) { const b = eggBench(); if (b) RETRO[name](b); } else if (name === "add" && lateNow()) egg("night", { first: eggOnce("night") }); else SFX[name](); } catch {} }
+function sfx(name) { if (S.settings.sound) try { if (retroOn()) { const b = eggBench(); if (b) RETRO[name](b); } else if ((name === "add" || name === "drinks") && lateNow()) egg("night", { first: eggOnce("night") }); else if (!skinClip(name)) SFX[{ pay: "paid", pot: "paid", drinks: "add" }[name] || name]?.(); } catch {} }
 /* v2.4.15: a roast lands the joke first, then a short beat, then the money as its own line ("Pay up. 200 dollars. Scott.").
    ROAST_BEAT_MS is the pause between the two. Most phones add a little of their own before a new line starts. */
 const ROAST_BEAT_MS = 250;
@@ -1649,7 +1649,7 @@ function render() {
   $('meta[name="theme-color"]').content = LOOKS[k] ? `rgb(${LOOKS[k].tint})` : S.view === "trip" ? "#5c2212" : LOOKS[topSkin()] ? `rgb(${LOOKS[topSkin()].tint})` : "#5c2212";
   if (k) { app.dataset.skin = k; lookFonts([k]); app.innerHTML = renderTrip(); readyGame(); }
   else { delete app.dataset.skin; lookFonts(S.tripIds.length ? S.tripIds.map(id => S.trips[id] && skinOf(S.trips[id])).filter(Boolean) : ["passport"]); app.innerHTML = renderHome(); setTimeout(refreshCardBalances); }
-  hangSigns(); eggSquare();
+  hangSigns(); eggSquare(); potLow();
 }
 const topSkin = () => { const l = S.tripIds.map(id => S.trips[id]).filter(Boolean), n = todayISO(), t = l.find(t => t.start && t.end && t.start <= n && t.end >= n) || l.sort((a, b) => (b.start || "").localeCompare(a.start || ""))[0]; return t ? skinOf(t) : "passport"; };
 const diceOK = t => skinOf(t) === "vegas";  // dice only on the Las Vegas skin (Ted, Nov 1)
@@ -2345,7 +2345,7 @@ const claimSaid = c => `${short(c.from)} says ${c.to === KITTY ? thePot() : isGe
 function markPaid(from, to, amount) {
   const key = [from, to, amount].join("|"); if (lastPaid[0] === key && Date.now() - lastPaid[1] < 4000) return; lastPaid = [key, Date.now()]; // double tap
   const counted = recordPay({ from, to, amount: round2(amount) });
-  sfx("paid"); toast(counted ? `${short(from)} paid ${short(to)} ${fmt(amount, tripCur())}` : `Marked as sent. It counts once ${getterName(to)} confirms it.`, 4500);
+  sfx("pay"); toast(counted ? `${short(from)} paid ${short(to)} ${fmt(amount, tripCur())}` : `Marked as sent. It counts once ${getterName(to)} confirms it.`, 4500);
 }
 /* Checking a payment */
 const toCheck = () => { const me = myPid(); return openClaims().filter(c => isGetter(c.to) || (isOrganizer() && !hasPhone(c.to))); };
@@ -2399,7 +2399,7 @@ function overHTML(v, over, choice) {
 }
 function confirmPay(c, amount, over = 0, choice = "back") {
   const data = { from: c.from, to: c.to, amount: round2(amount), claimed: c.claimed, claimId: c.id, date: ISO_RE.test(c.date) ? c.date : todayISO(), createdAt: Date.now(), createdBy: S.uid, ...(c.via ? { via: c.via } : {}), ...(c.note ? { note: str(c.note, 120) } : {}), ...(c.was ? { kind: str(c.was, 20) } : {}) };
-  putPay(c.id + "_ok", data, over, choice); sfx("paid"); toast(`${fmt(amount, tripCur())} from ${short(c.from)} confirmed.`, 4000);
+  putPay(c.id + "_ok", data, over, choice); sfx("pay"); toast(`${fmt(amount, tripCur())} from ${short(c.from)} confirmed.`, 4000);
 }
 const claimOf = el => { const c = S.claims.find(x => x.id === el.dataset.id); if (!c) { toast("That payment was already answered."); render(); } return c; };
 function openConfirm(c, start = c.claimed) {
@@ -2971,7 +2971,7 @@ function openExpenseForm(d, opts = {}) {
       const who = short(rec.paidBy);
       sfx("big"); stamp("Big spender", `${who} · ${fmt(tot, cur)}`);
       if (S.settings.tease && !personById(rec.paidBy).noRoast) { const sp = spokenMoney(tot, cur), dd = roastName(rec) || "that"; const r = roastData("b", rec.paidBy, sp, tot, dd) || roastLine("b", who, sp, dd, 1); setTimeout(() => { roastCard(r, r.tag.replace(sp, fmt(tot, cur))); say(r.text, r.voice, r.tag, () => roastHearIt(r)); }, 700); }
-    } else { if (newCur) { egg("stamp") || sfx("add"); stamp(rec.currency, "First one in this currency"); } else sfx("add"); toast(d.id ? "Saved" : `Added ${fmt(expTotal(rec), cur)}`); }
+    } else { if (newCur) { egg("stamp") || sfx("add"); stamp(rec.currency, "First one in this currency"); } else sfx(rec.category === "Drinks" ? "drinks" : "add"); toast(d.id ? "Saved" : `Added ${fmt(expTotal(rec), cur)}`); }
   }
   draw(); ensureRate();
   if (d.id && d.hasReceipt && !d._file) S.store.get(`trips/${S.tripId}/receipts/${d.id}`).catch(() => null).then(r => {
@@ -3487,8 +3487,25 @@ async function pickContacts() {
 /* ===================== Little extras (v2.4.26, Ted Dec 25: "All twelve") =====================
    Twelve small surprises with sounds. Rules: silent when Sounds is off, gone when Little extras is off, a surprise plays once a day
    at most, and nothing here ever writes to the trip or changes who pays. Apple rule 2.5.19: list every one in the review notes.
-   Every sound below is made in code. To use an approved recording instead, add its file to EGG_FILES under the same name. */
-const EGG_FILES = {};  // for example { shutter: "sounds/shutter.mp3" }
+   Sounds Ted approved are files in the sounds folder (sources in K36). The code versions below stand in when a file can't load. */
+const EGG_FILES = { dialup: "dial-up", square: "all-paid", flap: "flip-board", ding: "cabin-ding", shutter: "film-camera", stamp: "passport-stamp", morse: "morse-code", busy: "busy-signal", ring: "first-cell-phone" };
+// Holding the trip picture: the recording for a skin. Skins not listed use the sounds made in code.
+const PLACE_FILES = { riviera: "surf", girls: "surf", cruise: "surf", tropical: "surf", camping: "campfire", safari: "savanna-at-night", alpine: "chairlift", passport: "plane-cabin", london: "rain-on-an-umbrella", street: "city-at-night" };
+// Everyday sounds a skin has of its own. add: expense saved, drinks: drinks saved, big: big expense, pay: payment, pot: money into the pot, square: everyone has paid
+const SKIN_FILES = {
+  golf: { pay: "putt", big: "driver" }, fishing: { add: "bobber", big: "reel-running" }, london: { add: "london-bus-bell" }, detroit: { add: "ratchet", big: "big-engine" },
+  tokyo: { drinks: "vending-machine" }, roadtrip: { pot: "gas-pump-bell" }, montecarlo: { pot: "poker-chips" }, vegas: { pot: "poker-chips" }, riviera: { pay: "steel-balls" },
+  singles: { pay: "balloon-pop" }, tropical: { pay: "steel-pan" }, arcade: { pay: "receipt-paper" }, camping: { add: "tent-zipper" }, cruise: { square: "ship-horn" }, gameday: { square: "crowd-cheer" }
+};
+const ANY_FILES = { pay: "glass-clink", low: "coin-in-a-jar" };
+const soundUrl = n => `sounds/${n}.mp3`, soundBuf = {};
+const soundLoad = n => soundBuf[n] ||= fetch(soundUrl(n)).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then(b => ac().decodeAudioData(b)).catch(e => { delete soundBuf[n]; throw e; });
+// Keep the files on the phone for when there is no signal. Later, so it never slows the app down as it opens.
+setTimeout(() => { if (!navigator.onLine || navigator.connection?.saveData || !S.settings.sound) return; [...new Set([EGG_FILES, PLACE_FILES, ANY_FILES, ...Object.values(SKIN_FILES)].flatMap(o => Object.values(o)))].reduce((p, n) => p.then(() => fetch(soundUrl(n))).catch(() => {}), Promise.resolve()); }, 9000);
+function skinClip(kind) {
+  const n = SKIN_FILES[S.trip ? skinOf(S.trip) : ""]?.[kind] || (S.trip && ANY_FILES[kind]); if (!n) return false;
+  const b = eggBench(); if (!b) return false; eggNote("clip:" + n); b.file(n, { fall: () => SFX[{ pay: "paid", pot: "paid", big: "big" }[kind] || "add"]() }); return true;
+}
 const eggsOn = () => S.settings.extras !== false;
 const eggOnce = k => { if (!eggsOn() || LS.get("egg:" + k, "") === todayISO()) return false; LS.set("egg:" + k, todayISO()); return true; };
 const hz = n => 440 * 2 ** ((n - 69) / 12);
@@ -3498,14 +3515,15 @@ let eggNoise;
 // A small bench of sound tools. Everything goes through one volume, so a sound can be stopped early.
 function eggBench() {
   const c = ac(); if (!c) return null;
-  const out = c.createGain(), t0 = c.currentTime + .02, live = []; out.gain.value = 1; out.connect(c.destination);
+  const out = c.createGain(), live = []; let t0 = c.currentTime + .02; out.gain.value = 1; out.connect(c.destination);
   if (!eggNoise) { eggNoise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const d = eggNoise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
   const env = (at, dur, vol, a = .004, flat) => { const g = c.createGain(), t = t0 + at; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + a); if (flat) { g.gain.setValueAtTime(vol, t + Math.max(a, dur - .01)); g.gain.linearRampToValueAtTime(0, t + dur); } else g.gain.exponentialRampToValueAtTime(.0001, t + dur); g.connect(out); return g; };
   return {
     tone(f, at, dur, vol, { type = "sine", to, a, flat } = {}) { const o = c.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t0 + at); if (to) o.frequency.linearRampToValueAtTime(to, t0 + at + dur); o.connect(env(at, dur, vol, a, flat)); o.start(t0 + at); o.stop(t0 + at + dur + .05); live.push(o); },
     noise(at, dur, vol, { f = 1200, q = .7, type = "bandpass", a, flat, to } = {}) { const n = c.createBufferSource(), fl = c.createBiquadFilter(); n.buffer = eggNoise; n.loop = true; fl.type = type; fl.Q.value = q; fl.frequency.setValueAtTime(f, t0 + at); if (to) fl.frequency.linearRampToValueAtTime(to, t0 + at + dur); n.connect(fl).connect(env(at, dur, vol, a, flat)); n.start(t0 + at, Math.random()); n.stop(t0 + at + dur + .05); live.push(n); },
     bell(n, at, dur, vol) { this.tone(hz(n), at, dur, vol); this.tone(hz(n) * 2, at, dur * .6, vol * .25); this.tone(hz(n) * 3, at, dur * .4, vol * .1); },
-    file(url) { const n = c.createBufferSource(); live.push({ stop: () => { try { n.stop(); } catch {} } }); fetch(url).then(r => r.arrayBuffer()).then(b => c.decodeAudioData(b)).then(b => { n.buffer = b; n.connect(out); n.start(); }).catch(() => {}); },
+    file(name, { fall, loop } = {}) { const n = c.createBufferSource(); let off = false, on = false; live.push({ stop: () => { off = true; if (on) n.stop(); } }); soundLoad(name).then(b => { if (off) return; on = true; n.buffer = b; n.loop = !!loop; n.connect(out); n.start(); }, () => { if (!off) fall?.(); }).catch(() => {}); },
+    late() { t0 = c.currentTime + .02; return this; },
     stop() { out.gain.setTargetAtTime(0, c.currentTime, .06); setTimeout(() => live.forEach(x => { try { x.stop(); } catch {} }), 350); }
   };
 }
@@ -3530,20 +3548,21 @@ const EGG = {
   busy(b) { for (const t of [0, 1]) for (const f of [480, 620]) b.tone(f, t, .5, .07, { flat: true }); },
   night(b) { b.tone(hz(67), 0, .16, .05, { type: "sine" }); b.tone(hz(74), .09, .25, .04, { type: "sine" }); if (b.first) crickets(b, .5, 2.9, .035); },
   ring(b) { let t = 0; for (const [n, d] of [[69, .15], [76, .15], [74, .15], [72, .15], [79, .3], [77, .15], [72, .15], [74, .15], [70, .15], [69, .45]]) { b.tone(hz(n), t, d * .92, .045, { type: "square", flat: true }); t += d; } },
-  place(b, { kind }) {
-    const D = 10, r = (a, z) => a + Math.random() * (z - a);
-    if (kind === "sea") for (let t = 0; t < D; t += 3.1) b.noise(t, 3.6, .16, { f: 380, to: 900, a: 1.5, q: .4 });
+  place(b, { kind, soft }) {
+    const v = soft ? .45 : 1, D = 10, r = (a, z) => a + Math.random() * (z - a);
+    if (kind === "sea") for (let t = 0; t < D; t += 3.1) b.noise(t, 3.6, .16 * v, { f: 380, to: 900, a: 1.5, q: .4 });
     else if (kind === "night") { b.noise(0, D, .025, { f: 500, q: .4, flat: true, a: .5 }); crickets(b, .2, D, .04); }
     else if (kind === "cabin") { b.noise(0, D, .2, { f: 260, q: .3, flat: true, a: .6 }); b.noise(0, D, .03, { f: 2200, q: .3, flat: true, a: .6 }); b.bell(79, 3, 1.7, .12); }
-    else if (kind === "wind") for (let t = 0; t < D; t += 2.4) b.noise(t, 3.4, .13, { f: r(300, 500), to: r(500, 900), a: 1.3, q: 1.4 });
+    else if (kind === "wind") for (let t = 0; t < D; t += 2.4) b.noise(t, 3.4, .13 * v, { f: r(300, 500), to: r(500, 900), a: 1.3, q: 1.4 });
     else if (kind === "road") { b.noise(0, D, .1, { f: 220, q: .4, flat: true, a: .5 }); for (let t = .8; t < D; t += 1.05) for (const o of [0, .12]) b.noise(t + o, .07, .13, { f: 160, a: .002 }); }
     else { b.noise(0, D, .07, { f: 420, q: .3, flat: true, a: .5 }); for (let t = .4; t < D - 2; t += r(1.8, 3)) b.noise(t, 2.4, .12, { f: r(500, 700), to: 300, a: 1.1, q: .6 }); for (const t of [2.2, 2.55, 7.4]) b.bell(88, t, .8, .05); }
   }
 };
-const eggLog = []; window.__egg = { log: eggLog };  // what played last, for the tests
+const eggLog = []; window.__egg = { log: eggLog, sfx: n => sfx(n) };  // what played last, for the tests
+const eggNote = x => { eggLog.push(x); if (eggLog.length > 30) eggLog.shift(); };
 function egg(name, opt = {}) {
   if (!eggsOn() || !S.settings.sound || document.hidden) return null;
-  try { const b = eggBench(); if (!b) return null; eggLog.push(name + (opt.kind ? ":" + opt.kind : "")); if (eggLog.length > 30) eggLog.shift(); b.first = opt.first; EGG_FILES[name] ? b.file(EGG_FILES[name]) : EGG[name](b, opt); return b; } catch { return null; }
+  try { const b = eggBench(); if (!b) return null; eggNote(name + (opt.kind ? ":" + opt.kind : "")); b.first = opt.first; const f = opt.file || opt.file1 || EGG_FILES[name], made = () => EGG[name](b.late(), opt); f ? b.file(f, { fall: made, loop: !!opt.file }) : EGG[name](b, opt); return b; } catch { return null; }
 }
 function eggShow(html, ms, cls = "") { const w = document.createElement("div"); w.className = "egg-wrap " + cls; w.setAttribute("aria-hidden", "true"); w.innerHTML = html; document.body.append(w); setTimeout(() => w.remove(), ms); return w; }
 
@@ -3585,12 +3604,20 @@ function eggSquare() {
   const now = !!S.expenses.length && !!S.payments.length && !x.plan.length && !openClaims().length, was = sqWas; sqWas = now;
   if (was !== false || !now || !eggOnce("square:" + S.tripId)) return;
   setTimeout(() => {
-    egg("flap"); setTimeout(() => egg("square"), 1500);
+    egg("flap"); setTimeout(() => egg("square", { file1: SKIN_FILES[skinOf(S.trip)]?.square }), 1500);
     const goal = "ALL SQUARE", w = eggShow(`<div class="egg-board">${[...goal].map(c => `<i${c === " " ? ' class="sp"' : ""}></i>`).join("")}</div>`, 5200), cells = [...w.querySelectorAll("i")];
     const set = done => cells.forEach((el, i) => { if (goal[i] !== " ") el.textContent = i < done ? goal[i] : ALPH[Math.floor(Math.random() * 24)]; });
     if (lessMotion()) return set(goal.length);
     let k = 0; set(0); const t = setInterval(() => { k++; set(Math.max(0, k - 8)); if (k > 18 || !w.isConnected) clearInterval(t); }, 85);
   }, 500);
+}
+// The pot runs low while this phone is open: a coin in a near-empty jar, once a day
+let potTrip = null, potWas = null;
+function potLow() {
+  if (S.view !== "trip" || !S.trip || !kittyOn() || !S.loaded.expenses || !S.paySeen) { potTrip = null; return; }
+  if (potTrip !== S.tripId) { potTrip = S.tripId; potWas = null; }
+  const k = kittyStats(computeBalances(S.people, S.expenses, S.payments)), low = +S.trip.kitty.low || 0, now = k.inn > 0 && (low ? k.left < low : k.left / k.inn < .15), was = potWas; potWas = now;
+  if (was === false && now && LS.get("potlow:" + S.tripId, "") !== todayISO()) { LS.set("potlow:" + S.tripId, todayISO()); setTimeout(() => sfx("low"), 900); }
 }
 // 4. Cabin ding on the first and last day. Phones only allow sound after a tap, so it waits for the first tap of the day.
 document.addEventListener("click", () => setTimeout(() => {
@@ -3613,12 +3640,13 @@ function eggReady(id, was, t) {
 // 9. Busy signal when someone taps a setting only the organizer can change
 const notYours = msg => { if (eggOnce("busy")) egg("busy"); toast(msg); };
 // 10. Hold a finger on the trip picture to hear the place
-const PLACE = { riviera: "sea", girls: "sea", cruise: "sea", tropical: "sea", camping: "night", hunting: "night", safari: "night", guys: "night", fishing: "night", passport: "cabin", roadtrip: "road", alpine: "wind", golf: "wind", desert: "wind" };
+const PLACE = { riviera: "sea", girls: "sea", cruise: "sea", tropical: "sea", camping: "night", hunting: "night", safari: "night", guys: "night", fishing: "night", passport: "cabin", roadtrip: "road", alpine: "wind", golf: "wind", desert: "wind", sand: "sea", abacus: "wind" };
+const CALM = ["sand", "abacus"];  // these stay quiet
 let held = 0, holdT = 0, holdB = null, holdAt = null;
 const holdEnd = () => { clearTimeout(holdT); holdAt = null; if (holdB) { held = Date.now(); holdB.stop(); holdB = null; } };
 document.addEventListener("pointerdown", e => {
   holdEnd(); if (!eggsOn() || !e.isPrimary || !e.target.closest(".pass.pic") || e.target.closest("button:not(.signtap),a,[data-act],.pass-stub")) return;
-  ac(); holdAt = [e.clientX, e.clientY]; holdT = setTimeout(() => { holdB = egg("place", { kind: PLACE[skinOf(S.trip)] || "street" }); if (holdB) { held = Date.now(); haptic(15); holdT = setTimeout(holdEnd, 10000); } }, 500);
+  ac(); holdAt = [e.clientX, e.clientY]; holdT = setTimeout(() => { const sk = skinOf(S.trip); holdB = egg("place", { kind: PLACE[sk] || "street", file: PLACE_FILES[sk] || (PLACE[sk] ? "" : PLACE_FILES.street), soft: CALM.includes(skinOf(S.trip)) }); if (holdB) { held = Date.now(); haptic(15); holdT = setTimeout(holdEnd, 10000); } }, 500);
 });
 document.addEventListener("pointermove", e => { if (holdAt && Math.hypot(e.clientX - holdAt[0], e.clientY - holdAt[1]) > 14) holdEnd(); });
 for (const ev of ["pointerup", "pointercancel", "scroll", "blur", "visibilitychange"]) addEventListener(ev, holdEnd, true);
@@ -3634,6 +3662,7 @@ const RETRO = {
   paid: b => [840, 1050, 840, 1260].forEach((f, i) => b.tone(f, i * .1, .08, .05, { type: "square", flat: true })),
   ping: b => { b.tone(1400, 0, .05, .05, { type: "square", flat: true }); b.tone(1400, .1, .05, .05, { type: "square", flat: true }); }
 };
+Object.assign(RETRO, { pay: RETRO.paid, pot: RETRO.paid, drinks: RETRO.add, low: RETRO.sad });
 const retroOn = () => eggsOn() && !!S.settings.retro;
 document.addEventListener("click", e => { if (retroOn() && S.settings.sound && e.target.closest("button,[data-act]")) { const b = eggBench(); if (b) dtmf(b, "1234567890"[Math.floor(Math.random() * 10)], 0, .07); } }, true);
 let verTaps = [];
@@ -3927,7 +3956,7 @@ function openRecordPay(from, to, amount) {
       btn.disabled = true; // one payment per tap
       const left = standText(standing(computeBalances(S.people, S.expenses, [...S.payments, v]), v.from));
       const counted = recordPay({ ...v, date: ISO_RE.test(date) ? date : todayISO(), ...(note ? { note } : {}) }, countsNow(v.from, v.to) ? overBy(v) : 0, choice);
-      closeSheet(); sfx("paid"); toast(counted ? `${fmt(v.amount, tripCur())} recorded. ${left}.` : `${fmt(v.amount, tripCur())} marked as sent. It counts once ${getterName(v.to)} confirms it.`, 5000);
+      closeSheet(); sfx(v.to === KITTY ? "pot" : "pay"); toast(counted ? `${fmt(v.amount, tripCur())} recorded. ${left}.` : `${fmt(v.amount, tripCur())} marked as sent. It counts once ${getterName(v.to)} confirms it.`, 5000);
     };
   } });
 }
@@ -4003,7 +4032,7 @@ function openKittySetup() {
         const holder = $("#kH", sh).value, each = round2(parseAmount($("#kA", sh).value) || 0), low = parseAmount($("#kL", sh).value) || null;
         write(S.store.update("trips/" + S.tripId, { kitty: { on: true, holder, low, name } }));
         if (each > 0) recordTopups(S.people.map(p => p.id), each);
-        closeSheet(); sfx("paid"); toast(each > 0 ? `${name} started with ${fmt(each * S.people.length, cur)}` : `${name} is on`);
+        closeSheet(); sfx("pot"); toast(each > 0 ? `${name} started with ${fmt(each * S.people.length, cur)}` : `${name} is on`);
       };
       if ($("#kOff", sh)) $("#kOff", sh).onclick = () => { write(S.store.update("trips/" + S.tripId, { kitty: { ...S.trip.kitty, on: false } })); closeSheet(); };
     }
@@ -4032,7 +4061,7 @@ function openKittyTopup() {
   $("#tuA", sh).oninput = draw; draw();
   $("#tuGo", sh).onclick = () => {
     const a = round2(parseAmount($("#tuA", sh).value) || 0); if (!(a > 0) || !sel.size) return toast("Enter an amount and pick people.");
-    const sure = recordTopups([...sel], a); closeSheet(); sfx("paid"); toast(sure ? `${potName()} +${fmt(a * sel.size, cur)}` : `Marked as sent. It counts once ${getterName(KITTY)} confirms it.`, sure ? undefined : 4500);
+    const sure = recordTopups([...sel], a); closeSheet(); sfx("pot"); toast(sure ? `${potName()} +${fmt(a * sel.size, cur)}` : `Marked as sent. It counts once ${getterName(KITTY)} confirms it.`, sure ? undefined : 4500);
   };
 }
 
@@ -4078,8 +4107,8 @@ function shaker(go) {
 /* ---------- Who's buying in 3D (v2.4.22) ----------
    Each picture look has its own full-screen game. The games live in the skins folder and load only when a trip needs them.
    If one cannot run (no signal the first time, an old phone, more than 12 people, Reduce Motion), the wheel opens instead. */
-const PLAY = "./skins/play-3CT2QAEC.js"; // the build writes the real file name here; it changes whenever the games change
-const PARTS = {"play":["play-3CT2QAEC.js","chunk-IX4LZGMU.js","chunk-2LJIVQHG.js","chunk-LE6MDBGY.js"],"signs":["tripsigns-J4S73YC6.js","chunk-IX4LZGMU.js","chunk-LE6MDBGY.js"],"roulette":["roulette-EWDUPDBR.js"],"dice":["dice-QXITIQUX.js"],"bigwheel":["bigwheel-SPOK6QRF.js","chunk-7XQRB2NK.js","chunk-FS4YYJYE.js"],"bottle":["bottle-6LTKDK5T.js"],"pong":["pong-J2FPAH3X.js","chunk-7XQRB2NK.js","chunk-FS4YYJYE.js"],"golf":["golf-X7MAPJAO.js","chunk-7XQRB2NK.js","chunk-FS4YYJYE.js"],"tach":["tach-F5NJF365.js"],"drop":["drop-RPCS2IBY.js","chunk-EZLEAYJV.js","chunk-RDNT4G4X.js","wood-RJSUOFQZ.js","chunk-VJENU7CQ.js","kalimba-BJEPJ56Z.js"],"pachinko":["pachinko-OAF6HE3Z.js"],"pump":["pump-3EA5RKHD.js"],"ski":["ski-FZ4U2DI4.js"],"belt":["belt-QNCRKHF4.js"],"petanque":["petanque-KHHONXWT.js"],"bobber":["bobber-GPGYDBNU.js","chunk-OCXOZONF.js","chunk-FS4YYJYE.js"],"buck":["buck-7NXA6CYB.js","chunk-UYRTD655.js"],"elephant":["elephant-GVPZY37Z.js","chunk-UYRTD655.js","chunk-OCXOZONF.js","chunk-FS4YYJYE.js"],"claw":["claw-AR4GEVQ3.js","chunk-UYRTD655.js"],"nod":["nod-A2M3B5KS.js","chunk-RDNT4G4X.js"],"ducks":["ducks-QTAC3XJQ.js","chunk-3U6ENKSJ.js","chunk-OCXOZONF.js","chunk-FS4YYJYE.js","chunk-52KN4GA4.js","chunk-RDNT4G4X.js"],"campfire":["campfire-E43DQUWQ.js","chunk-4BFTGDKC.js","chunk-3U6ENKSJ.js","chunk-RDNT4G4X.js"],"cupid":["cupid-RUUWPGVX.js","chunk-3U6ENKSJ.js","chunk-RDNT4G4X.js"],"limbo":["limbo-QEYD2WD3.js","chunk-4BFTGDKC.js","chunk-FZDGRT2A.js","chunk-RDNT4G4X.js","chunk-EK3ZO2RI.js","chunk-52KN4GA4.js"],"abacus":["abacus-UDRAGIGE.js","chunk-6BCPEIXG.js","chunk-VJENU7CQ.js","chunk-EZLEAYJV.js"],"sand":["sand-YW45SBYK.js","chunk-6BCPEIXG.js","chunk-VJENU7CQ.js","chunk-EZLEAYJV.js"],"heard":["heard-DQABBKDA.js"]}; // and here the files each game needs
+const PLAY = "./skins/play-AK246VNK.js"; // the build writes the real file name here; it changes whenever the games change
+const PARTS = {"play":["play-AK246VNK.js","chunk-IX4LZGMU.js","chunk-P6VBKIQN.js","chunk-2LJIVQHG.js","chunk-LE6MDBGY.js"],"signs":["tripsigns-J4S73YC6.js","chunk-IX4LZGMU.js","chunk-LE6MDBGY.js"],"roulette":["roulette-DKYAVSVS.js","chunk-AQBJCNDL.js","chunk-Q3KT46II.js"],"dice":["dice-D6FFT5AU.js","chunk-AQBJCNDL.js","chunk-Q3KT46II.js"],"bigwheel":["bigwheel-BEWTSJ5C.js","chunk-Q3KT46II.js","chunk-7XQRB2NK.js","chunk-FS4YYJYE.js"],"bottle":["bottle-QZFHP46O.js","chunk-Q3KT46II.js"],"pong":["pong-J2FPAH3X.js","chunk-7XQRB2NK.js","chunk-FS4YYJYE.js"],"golf":["golf-PTFEZVZM.js","chunk-Q3KT46II.js","chunk-7XQRB2NK.js","chunk-FS4YYJYE.js"],"tach":["tach-U5NZ2UEY.js","chunk-Q3KT46II.js"],"drop":["drop-7EFJTTQX.js","chunk-HQA6FAOB.js","chunk-RDNT4G4X.js","wood-RJSUOFQZ.js","chunk-VJENU7CQ.js","kalimba-BJEPJ56Z.js"],"pachinko":["pachinko-OAF6HE3Z.js"],"pump":["pump-UDUSXBPH.js","chunk-Q3KT46II.js"],"ski":["ski-FZ4U2DI4.js"],"belt":["belt-QLYMDNNR.js","chunk-Q3KT46II.js"],"petanque":["petanque-FOMXHHPD.js","chunk-Q3KT46II.js"],"bobber":["bobber-CO5XHOF7.js","chunk-OCXOZONF.js","chunk-FS4YYJYE.js","chunk-Q3KT46II.js"],"buck":["buck-7NXA6CYB.js","chunk-UYRTD655.js"],"elephant":["elephant-GVPZY37Z.js","chunk-UYRTD655.js","chunk-OCXOZONF.js","chunk-FS4YYJYE.js"],"claw":["claw-53HR3Y5I.js","chunk-UYRTD655.js","chunk-Q3KT46II.js"],"nod":["nod-QSS3Z6R2.js","chunk-RDNT4G4X.js","chunk-Q3KT46II.js"],"ducks":["ducks-Z3E52YEW.js","chunk-3U6ENKSJ.js","chunk-R7YNSGVZ.js","chunk-OCXOZONF.js","chunk-FS4YYJYE.js","chunk-52KN4GA4.js","chunk-RDNT4G4X.js","chunk-Q3KT46II.js"],"campfire":["campfire-UE66KFOH.js","chunk-4BFTGDKC.js","chunk-3U6ENKSJ.js","chunk-RDNT4G4X.js","chunk-Q3KT46II.js"],"cupid":["cupid-54CLYPIE.js","chunk-3U6ENKSJ.js","chunk-RDNT4G4X.js","chunk-Q3KT46II.js"],"limbo":["limbo-TRHOGTPG.js","chunk-4BFTGDKC.js","chunk-FZDGRT2A.js","chunk-RDNT4G4X.js","chunk-EK3ZO2RI.js","chunk-52KN4GA4.js","chunk-R7YNSGVZ.js","chunk-Q3KT46II.js"],"abacus":["abacus-6P3JNQDI.js","chunk-TYBVIDSC.js","chunk-VJENU7CQ.js","chunk-HQA6FAOB.js"],"sand":["sand-437Y4QCB.js","chunk-TYBVIDSC.js","chunk-VJENU7CQ.js","chunk-HQA6FAOB.js"],"heard":["heard-6B6EJCZY.js"]}; // and here the files each game needs
 let playMod = null, game3d = null, readied = "";
 // An iPhone remembers a failed import until the app restarts. So every file is fetched first, and imported only once it has arrived:
 // a bad signal at the bar costs one spin, not the whole evening.

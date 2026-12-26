@@ -151,7 +151,7 @@
     if (view === "" || view === "aim") { var old = $(".scrim"); if (old) old.remove(); }
     $(".tab").hidden = view !== "";
     if (view === "hello") sheet("<div class='top'><h2>Try it and tell us what you think</h2></div><p>This is a test copy with made-up trips. You can't break anything, and no real money is involved.</p>" +
-      "<ol><li>Open a few trips. Each one has its own look.</li><li>Tap Spin to see who buys the next round. Every look has its own game.</li><li>Turn your sound on, and turn off silent mode. Tell us which sounds you like and which bother you.</li><li>Add an expense and look at Settle.</li></ol>" +
+      "<ol><li>Open a few trips. Each one has its own look.</li><li>Tap Spin to see who buys the next round. Every look has its own game.</li><li>Turn your sound on, and turn off silent mode. Tell us which sounds you like and which bother you. Try it out loud and with headphones.</li><li>Add an expense and look at Settle.</li></ol>" +
       "<p>Tap <b>Comment</b> on the right edge of any screen, any time. Slide it up or down if it is in the way.</p><label for='n'>Your first name</label><input id='n' type='text' maxlength='40' autocomplete='given-name' value='" + esc(get("who", "")) + "'>" + noKey() + "<button class='go' data-f='start'>Start</button>");
     if (view === "form") {
       var snd = draft.topic === "Sound", again = heard.filter(function (h) { return h.play && h.name === draft.sound; })[0];
