@@ -925,7 +925,7 @@ const CFG = window.TRIPTAB_CONFIG || {};
 const APP = CFG.appName || "Ted's Tab";
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const VERSION = "2.4.35";
+const VERSION = "2.4.36";
 // Stop pinch zoom from the iPhone gesture system. Double-tap zoom is stopped by touch-action in the CSS.
 document.addEventListener("gesturestart", e => e.preventDefault(), { passive: false });
 // Everything in a trip is typed by people who hold the trip code, so nothing from the database goes on screen unchecked.
@@ -4373,8 +4373,8 @@ function shaker(go) {
 /* ---------- Who's buying in 3D (v2.4.22) ----------
    Each picture look has its own full-screen game. The games live in the skins folder and load only when a trip needs them.
    If one cannot run (no signal the first time, an old phone, more than 12 people, Reduce Motion), the wheel opens instead. */
-const PLAY = "./skins/play-CSN3YWZ4.js"; // the build writes the real file name here; it changes whenever the games change
-const PARTS = {"play":["play-CSN3YWZ4.js","chunk-4XBGJGVE.js","chunk-GF4GTBCH.js","chunk-PH2R7MFO.js","chunk-2LJIVQHG.js","chunk-LE6MDBGY.js"],"signs":["tripsigns-ZS2FQ46O.js","chunk-4XBGJGVE.js","chunk-LE6MDBGY.js"],"voice":["voice-XLFND44S.js","chunk-GF4GTBCH.js","chunk-LE6MDBGY.js"],"roulette":["roulette-DG2LTSUH.js","chunk-PAUMHM5S.js","chunk-7L2JZYXG.js","chunk-VJENU7CQ.js","chunk-AQBJCNDL.js","chunk-WUIOEAZR.js"],"dice":["dice-FNTECHY5.js","chunk-AQBJCNDL.js","chunk-WUIOEAZR.js"],"bigwheel":["bigwheel-V5EO636F.js","chunk-7XQRB2NK.js","chunk-FS4YYJYE.js","chunk-WUIOEAZR.js"],"bottle":["bottle-UQNWFVAE.js","chunk-WUIOEAZR.js"],"pong":["pong-J2FPAH3X.js","chunk-7XQRB2NK.js","chunk-FS4YYJYE.js"],"golf":["golf-7WJV7AOM.js","chunk-7XQRB2NK.js","chunk-FS4YYJYE.js","chunk-WUIOEAZR.js"],"tach":["tach-PM3467NX.js","chunk-WUIOEAZR.js"],"drop":["drop-6CZHLV73.js","chunk-RDNT4G4X.js","chunk-7L2JZYXG.js","wood-RJSUOFQZ.js","chunk-VJENU7CQ.js","kalimba-BJEPJ56Z.js"],"pachinko":["pachinko-OAF6HE3Z.js"],"pump":["pump-7VOU2XNJ.js","chunk-WUIOEAZR.js"],"ski":["ski-FZ4U2DI4.js"],"belt":["belt-5UWL2KAV.js","chunk-WUIOEAZR.js"],"petanque":["petanque-XVTOPZXL.js","chunk-WUIOEAZR.js"],"bobber":["bobber-6STIFQDF.js","chunk-OCXOZONF.js","chunk-FS4YYJYE.js","chunk-WUIOEAZR.js"],"buck":["buck-7NXA6CYB.js","chunk-UYRTD655.js"],"elephant":["elephant-AK6DGDOE.js","chunk-OCXOZONF.js","chunk-FS4YYJYE.js","chunk-UYRTD655.js"],"claw":["claw-HQZQHRXK.js","chunk-UYRTD655.js","chunk-WUIOEAZR.js"],"nod":["nod-6OM4WFQP.js","chunk-RDNT4G4X.js","chunk-WUIOEAZR.js"],"ducks":["ducks-HOGTEJAT.js","chunk-3U6ENKSJ.js","chunk-R7YNSGVZ.js","chunk-OCXOZONF.js","chunk-FS4YYJYE.js","chunk-52KN4GA4.js","chunk-RDNT4G4X.js","chunk-WUIOEAZR.js"],"lights":["lights-TNAJ7LFE.js","chunk-MYBJ5RDA.js","chunk-7L2JZYXG.js","chunk-WUIOEAZR.js","kalimba-BJEPJ56Z.js"],"cupid":["cupid-OEAFNG65.js","chunk-3U6ENKSJ.js","chunk-RDNT4G4X.js","chunk-WUIOEAZR.js"],"limbo":["limbo-JQJ3PPGS.js","chunk-R7YNSGVZ.js","chunk-MYBJ5RDA.js","chunk-FZDGRT2A.js","chunk-RDNT4G4X.js","chunk-EK3ZO2RI.js","chunk-52KN4GA4.js","chunk-WUIOEAZR.js"],"abacus":["abacus-UQUEH26M.js","chunk-OAK2EVRW.js","chunk-PAUMHM5S.js","chunk-7L2JZYXG.js","chunk-VJENU7CQ.js"],"sand":["sand-EJLK3OFM.js","chunk-OAK2EVRW.js","chunk-PAUMHM5S.js","chunk-7L2JZYXG.js","chunk-VJENU7CQ.js"],"heard":["heard-LC7PLS4P.js"]}; // and here the files each game needs
+const PLAY = "./skins/play-SOEAODE7.js"; // the build writes the real file name here; it changes whenever the games change
+const PARTS = {"play":["play-SOEAODE7.js","chunk-TYJAF4WO.js","chunk-FXASZUI3.js","chunk-PH2R7MFO.js","chunk-2LJIVQHG.js","chunk-LE6MDBGY.js"],"signs":["tripsigns-OGPP7VKV.js","chunk-TYJAF4WO.js","chunk-LE6MDBGY.js"],"voice":["voice-4MXOL7IP.js","chunk-FXASZUI3.js","chunk-LE6MDBGY.js"],"roulette":["roulette-DG2LTSUH.js","chunk-PAUMHM5S.js","chunk-7L2JZYXG.js","chunk-VJENU7CQ.js","chunk-AQBJCNDL.js","chunk-WUIOEAZR.js"],"dice":["dice-FNTECHY5.js","chunk-AQBJCNDL.js","chunk-WUIOEAZR.js"],"bigwheel":["bigwheel-V5EO636F.js","chunk-7XQRB2NK.js","chunk-FS4YYJYE.js","chunk-WUIOEAZR.js"],"bottle":["bottle-UQNWFVAE.js","chunk-WUIOEAZR.js"],"pong":["pong-J2FPAH3X.js","chunk-7XQRB2NK.js","chunk-FS4YYJYE.js"],"golf":["golf-7WJV7AOM.js","chunk-7XQRB2NK.js","chunk-FS4YYJYE.js","chunk-WUIOEAZR.js"],"tach":["tach-PM3467NX.js","chunk-WUIOEAZR.js"],"drop":["drop-6CZHLV73.js","chunk-RDNT4G4X.js","chunk-7L2JZYXG.js","wood-RJSUOFQZ.js","chunk-VJENU7CQ.js","kalimba-BJEPJ56Z.js"],"pachinko":["pachinko-OAF6HE3Z.js"],"pump":["pump-7VOU2XNJ.js","chunk-WUIOEAZR.js"],"ski":["ski-FZ4U2DI4.js"],"belt":["belt-5UWL2KAV.js","chunk-WUIOEAZR.js"],"petanque":["petanque-XVTOPZXL.js","chunk-WUIOEAZR.js"],"bobber":["bobber-6STIFQDF.js","chunk-OCXOZONF.js","chunk-FS4YYJYE.js","chunk-WUIOEAZR.js"],"buck":["buck-7NXA6CYB.js","chunk-UYRTD655.js"],"elephant":["elephant-AK6DGDOE.js","chunk-OCXOZONF.js","chunk-FS4YYJYE.js","chunk-UYRTD655.js"],"claw":["claw-HQZQHRXK.js","chunk-UYRTD655.js","chunk-WUIOEAZR.js"],"nod":["nod-6OM4WFQP.js","chunk-RDNT4G4X.js","chunk-WUIOEAZR.js"],"ducks":["ducks-HOGTEJAT.js","chunk-3U6ENKSJ.js","chunk-R7YNSGVZ.js","chunk-OCXOZONF.js","chunk-FS4YYJYE.js","chunk-52KN4GA4.js","chunk-RDNT4G4X.js","chunk-WUIOEAZR.js"],"lights":["lights-TNAJ7LFE.js","chunk-MYBJ5RDA.js","chunk-7L2JZYXG.js","chunk-WUIOEAZR.js","kalimba-BJEPJ56Z.js"],"cupid":["cupid-OEAFNG65.js","chunk-3U6ENKSJ.js","chunk-RDNT4G4X.js","chunk-WUIOEAZR.js"],"limbo":["limbo-JQJ3PPGS.js","chunk-R7YNSGVZ.js","chunk-MYBJ5RDA.js","chunk-FZDGRT2A.js","chunk-RDNT4G4X.js","chunk-EK3ZO2RI.js","chunk-52KN4GA4.js","chunk-WUIOEAZR.js"],"abacus":["abacus-UQUEH26M.js","chunk-OAK2EVRW.js","chunk-PAUMHM5S.js","chunk-7L2JZYXG.js","chunk-VJENU7CQ.js"],"sand":["sand-EJLK3OFM.js","chunk-OAK2EVRW.js","chunk-PAUMHM5S.js","chunk-7L2JZYXG.js","chunk-VJENU7CQ.js"],"heard":["heard-LC7PLS4P.js"]}; // and here the files each game needs
 let playMod = null, game3d = null, readied = "";
 // An iPhone remembers a failed import until the app restarts. So every file is fetched first, and imported only once it has arrived:
 // a bad signal at the bar costs one spin, not the whole evening.
@@ -4414,7 +4414,7 @@ async function openSpin(btn) {
     modes: BUY_MODES, mode: LS.get("wheelMode", "behind"), weights: pool.weights, draw: pool.draw,
     sound: S.settings.sound, audio: ac, haptic, shake: navigator.maxTouchPoints > 0 && "DeviceMotionEvent" in window ? flip : null,
     setMode: m => { LS.set("wheelMode", m); toast(MODE_SAYS[m], 4000); $("#toast").classList.add("top"); }, setSound: on => { S.settings.sound = on; LS.set("settings", S.settings); }, setGame: i => LS.set("game:" + id, i),
-    won: i => { haptic(look.calm ? 10 : 60); if (S.settings.voice && !look.calm && !recorded()) say(callRound(units[i].label)); }, voice: () => S.settings.voice && recorded(), speech: speech(units),
+    won: i => { haptic(look.calm ? 10 : 60); if (S.settings.voice && !look.calm && !recorded()) say(callRound(units[i].label)); }, voice: () => S.settings.voice && recorded(), aloud: () => S.settings.voice, speech: speech(units),
     log: i => logRound(units[i]), close: over,
     fail: e => { over(); openWheel(/no signal|import/i.test(e?.message) ? noSignal : TT("The 3D game would not run on this phone, so here is the wheel.")); }
   });
@@ -4430,9 +4430,9 @@ function readyGame() {
 
 /* ---------- Signs in the local language (v2.4.22) ----------
    Each picture look hangs a sign over the trip's picture in the language of the place: who just bought, who is up next, a welcome.
-   A tap says what it means, a second tap says it out loud. The drawing code is its own small file in the skins folder, fetched once the
+   A tap says what it means. A second tap on a sign in English says it out loud, in the recorded voice of the theme. The drawing code is its own small file in the skins folder, fetched once the
    trip is on screen. No file, no signal, or the switch in Settings off: no sign, and nothing else changes. */
-const SIGNS = "./skins/tripsigns-ZS2FQ46O.js"; // the build writes the real file name here
+const SIGNS = "./skins/tripsigns-OGPP7VKV.js"; // the build writes the real file name here
 let signUp = null;
 const signsOn = () => S.settings.signs ?? true;
 const nick = id => [...short(id)].slice(0, 14).join("");
@@ -4451,7 +4451,7 @@ function hangSigns() {
   const el = document.createElement("div"), tips = LS.get("signTips", 0), mine = signUp = { key, el, stop() { mine.up?.stop(); el.remove(); } };
   el.className = "signs"; put(el);
   Promise.all([need("signs").then(() => import(SIGNS)), lookFonts([k])])
-    .then(([m]) => m.hangTrip(el, { skin: k, next, bought, explain: tips < 2, place: () => mine.at = signRoom(el.closest("header")), busy: () => !!game3d || sheetStack.length > 0 }))
+    .then(([m]) => m.hangTrip(el, { skin: k, next, bought, explain: tips < 2, out: { on: () => S.settings.voice, say: L => { ac(); voiceLoad().then(m => m.sign({ skin: k, kind: L.kind, name: L.name, audio: ac })).catch(() => {}); } }, place: () => mine.at = signRoom(el.closest("header")), busy: () => !!game3d || sheetStack.length > 0 }))
     .then(up => { mine.up = up; if (signUp !== mine) up.stop(); else LS.set("signTips", tips + 1); })
     .catch(() => { if (signUp === mine) down(); });
 }
