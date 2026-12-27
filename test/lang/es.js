@@ -6,6 +6,7 @@ after: s => s.replace(/ (de|a) el (?=\S)/g, (_, p) => p === "de" ? " del " : " a
 thePot: n => /^(el|la|los|las) /i.test(n) ? n[0].toLowerCase() + n.slice(1) : "el " + n.replace(/^the /i, ""),
 num: { 0: "ninguna", 1: "una" },
 t: {
+"Says who is buying, and reads roasts and big spender calls out loud": "Dice quién paga, y lee en voz alta las burlas y los gastos grandes",
 "Monte Carlo": "Montecarlo",
 "Roulette": "Ruleta",
 "Spin the wheel": "Girar la ruleta",
