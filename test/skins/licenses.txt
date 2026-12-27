@@ -49,3 +49,10 @@ cannon-es
  */
 
 
+Voices made with Kokoro-82M by hexgrad (https://huggingface.co/hexgrad/Kokoro-82M)
+
+The voice that says who is buying is computer-made: recordings made with the open Kokoro-82M voice model.
+Model: Copyright hexgrad and the Kokoro contributors. Apache License, Version 2.0, http://www.apache.org/licenses/LICENSE-2.0
+The model itself is not part of this app, only the recordings made with it.
+
+

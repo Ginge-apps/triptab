@@ -6,7 +6,7 @@ window.TRIPTAB_CONFIG = { appName: "Ted's Tab Test", space: "test", firebase: {}
 
 // Sample trips, one per look, written once. The crew are made up. A newer copy adds its new trips and leaves the ones on the phone alone.
 (function () {
-  var SEED = "3", P = "tt-test:";
+  var SEED = "4", P = "tt-test:";
   try { if (localStorage.getItem(P + "seed") === SEED) return; } catch (e) { return; }
   var CREW = ["Ted", "Mack", "Rory", "Duke", "Sal", "Hank", "Gus", "Nate", "Vince", "Walt", "Cal", "Ozzy"];
   var GIRLS = ["Lexi", "Dana", "Mo", "Bea", "Tess", "Kim", "Josie", "Carmen", "Pam", "Ruth", "Nell", "Viv"];
@@ -17,6 +17,7 @@ window.TRIPTAB_CONFIG = { appName: "Ted's Tab Test", space: "test", firebase: {}
   // code, look, name, from, to, first day, last day, currency, crew size, bills: [day, category, what, amount, who paid]
   var T = [
     ["ABACUS", "abacus", "Slow Weekend", "", "", "2026-11-06", "2026-11-08", "USD", 7, [[0, "Lodging", "Cottage, two nights", 392, 0], [0, "Groceries", "Soup, bread, firewood", 94, 2], [1, "Drinks", "One bottle, very good", 48, 4], [1, "Food", "Pie, the whole pie", 36, 1], [2, "Drinks", "Coffee to go", 27.5, 5]]],
+    ["PLAINS", "plain", "Just a Trip", "DTW", "BNA", "2026-08-13", "2026-08-16", "USD", 7, [[0, "Lodging", "House, three nights", 1260, 1], [0, "Groceries", "Breakfast things", 118.4, 2], [1, "Food", "Barbecue for everybody", 236, 0], [1, "Drinks", "Two rounds", 142, 4], [2, "Activities", "Show tickets", 455, 3]]],
     ["SANDYS", "sand", "Nothing Planned", "", "", "2026-09-18", "2026-09-22", "USD", 7, [[0, "Lodging", "The house by the dunes", 840, 3], [1, "Food", "Breakfast until noon", 148, 0], [1, "Drinks", "Iced tea on the porch", 31.5, 6], [2, "Activities", "Two kayaks, one hour", 70, 4], [3, "Drinks", "Sunset, second glass", 64, 1]]],
     ["CAMPFR", "camping", "Camp Wanna-Buy", "", "", "2026-07-09", "2026-07-12", "USD", 7, [[0, "Lodging", "Two lake sites, three nights", 432, 0], [0, "Groceries", "S'mores, hot dogs, ice", 252, 1], [1, "Food", "Ice cream", 41.5, 3], [1, "Activities", "Canoes, two hours", 168, 2], [2, "Food", "Ice cream", 38, 5]]],
     ["SINGLE", "singles", "Plus None", "DTW", "AUS", "2026-02-12", "2026-02-15", "USD", 7, [[0, "Transport", "Cabs from the airport", 88, 3], [1, "Drinks", "Rooftop bar, all of it", 742, 0], [1, "Food", "Tacos at two in the morning", 294, 4], [2, "Activities", "Dance class, two left feet", 210, 1], [2, "Drinks", "One more place", 96, 2]]],

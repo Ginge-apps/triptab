@@ -6,6 +6,10 @@ after: s => s.replace(/ (de|a) el (?=\S)/g, (_, p) => p === "de" ? " del " : " a
 thePot: n => /^(el|la|los|las) /i.test(n) ? n[0].toLowerCase() + n.slice(1) : "el " + n.replace(/^the /i, ""),
 num: { 0: "ninguna", 1: "una" },
 t: {
+"Plain": "Sencillo",
+"Simple": "Sencillo",
+"No pictures, no 3D, no signs. Just the numbers.": "Sin imágenes, sin 3D, sin letreros. Solo los números.",
+"Says who is buying, and reads roasts and big spender calls out loud": "Dice quién paga, y lee en voz alta las burlas y los gastos grandes",
 "Monte Carlo": "Montecarlo",
 "Roulette": "Ruleta",
 "Spin the wheel": "Girar la ruleta",
