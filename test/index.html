@@ -697,6 +697,152 @@ html.strip body::before{opacity:1}
 @media (prefers-color-scheme:dark){html:not([data-theme="light"]) body::before{display:none}}html[data-theme="dark"] body::before{display:none}
 html[lang="es"] .cat-btn{font-size:12px;letter-spacing:-.01em}
 @media (max-width:350px){html[lang="es"] .cat-btn{font-size:11.5px}}
+/* ---------- Plain (v2.4.31): the simple look Ted asked for Dec 26 ----------
+   Flat and two-dimensional, after the app he used on his trips: a navy ticket, line-weight borders, solid icons, plain bars, the flat wheel.
+   No pictures, no 3D, no signs, no glass, no gradients, no shadows. One rule for color: orange is the thing to tap, navy is everything else. */
+[data-skin="plain"]{--bg:#e3e8f0;--surface:#fff;--surface-2:#cfd7e4;--fg:#0f1c33;--muted:#414c64;--line:#aeb9cb;--good:#0b7347;--bad:#b83a26;
+  --accent:#c2480b;--accent-ink:#fff;--accent-text:#a93d07;--accent-soft:#d9e1ee;--hero-a:#15294d;--hero-b:#15294d;--hero-ink:#fff;--hero-muted:#c3cde0;--navy:#15294d;--mark:#2c4a80;--tile:#d9e1ee;--tile-ink:#1f3863;
+  --tint:21,41,77;--ga:1;--sh:0;--display:var(--body);--display-w:750;--r:14px;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) [data-skin="plain"]{--bg:#0a101b;--surface:#1a263b;--surface-2:#2d3c58;--fg:#f3f6fb;--muted:#b9c3d6;--line:#465778;--good:#5fd39b;--bad:#ff9a84;
+  --accent:#ff8d50;--accent-ink:#1e0d03;--accent-text:#ff9d68;--accent-soft:#2d3c58;--hero-a:#1c3157;--hero-b:#1c3157;--navy:#1c3157;--mark:#8fb0ea;--tile:#2d3c58;--tile-ink:#c6d6f5;color-scheme:dark}}
+:root[data-theme="dark"] [data-skin="plain"]{--bg:#0a101b;--surface:#1a263b;--surface-2:#2d3c58;--fg:#f3f6fb;--muted:#b9c3d6;--line:#465778;--good:#5fd39b;--bad:#ff9a84;
+  --accent:#ff8d50;--accent-ink:#1e0d03;--accent-text:#ff9d68;--accent-soft:#2d3c58;--hero-a:#1c3157;--hero-b:#1c3157;--navy:#1c3157;--mark:#8fb0ea;--tile:#2d3c58;--tile-ink:#c6d6f5;color-scheme:dark}
+/* Home borrows these colors when a Plain trip leads it; the other cards on it keep their own shadows */
+[data-skin="plain"]:not(.home){--pts:none;--pglass:transparent;--pedge:none;--pveil:none;--pband:none}
+body:has(>#app[data-skin="plain"]),#app:has(>.home[data-skin="plain"]),body:has(>#app>.home[data-skin="plain"]){background:#e3e8f0}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) :is(body:has(>#app[data-skin="plain"]),#app:has(>.home[data-skin="plain"]),body:has(>#app>.home[data-skin="plain"])){background:#0a101b}}:root[data-theme="dark"] :is(body:has(>#app[data-skin="plain"]),#app:has(>.home[data-skin="plain"]),body:has(>#app>.home[data-skin="plain"])){background:#0a101b}
+body:has(>#app[data-skin="plain"])::before{background:#15294d}
+/* Icons: one solid shape on one quiet tile */
+.obj.flat{display:grid;place-items:center;width:calc(var(--s)*.84);height:calc(var(--s)*.84);border-radius:calc(var(--s)*.2);background:var(--tile);color:var(--tile-ink)}
+.obj.flat svg{width:62%;height:62%}
+/* Buttons, boxes and fields: squarer, outlined, nothing floats */
+[data-skin="plain"] .btn{border-radius:12px;min-height:50px;box-shadow:inset 0 0 0 1px var(--line);background:var(--surface)!important}
+[data-skin="plain"] .btn.small{border-radius:10px;min-height:var(--tap)}
+[data-skin="plain"] :is(.btn.primary,.btn.play){background:var(--accent)!important;color:var(--accent-ink)!important;box-shadow:none}
+[data-skin="plain"] .btn.strong{background:var(--fg)!important;color:var(--bg);box-shadow:none}
+[data-skin="plain"] .btn.quiet{background:transparent!important;box-shadow:none}
+[data-skin="plain"] .btn.danger{background:transparent!important;box-shadow:inset 0 0 0 1.5px var(--bad)}
+[data-skin="plain"] :is(.card,.duo-t,.tile,.banner,.add-tile,.plan-item,.look-now){border-radius:14px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
+[data-skin="plain"] .banner.act{box-shadow:inset 0 0 0 1.5px var(--accent)}[data-skin="plain"] .banner.bad{background:var(--bad-soft)}[data-skin="plain"] .banner.warnb{background:var(--warn-soft);box-shadow:inset 0 0 0 1.5px var(--warn)}
+[data-skin="plain"] .kitty.low{box-shadow:inset 0 0 0 2px var(--bad)}
+[data-skin="plain"] .card.list{padding:2px 6px 2px 14px}
+[data-skin="plain"] .card.pick{background:none;box-shadow:none}
+[data-skin="plain"] :is(.input,select.input,textarea.input){border-radius:12px;background:var(--surface);border-color:var(--line)}
+[data-skin="plain"] .chip{border-radius:12px;background:var(--surface);border-color:var(--line)}
+[data-skin="plain"] .chip[aria-pressed="true"]{border-color:var(--fg)}
+[data-skin="plain"] .seg{border-radius:12px;padding:3px;background:var(--surface-2)}[data-skin="plain"] .seg button{border-radius:9px}
+[data-skin="plain"] .seg button[aria-pressed="true"]{background:var(--surface);box-shadow:none}
+[data-skin="plain"] .switch::after{box-shadow:none}
+[data-skin="plain"] :is(.icon-btn,.stepper button){border-radius:12px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
+[data-skin="plain"] .icon-btn.chev{background:none;box-shadow:none}
+[data-skin="plain"] .ico-pill{background:none;gap:6px;border-radius:0}
+[data-skin="plain"] .bar-top .ico-pill .icon-btn{background:var(--surface);width:44px}
+[data-skin="plain"] :is(.section>.label:first-child,.section-head>.label:first-child,.fold>summary,.group-h,.plan-day h3){font-size:18px;font-weight:700;letter-spacing:-.01em}
+[data-skin="plain"] .big-num{font-size:clamp(38px,12.4vw,50px);font-weight:750;letter-spacing:-.03em}
+.sheet[data-skin="plain"]{border-radius:18px 18px 0 0}[data-skin="plain"] .sheet-foot{background:var(--bg);padding-top:12px;border-top:1px solid var(--line);margin-inline:-18px;padding-inline:18px}
+/* The ticket at the top */
+[data-skin="plain"] .pass.pic{background:var(--navy);min-height:0;padding-bottom:18px;-webkit-user-select:auto;user-select:auto}
+[data-skin="plain"] .pass.pic::after{display:none}
+[data-skin="plain"] .pic .icon-btn,.home-top [data-skin="plain"].pic .icon-btn{background:rgba(255,255,255,.12);box-shadow:none;color:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}
+[data-skin="plain"] .pic .ico-pill{background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}[data-skin="plain"] .pic .ico-pill .icon-btn{background:rgba(255,255,255,.12);width:44px}
+[data-skin="plain"] .pass.pic .hero-cap{padding:22px 2px 0;margin:0;gap:6px}
+[data-skin="plain"] .pass.pic h1{font-size:calc(34px*var(--hz,1));font-weight:750;letter-spacing:-.025em;line-height:1.08}
+[data-skin="plain"] .pass.pic .route{background:none;box-shadow:none;padding:0;border-radius:0;width:100%;font:700 17px/1 var(--body);letter-spacing:.08em;color:var(--hero-muted);margin-bottom:4px}
+[data-skin="plain"] .pass.pic .route svg{flex:1;height:14px}
+[data-skin="plain"] .hero-meta{color:var(--hero-muted);font-weight:500}
+[data-skin="plain"] .pass.pic .pass-stub{margin:18px -16px 0;padding:18px 18px 0;border-radius:0;-webkit-backdrop-filter:none;backdrop-filter:none;overflow:visible}
+[data-skin="plain"] .pass.pic .pass-stub::before{content:"";position:absolute;left:18px;right:18px;top:0;border-top:2px dashed rgba(255,255,255,.3)}
+[data-skin="plain"] .pass.pic .pass-stub::after{content:"";position:absolute;left:0;right:0;top:-9px;height:20px;background:radial-gradient(circle at 0 50%,var(--bg) 9px,transparent 9.6px),radial-gradient(circle at 100% 50%,var(--bg) 9px,transparent 9.6px);pointer-events:none}
+[data-skin="plain"] .pass.pic .pass-stub .k{color:var(--hero-muted);font-weight:500}
+[data-skin="plain"] .pass.pic .pass-stub .big{font-weight:750!important}
+[data-skin="plain"] .pass.pic .pass-stub .btn{background:#fff!important;color:#15294d;box-shadow:none;border-radius:10px}
+[data-skin="plain"] .under{margin-top:0;border-radius:0}
+@media (min-width:600px){[data-skin="plain"] .pass.pic{border-radius:14px;margin-inline:0}[data-skin="plain"] .pass.pic .pass-stub{margin-inline:-16px}}
+/* Home */
+.trip-card.pic[data-skin="plain"]{background:var(--navy);min-height:0;border-radius:14px}
+.trip-card.pic[data-skin="plain"]::after,.trip-card.hero[data-skin="plain"]::before{display:none}
+.trip-card.pic[data-skin="plain"] .m{color:var(--hero-muted);font-weight:500}
+.home-tiles .trip-card.pic[data-skin="plain"] .m{margin-bottom:auto}
+.trip-card.pic[data-skin="plain"] h3{letter-spacing:-.02em}
+.trip-card[data-skin="plain"] .bal{-webkit-backdrop-filter:none;backdrop-filter:none;padding:0;border-radius:0}
+.trip-card.hero[data-skin="plain"]{border-radius:0;padding:calc(84px + var(--safe-t)) 20px 24px}
+.trip-card.hero[data-skin="plain"] h3{font-size:calc(36px*var(--hz,1))}
+.trip-card.hero[data-skin="plain"] .bal{margin-top:18px;padding-top:16px;width:100%;border-top:2px dashed rgba(255,255,255,.3);font-size:17px;font-weight:500;align-items:baseline;justify-content:space-between}
+.trip-card.hero[data-skin="plain"] .bal b{font-size:28px;font-weight:750;letter-spacing:-.03em}
+.home:has(.trip-card.hero[data-skin="plain"]) .home-top .brand{text-shadow:none;font-weight:750}
+.home-tiles .trip-card.pic[data-skin="plain"]{min-height:132px;border-radius:14px}
+@media (min-width:600px){.trip-card.hero[data-skin="plain"]{border-radius:14px}}
+/* Pick a look */
+.look[data-skin="plain"] .pic::after{display:none}
+.look[data-skin="plain"] .pic{border-radius:14px;background:var(--navy)}.look[data-skin="plain"]{--navy:#15294d}
+.look[data-skin="plain"] .pic>svg{position:absolute;inset:0;width:100%;height:100%;z-index:0}
+.look-now .pic[data-skin="plain"]{background:#15294d}.look-now .pic[data-skin="plain"]>svg{width:100%;height:100%;position:absolute;inset:0}
+.look[data-skin="plain"]{background:none}
+/* Pot and next round */
+[data-skin="plain"] .duo-t{padding:14px}
+[data-skin="plain"] .duo-t .obj{inset-inline-end:12px;top:12px;width:40px;height:40px;border-radius:10px}
+[data-skin="plain"] .duo.one .nudge-t{flex-direction:row;flex-wrap:wrap;align-items:center;column-gap:12px}
+[data-skin="plain"] .duo-t>:is(.lr-s,.lr-t,.note){padding-inline:0}[data-skin="plain"] .duo-t>.k{min-height:0;padding-inline:0 48px}[data-skin="plain"] .nudge-t>.k{padding-inline:0}
+[data-skin="plain"] .duo-t>.lr-t{font-size:20px;font-weight:750;letter-spacing:-.02em;margin-top:2px}
+[data-skin="plain"] .duo.one .nudge-t>*{flex-basis:100%;padding-inline:0}
+/* Expenses: one box a day */
+[data-skin="plain"] .day-head{margin:22px 2px 8px}
+[data-skin="plain"] .day-head .label:first-child{font-size:15px;font-weight:650;letter-spacing:0}[data-skin="plain"] .day-head .label{color:var(--muted)}[data-skin="plain"] .day-head .label:first-child{color:var(--fg)}
+[data-skin="plain"] .exp{grid-template-columns:42px minmax(0,1fr) auto;background:var(--surface);border:1px solid var(--line);border-width:0 1px;border-radius:0;padding:11px 14px;min-height:66px;position:relative}
+[data-skin="plain"] :is(.day-head,.label)+.exp,[data-skin="plain"] .stack>.exp{border-top-width:1px;border-top-left-radius:14px;border-top-right-radius:14px}
+[data-skin="plain"] .exp:is(:last-child,:has(+.day-head)),[data-skin="plain"] .stack>.exp{border-bottom-width:1px;border-bottom-left-radius:14px;border-bottom-right-radius:14px}
+[data-skin="plain"] .section:not(.stack)>.exp+.exp::before{content:"";position:absolute;top:0;inset-inline:68px 0;border-top:1px solid var(--line)}
+[data-skin="plain"] .section:has(>.label+.exp){gap:0!important}[data-skin="plain"] .section>.label:has(+.exp){margin-bottom:10px}
+[data-skin="plain"] .exp .cat{width:42px;height:42px}[data-skin="plain"] .exp .cat .obj{width:42px;height:42px;border-radius:10px}
+[data-skin="plain"] .exp .t{font-size:16px}[data-skin="plain"] .exp .amt{font-size:16px}
+/* Settle up: each payment in the same kind of box */
+[data-skin="plain"] .ticket .obj{width:44px;height:44px}
+[data-skin="plain"] .ticket{background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);border-radius:14px;padding:14px;margin-top:8px}
+[data-skin="plain"] .ticket+.ticket{border-top:0}
+[data-skin="plain"] .ticket .mk{background:var(--surface)!important}
+[data-skin="plain"] .avatar{width:42px;height:42px;font-size:15px}[data-skin="plain"] .ticket{grid-template-columns:42px minmax(0,1fr) auto}
+[data-skin="plain"] .bal-bar{border-radius:3px}
+[data-skin="plain"] .foot-act{bottom:calc(66px + var(--safe-b))}
+[data-skin="plain"] .foot-act::before{background:var(--bg);border-top:1px solid var(--line);inset:-10px -16px -40px}[data-skin="plain"] .foot-act{margin-top:28px}
+[data-skin="plain"] .foot-act .btn{box-shadow:none;min-height:50px}
+[data-skin="plain"] .win{background:var(--navy);border-radius:14px;min-height:0}[data-skin="plain"] .win::after{display:none}[data-skin="plain"] .win b{font-size:30px}
+/* Charts */
+.catbars{display:grid;gap:14px;margin-top:22px}
+.catbar{display:grid;grid-template-columns:42px minmax(0,1fr);gap:0 12px;align-items:center;font-size:16px}
+.catbar .obj{width:42px;height:42px;border-radius:10px}
+.catbar .cb-t{display:flex;flex-wrap:wrap;gap:0 8px;align-items:baseline}.catbar .cb-t b{font-weight:650}.catbar .cb-t b:last-child{margin-inline-start:auto}
+.catbar i{display:block;height:10px;border-radius:0 3px 3px 0;background:var(--mark);margin-top:6px;min-width:2px}
+[data-skin="plain"] .bar{height:10px;border-radius:0 3px 3px 0;background:var(--mark)}[data-skin="plain"] .bar.share{height:10px;background:transparent;border:1.5px solid var(--muted);border-left-width:0}
+[data-skin="plain"] .legend i{background:var(--mark)}[data-skin="plain"] .legend i.o{background:transparent}
+[data-skin="plain"] .col .c{background:var(--mark);border-radius:3px 3px 0 0;max-width:40px}
+[data-skin="plain"] .cols{border-bottom:0}
+[data-skin="plain"] .wrapped-btn{background:var(--navy);border-radius:14px;min-height:0;padding:18px}[data-skin="plain"] .wrapped-btn::after{display:none}
+[data-skin="plain"] .wrapped-btn b{font-size:24px;text-transform:none;letter-spacing:-.02em;font-weight:750}
+[data-skin="plain"] .wr-card{background:var(--navy);border-radius:18px}[data-skin="plain"] .wr-card::after{display:none}
+[data-skin="plain"] .wr-big{text-transform:none;font-weight:750;letter-spacing:-.03em;line-height:1.02}[data-skin="plain"] .wr-list b{text-transform:none;font-weight:700}
+[data-skin="plain"] .plan-hero{background:var(--navy);border-radius:14px}
+/* New expense */
+[data-skin="plain"] .cat-btn{border-radius:12px;padding:8px 1px;gap:5px}[data-skin="plain"] .cat-btn .obj{width:42px;height:42px;border-radius:10px}
+[data-skin="plain"] .cat-btn[aria-pressed="true"]{box-shadow:inset 0 0 0 1.5px var(--fg)}[data-skin="plain"] .cat-btn[aria-pressed="true"] .obj{background:var(--navy);color:#fff}
+[data-skin="plain"] :is(.cur-tag,.amount-row select){border-radius:10px;box-shadow:inset 0 0 0 1px var(--line)}
+[data-skin="plain"] .face .avatar{width:50px;height:50px;font-size:17px}
+/* Tab bar: a plain strip along the bottom, in the same order as every other look */
+[data-skin="plain"] .nav{background:var(--surface);border-top:1px solid var(--line);padding:0 12px var(--safe-b);pointer-events:auto}
+[data-skin="plain"] .nav::before{display:none}
+[data-skin="plain"] .nav-in{align-items:center;gap:8px}
+[data-skin="plain"] .nav-tabs{min-height:60px;padding:0;border-radius:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+[data-skin="plain"] .nav-tabs button{border-radius:0}
+[data-skin="plain"] .nav-tabs button[aria-current="page"]{background:none;color:var(--fg);box-shadow:inset 0 3px 0 var(--fg)}
+[data-skin="plain"] .nav .fab{width:50px!important;height:48px;border-radius:12px;background:var(--accent)!important;color:var(--accent-ink)!important;box-shadow:none}
+/* The wheel */
+[data-skin="plain"] .wheel-ptr{filter:none;border-left-width:13px;border-right-width:13px;border-top:24px solid var(--fg);top:-6px}
+body:has(>#app[data-skin="plain"]) .stamp{transform:none;animation:none;border:0;border-radius:14px;padding:18px 26px;background:#15294d;color:#fff}
+body:has(>#app[data-skin="plain"]) .stamp b{font:750 30px/1.1 var(--body);letter-spacing:-.02em;text-transform:none}body:has(>#app[data-skin="plain"]) .stamp span{color:#c3cde0;font-weight:500}
+/* Small phones and longer languages */
+[data-skin="plain"] .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}[data-skin="plain"] .tile{padding:14px}[data-skin="plain"] .tile .v{font-size:clamp(19px,6.2vw,24px);font-weight:750}
+[data-skin="plain"] .duo-t .lr-s{display:block}
+@media (max-width:359px){[data-skin="plain"] .exp{grid-template-columns:36px minmax(0,1fr) auto;gap:10px;padding:10px}[data-skin="plain"] .exp .cat,[data-skin="plain"] .exp .cat .obj{width:36px;height:36px}[data-skin="plain"] .section:not(.stack)>.exp+.exp::before{inset-inline:56px 0}[data-skin="plain"] .exp .amt{font-size:15px}}
+@media (max-width:359px){[data-skin="plain"] .tile .v{font-size:17.5px}[data-skin="plain"] .card.list{padding:2px 0 2px 10px}[data-skin="plain"] .card.list .icon-btn.chev{width:36px}[data-skin="plain"] .card.list .list-row{gap:8px}}
 </style>
 </head>
 <body>
@@ -778,7 +924,7 @@ const CFG = window.TRIPTAB_CONFIG || {};
 const APP = CFG.appName || "Ted's Tab";
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const VERSION = "2.4.32";
+const VERSION = "2.4.33";
 // Stop pinch zoom from the iPhone gesture system. Double-tap zoom is stopped by touch-action in the CSS.
 document.addEventListener("gesturestart", e => e.preventDefault(), { passive: false });
 // Everything in a trip is typed by people who hold the trip code, so nothing from the database goes on screen unchecked.
@@ -889,7 +1035,7 @@ const LOOKS = {
 // A calm look has two shades, one for each half of the day. Whoever asks for its tint gets the right one.
 const DIM = "46,38,31", darkNow = () => { const t = document.documentElement.dataset.theme; return t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; };
 for (const L of Object.values(LOOKS)) if (L.calm) { L.day = L.tint; Object.defineProperty(L, "tint", { get: () => darkNow() ? DIM : L.day }); }
-const SKINS = [...Object.entries(LOOKS).map(([k, L]) => [k, L.name]), ["desert", TT("Desert")]];
+const SKINS = [["plain", TT("Plain")], ...Object.entries(LOOKS).map(([k, L]) => [k, L.name]), ["desert", TT("Desert")]];
 const mixHex = (a, b, p) => "#" + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * p + parseInt(b.slice(i, i + 2), 16) * (1 - p)).toString(16).padStart(2, "0")).join("");
 function lookCss() {
   // By day a calm look is dark ink on a pale picture: the glass, the lettering's shadow and the main button turn around. After dark they turn back, and the picture is dimmed.
@@ -922,7 +1068,7 @@ function lookFonts(keys) {
 }
 // A picture. Drawn in the same frame as the text around it, so screen updates never flash. If the file is missing, the gradient shows.
 const ART = "skins/art/";
-const artImg = (k, kind, lazy) => LOOKS[k] ? `<img class="art" src="${ART}${k}-${kind}.webp" alt="" decoding="sync"${lazy && !artSeen.has(k + kind) ? ' loading="lazy"' : ""} data-art="${k + kind}">` : "";
+const artImg = (k, kind, lazy) => k === "plain" && kind === "mini" ? PLAIN_ART : LOOKS[k] ? `<img class="art" src="${ART}${k}-${kind}.webp" alt="" decoding="sync"${lazy && !artSeen.has(k + kind) ? ' loading="lazy"' : ""} data-art="${k + kind}">` : "";
 const artSeen = new Set();
 addEventListener("load", e => { const a = e.target?.dataset?.art; if (a) artSeen.add(a); }, true);
 addEventListener("error", e => { if (e.target?.dataset?.art) e.target.remove(); }, true);
@@ -1718,7 +1864,7 @@ function render() {
   if (!S.ready) return;
   const app = $("#app");
   const k = S.view === "trip" && S.trip ? skinOf(S.trip) : "";
-  $('meta[name="theme-color"]').content = LOOKS[k] ? `rgb(${LOOKS[k].tint})` : S.view === "trip" ? "#5c2212" : LOOKS[topSkin()] ? `rgb(${LOOKS[topSkin()].tint})` : "#5c2212";
+  $('meta[name="theme-color"]').content = LOOKS[k] ? `rgb(${LOOKS[k].tint})` : (k || topSkin()) === "plain" ? "#15294d" : S.view === "trip" ? "#5c2212" : LOOKS[topSkin()] ? `rgb(${LOOKS[topSkin()].tint})` : "#5c2212";
   if (k) { app.dataset.skin = k; lookFonts([k]); app.innerHTML = renderTrip(); readyGame(); }
   else { delete app.dataset.skin; lookFonts(S.tripIds.length ? S.tripIds.map(id => S.trips[id] && skinOf(S.trips[id])).filter(Boolean) : ["passport"]); app.innerHTML = renderHome(); setTimeout(refreshCardBalances); }
   hangSigns(); eggSquare(); potLow();
@@ -1751,9 +1897,26 @@ function refreshCardBalances() {
     for (const c of ["people", "expenses", "payments"]) unsubs.push(S.store.sub(`trips/${id}/${c}`, docs => { if (got[c]) return; got[c] = docs; done(); }, () => { cardBal[id] = { fresh: true, none: true }; }));
   }
 }
+// Plain look: one solid shape per category, drawn on a 24 grid
+const FLAT = (() => { const s = d => `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${d}</svg>`, cut = 'fill="var(--tile)"'; return {
+  Food: s('<path d="M5.6 2.5a.9.9 0 011.8 0V7h1V2.5a.9.9 0 011.8 0v5.8a2.9 2.9 0 01-1.8 2.7v9.6a1.4 1.4 0 01-2.8 0V11a2.9 2.9 0 01-1.8-2.7V2.5a.9.9 0 011.8 0V7h0zM18.8 3v17.6a1.4 1.4 0 01-2.8 0v-6h-1.6a.9.9 0 01-.9-.9V8.200c0-3.300 1.800-5.900 4.300-6.200.600 0 1 .400 1 1z"/>'),
+  Drinks: s('<path d="M5 7.500h11V20a2 2 0 01-2 2H7a2 2 0 01-2-2z"/><path d="M16 10h1.500a2.500 2.500 0 012.500 2.500v3a2.500 2.500 0 01-2.500 2.500H16" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 5.500A2.500 2.500 0 016.700 3a3.300 3.300 0 015.800-.300A2.700 2.700 0 0117 5v1a1.500 1.500 0 01-1.500 1.500h-10A1.500 1.500 0 014 6z"/><path ' + cut + ' d="M8 11h1.500v7H8zM11.500 11H13v7h-1.500z"/>'),
+  Lodging: s('<path d="M2 5a1.200 1.200 0 012.400 0v8H22v6.500a1.200 1.200 0 01-2.400 0V17.500H4.400v2a1.200 1.200 0 01-2.400 0z"/><circle cx="7.800" cy="9.300" r="2.200"/><path d="M11.500 7H18a4 4 0 014 4v.800H11.500z"/>'),
+  Transport: s('<path d="M6.700 4h10.600a2 2 0 011.900 1.300L21 10.400a2 2 0 011 1.700V17a1 1 0 01-1 1h-.500v1.500a1.500 1.500 0 01-3 0V18h-11v1.500a1.500 1.500 0 01-3 0V18H3a1 1 0 01-1-1v-4.900a2 2 0 011-1.700l1.800-5.100A2 2 0 016.700 4z"/><path ' + cut + ' d="M7 6h10l1.400 4H5.600z"/><circle ' + cut + ' cx="6" cy="14" r="1.400"/><circle ' + cut + ' cx="18" cy="14" r="1.400"/>'),
+  Activities: s('<path d="M3.500 5.500h17A1.500 1.500 0 0122 7v2.700a2.400 2.400 0 000 4.600V17a1.500 1.500 0 01-1.500 1.500h-17A1.500 1.500 0 012 17v-2.700a2.400 2.400 0 000-4.600V7a1.500 1.500 0 011.500-1.500z"/><path ' + cut + ' d="M12 7.800l1.300 2.700 3 .400-2.200 2.100.500 2.900L12 14.500l-2.600 1.400.500-2.900-2.200-2.100 3-.400z"/>'),
+  Groceries: s('<path d="M7 9l3.500-6 1.700 1L9.300 9h5.400l-2.900-5 1.700-1L17 9h4a1 1 0 011 1.200l-1.900 9.200A2 2 0 0118.100 21H5.900a2 2 0 01-2-1.600L2 10.200A1 1 0 013 9z"/><path ' + cut + ' d="M7.500 12H9v6H7.500zM11.250 12h1.500v6h-1.500zM15 12h1.500v6H15z"/>'),
+  Tips: s('<ellipse cx="9" cy="6" rx="6.500" ry="3"/><path d="M2.500 8.500C4 9.800 6.400 10.400 9 10.400s5-.600 6.500-1.900v1.700c-2.700.300-5 1.200-6.100 2.600H9c-3.600 0-6.500-1.300-6.500-3zM2.500 12.700c1.400 1.200 3.600 1.800 6 1.900v3.300c-3.400-.100-6-1.400-6-3z"/><ellipse cx="16" cy="13.500" rx="6" ry="2.800"/><path d="M10 16c1.400 1.100 3.600 1.700 6 1.700s4.600-.600 6-1.700v2.200c0 1.600-2.700 2.800-6 2.800s-6-1.200-6-2.800z"/>'),
+  Deposit: s('<path d="M4 4.500h16A2 2 0 0122 6.500V8H2V6.500a2 2 0 012-2zM2 11h20v6.500a2 2 0 01-2 2H4a2 2 0 01-2-2z"/><path ' + cut + ' d="M5 14.500h5V16H5z"/>'),
+  Gift: s('<path d="M3 7h18a1 1 0 011 1v3h-9V8.500h-2V11H2V8a1 1 0 011-1zM3.500 12.500H11V21H5a1.500 1.500 0 01-1.500-1.500zM13 12.500h7.500v7A1.500 1.500 0 0119 21h-6z"/><path d="M12 7C10.800 3.500 9.300 2.500 7.800 2.600 5.600 2.700 5.400 6 7.500 6.700M12 7c1.200-3.500 2.700-4.500 4.200-4.400 2.200.100 2.400 3.400.300 4.100" fill="none" stroke="currentColor" stroke-width="1.800"/>'),
+  Other: s('<circle cx="5" cy="12" r="2.300"/><circle cx="12" cy="12" r="2.300"/><circle cx="19" cy="12" r="2.300"/>'),
+  pot: s('<path d="M7 2.500h10a1 1 0 011 1V6H6V3.500a1 1 0 011-1zM6.500 7.500h11C19.700 9 21 11 21 13.500V19a2.500 2.500 0 01-2.500 2.500h-13A2.500 2.500 0 013 19v-5.500C3 11 4.300 9 6.500 7.500z"/><circle ' + cut + ' cx="12" cy="14.500" r="4"/><circle cx="12" cy="14.500" r="2.200"/>')
+}; })();
+// The small preview in Pick a look
+const PLAIN_ART = '<svg viewBox="0 0 160 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M16 26h34M110 26h34" stroke="#c3cde0" stroke-width="6" stroke-linecap="round"/><path d="M60 26h40" stroke="#c3cde0" stroke-width="2" stroke-dasharray="4 4"/><path d="M12 46h136" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-dasharray="5 4"/><path d="M16 60h84v8H16zM16 73h54v8H16z" fill="#8fb0ea"/><rect x="118" y="58" width="26" height="24" rx="6" fill="#e2622a"/></svg>';
+const isPlain = () => !!S.trip && S.view === "trip" && skinOf(S.trip) === "plain";
 // A 3D object for each category. If the picture is missing, the line icon shows instead.
 const OBJ = { Food: "food", Drinks: "drinks", Lodging: "lodging", Transport: "transport", Activities: "activities", Groceries: "groceries", Tips: "tips", Deposit: "deposit", Gift: "gift", Other: "other", pot: "pot" };
-const obj = (k, size = 50) => `<img class="obj" src="icons/${OBJ[k] || "other"}.webp" width="${size}" height="${size}" alt="" decoding="sync" data-obj="${esc(OBJ[k] ? k : "Other")}">`;
+const obj = (k, size = 50) => isPlain() ? `<span class="obj flat" style="--s:${size}px">${FLAT[k] || FLAT.Other}</span>` : `<img class="obj" src="icons/${OBJ[k] || "other"}.webp" width="${size}" height="${size}" alt="" decoding="sync" data-obj="${esc(OBJ[k] ? k : "Other")}">`;
 addEventListener("error", e => { const k = e.target?.dataset?.obj; if (k) { const s = document.createElement("span"); s.className = "obj"; s.innerHTML = ICON.cat[k] || ""; e.target.replaceWith(s); } }, true);
 function cardFigure(id) {
   const c = cardBal[id]?.fresh ? cardBal[id] : LS.get("cardbal:" + id, null);
@@ -1774,7 +1937,7 @@ function renderHome() {
   // The trip you are on leads. Otherwise the newest one does.
   const now = trips.find(t => t.start && t.end && t.start <= todayISO() && t.end >= todayISO()) || trips[0], rest = trips.filter(t => t !== now);
   const notes = installTip + localNote + phoneOnlyBanner(), tiles = l => l.length ? `<div class="home-tiles">${l.map(t => tripCard(t)).join("")}</div>` : "";
-  return `<div class="wrap home"><div class="home-top"><div class="brand">${esc(APP)}</div><span class="pic" data-skin="${now ? skinOf(now) : "passport"}" style="background:none;overflow:visible"><button class="icon-btn" data-act="settings" aria-label="${TT("Settings")}">${ICON.gear}</button></span></div>
+  return `<div class="wrap home"${now && skinOf(now) === "plain" ? ' data-skin="plain"' : ""}><div class="home-top"><div class="brand">${esc(APP)}</div><span class="pic" data-skin="${now ? skinOf(now) : "passport"}" style="background:none;overflow:visible"><button class="icon-btn" data-act="settings" aria-label="${TT("Settings")}">${ICON.gear}</button></span></div>
     ${now ? tripCard(now, true) : `<div class="home-new pic" data-skin="passport">${artImg("passport", "stage")}${waiting ? `<h3>${TT("Opening {0} trip{1}", [waiting, waiting === 1 ? "" : "s"])}</h3><p>${TT("If the signal is weak, {0} up when it is back. Nothing is lost.", [waiting === 1 ? TT("it shows") : TT("they show")])}</p>` : S.deleting ? `<h3>${esc(APP)}</h3>` : `<h3>${TT("Snap it, split it, settle it.")}</h3><p>${TT("No trips yet. Start one, join a friend's with their trip code, or bring in an old spreadsheet.")}</p>`}</div>`}
     ${S.deleting ? `<div class="card"><b>${TT("Deleting {0}", [esc(S.trips[S.deleting]?.name || TT("the trip"))])}</b><div class="muted" style="font-size:var(--fs-sm)">${TT("Waiting for the server to confirm. It finishes by itself when there is signal.")}</div></div>` : ""}
     ${now && waiting ? `<div class="card"><b>${TT("Opening {0} more trip{1}", [waiting, waiting === 1 ? "" : "s"])}</b><div class="muted" style="font-size:var(--fs-sm)">${TT("If the signal is weak, {0} up when it is back. Nothing is lost.", [waiting === 1 ? TT("it shows") : TT("they show")])}</div></div>` : ""}
@@ -1822,9 +1985,10 @@ function renderTrip() {
   // The picture runs edge to edge under the buttons, with the trip's name in the look's lettering and your figure on glass
   const header = `<header class="pass pic" style="--hz:${nameSize(t.name)}">${artImg(k, "stage")}
     <div class="top-actions">${back}${acts}</div>
-    <div class="hero-cap">
+    <div class="hero-cap">${k === "plain" && t.from && t.to ? `
+      <div class="route"><span>${esc(t.from)}</span>${ICON.plane}<span>${esc(t.to)}</span></div>` : ""}
       <h1>${esc(t.name)}</h1>
-      <div class="hero-meta num">${[esc(dateSpan(t.start, t.end)), `${S.people.length} ${S.people.length === 1 ? TT("person") : TT("people")}`, t.from && t.to ? TT("{0} to {1}", [esc(t.from), esc(t.to)]) : ""].filter(Boolean).join("<i>·</i>")}</div>
+      <div class="hero-meta num">${[esc(dateSpan(t.start, t.end)), `${S.people.length} ${S.people.length === 1 ? TT("person") : TT("people")}`, k !== "plain" && t.from && t.to ? TT("{0} to {1}", [esc(t.from), esc(t.to)]) : ""].filter(Boolean).join("<i>·</i>")}</div>
     </div>
     ${noStub ? "" : `<div class="pass-stub glass">
       ${myBal == null ? `<div><span class="k">${TT("Trip code")}</span><div class="big">${esc(S.tripId)}</div></div>` : `<div style="min-width:0"><span class="k">${esc(stub.cents ? stub.label : TT("All square"))}</span><div class="big num">${fmt(Math.abs(stub.cents) / 100, cur)}</div>${stub.split ? `<div class="split num">${esc(stub.split)}</div>` : ""}</div>`}
@@ -2186,8 +2350,10 @@ function renderStats(bal) {
   const cell = ([c, v], l, size) => `<div class="cell" style="background:${TINT[c] || TINT.Other}">${obj(c, size)}<span>${esc(CT(c))}, ${Math.round(v / (total || 1) * 100)}%</span><b>${fmt(v, cur, { whole: true })}</b></div>`;
   const line = (l, h, size) => l.length ? `<div style="grid-template-columns:${l.map(c => `minmax(${l.length > 2 ? 27 : 34}%,${Math.max(1, Math.round(c[1] / (sum(l) || 1) * 100))}fr)`).join(" ")};min-height:${h}px">${l.map(c => cell(c, l, size)).join("")}</div>` : "";
   const map = `<div class="map">${line(big, 200, 104)}${line(next, 124, 64)}</div>${left.length ? `<p class="muted num" style="margin:10px 2px 0;font-size:15px">${TT("Also {0}.", [left.map(([c, v]) => `${esc(CT(c))} ${fmt(v, cur, { whole: true })}`).join(", ")])}</p>` : ""}`;
+  // Plain look: every category as a bar, longest first, all in one color because the name and the figure are right there
+  const flatCats = () => `<div class="catbars">${cats.map(([c, v]) => `<div class="catbar">${obj(c, 50)}<div><div class="cb-t"><b>${esc(CT(c))}</b><span class="muted num">${Math.round(v / (total || 1) * 100)}%</span><b class="num">${fmt(v, cur)}</b></div><i style="width:${Math.max(0, v) / Math.max(1, cats[0][1]) * 100}%"></i></div></div>`).join("")}</div>`;
   return `<div class="lead-fig"><span class="lead">${TT("Trip total")}</span><span class="big-num num">${fmt(total, cur, { whole: total > 99999 })}</span><span class="lead num">${TT("{0} per person, {1} per person per day", [fmt(S.people.length ? total / S.people.length : 0, cur, { whole: true }), fmt(S.people.length ? total / S.people.length / nDays : 0, cur, { whole: true })])}</span></div>
-    ${map}
+    ${isPlain() ? flatCats() : map}
     ${you}${budgetTile()}
     <div class="section"><div class="section-head" style="flex-wrap:wrap"><span class="label">${TT("Paid so far vs fair share")}</span><div class="legend"><span>${TT("<i></i>Paid")}</span><span><i class="o"></i>${TT("Share", null, "legend")}</span></div></div><div class="bars">${ps}</div></div>
     ${dayKeys.length ? `<div class="section"><span class="label">${TT("By day")}</span><div class="cols">${dayKeys.map(d => `<div class="col"><span class="num" style="font-size:13px">${byDay[d] ? fmt(byDay[d], cur, { whole: true }) : ""}</span><div class="c" style="height:${Math.max(0, byDay[d] || 0) / maxD * 100}%"></div><span>${esc(new Date(d + "T12:00:00").toLocaleDateString(LOC, { weekday: "short", day: "numeric" }))}</span></div>`).join("")}</div></div>` : ""}
@@ -3704,7 +3870,7 @@ function eggReady(id, was, t) {
 const notYours = msg => { if (eggOnce("busy")) egg("busy"); toast(msg); };
 // 10. Hold a finger on the trip picture to hear the place
 const PLACE = { riviera: "sea", girls: "sea", cruise: "sea", tropical: "sea", camping: "night", hunting: "night", safari: "night", guys: "night", fishing: "night", passport: "cabin", roadtrip: "road", alpine: "wind", golf: "wind", desert: "wind", sand: "sea", abacus: "wind" };
-const CALM = ["sand", "abacus"];  // these stay quiet
+const CALM = ["sand", "abacus", "plain"];  // these stay quiet
 let held = 0, holdT = 0, holdB = null, holdAt = null;
 const holdEnd = () => { clearTimeout(holdT); holdAt = null; if (holdB) { held = Date.now(); holdB.stop(); holdB = null; } };
 document.addEventListener("pointerdown", e => {
@@ -4268,7 +4434,8 @@ function openLooks(now, choose) {
   lookFonts(Object.keys(LOOKS));
   const calm = k => !!LOOKS[k]?.calm;
   const row = ([k, n]) => `<button type="button" class="look" data-skin="${k}" data-skin-pick="${k}" aria-pressed="${k === now}"><span class="pic">${artImg(k, "mini", true)}<b>${esc(n)}</b></span><small>${esc(LOOKS[k]?.game || TT("Classic wheel"))}</small></button>`;
-  openSheet(`${sheetHead(TT("Pick a look"))}<p class="muted" style="margin:0 0 14px">${TT("The picture, the lettering and the game that picks who buys. Everyone on the trip sees it.")}</p>${[[TT("Calm"), calm], [TT("All the others"), k => !calm(k)]].map(([h, f]) => `<h3 class="group-h">${h}</h3>${h === TT("Calm") ? '<p class="muted" style="margin:5px 0 14px">' + TT("Two soft sounds, no music, no signs. You can play with them while you wait.") + '</p>' : ""}<div class="looks">${SKINS.filter(([k]) => f(k)).map(row).join("")}</div>`).join("")}`, { onMount(sh) {
+  const plain = k => k === "plain";
+  openSheet(`${sheetHead(TT("Pick a look"))}<p class="muted" style="margin:0 0 14px">${TT("The picture, the lettering and the game that picks who buys. Everyone on the trip sees it.")}</p>${[[TT("Simple"), plain], [TT("Calm"), calm], [TT("All the others"), k => !calm(k) && !plain(k)]].map(([h, f]) => `<h3 class="group-h">${h}</h3>${h === TT("Simple") ? '<p class="muted" style="margin:5px 0 14px">' + TT("No pictures, no 3D, no signs. Just the numbers.") + '</p>' : ""}${h === TT("Calm") ? '<p class="muted" style="margin:5px 0 14px">' + TT("Two soft sounds, no music, no signs. You can play with them while you wait.") + '</p>' : ""}<div class="looks">${SKINS.filter(([k]) => f(k)).map(row).join("")}</div>`).join("")}`, { onMount(sh) {
     sh.querySelectorAll("[data-skin-pick]").forEach(b => b.onclick = () => { closeSheet(); choose(b.dataset.skinPick); });
     sh.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: "center" });
   } });
@@ -4316,6 +4483,14 @@ function openWheel(note = "") {
     const rim = v("--hero-a") || "#13294b", ink = v("--hero-ink") || "#ffffff", acc = v("--accent") || "#c94f0c";
     const disp = v("--display") || '"Big Shoulders Display", Impact, sans-serif', dw = v("--display-w") || "800";
     ctx.clearRect(0, 0, 640, 640);
+    if (isPlain()) {  // flat colors, a line between them, a plain hub
+      ctx.save(); ctx.translate(c, c); ctx.rotate(rot);
+      const edge = v("--bg"), many = units.length > 8;
+      for (const s of segs) { if (s.end - s.start < .001) continue; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, R, s.start, s.end); ctx.closePath(); ctx.fillStyle = s.color; ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = 5; ctx.stroke(); }
+      for (const s of segs) { if (s.end - s.start <= .12) continue; ctx.save(); ctx.rotate((s.start + s.end) / 2); ctx.fillStyle = "#fff"; ctx.textAlign = "right"; ctx.textBaseline = "middle"; ctx.font = `700 ${many ? 28 : 36}px "Hanken Grotesk", Arial, sans-serif`; ctx.fillText([...String(s.u.label)].slice(0, 14).join(""), R - 24, 2, R - 100); ctx.restore(); }
+      ctx.restore(); ctx.beginPath(); ctx.arc(c, c, 46, 0, TAU); ctx.fillStyle = edge; ctx.fill(); ctx.beginPath(); ctx.arc(c, c, 36, 0, TAU); ctx.fillStyle = v("--navy"); ctx.fill();
+      return;
+    }
     ctx.save(); ctx.translate(c, c);
     ctx.save(); ctx.shadowColor = "rgba(0,0,0,.30)"; ctx.shadowBlur = 26; ctx.shadowOffsetY = 10;
     ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.fillStyle = rim; ctx.fill(); ctx.restore();
@@ -4481,11 +4656,11 @@ async function shareCard(c, sh) {
   const W = 1080, H = 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const x = cv.getContext("2d");
   const cs = getComputedStyle(sh), v = n => cs.getPropertyValue(n).trim();
   const g = x.createLinearGradient(0, 0, W * .6, H); g.addColorStop(0, v("--hero-a")); g.addColorStop(1, v("--hero-b")); x.fillStyle = g; x.fillRect(0, 0, W, H);
-  const L = LOOKS[skinOf(S.trip)], disp = L ? `"${L.font}"` : '"Big Shoulders Display"', dw = L ? L.weight || 400 : 800, ds = L ? L.size * .82 : 1, up = s => L ? String(s) : String(s).toUpperCase();
+  const L = LOOKS[skinOf(S.trip)], pl = isPlain(), disp = L ? `"${L.font}"` : pl ? '"Hanken Grotesk"' : '"Big Shoulders Display"', dw = L ? L.weight || 400 : 800, ds = L ? L.size * .82 : pl ? .78 : 1, up = s => L || pl ? String(s) : String(s).toUpperCase();
   await Promise.all(['600 34px "Hanken Grotesk"', '500 50px "Hanken Grotesk"', `${dw} 64px ${disp}`].map(f => document.fonts.load(f).catch(() => {}))); // a picture drawn before a font arrives would come out in Arial
   const art = L && await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = `${ART}${skinOf(S.trip)}-stage.webp`; });
   if (art) { const f = Math.max(W / art.width, H / art.height), w = art.width * f; x.drawImage(art, (W - w) * parseFloat(L.px) / 100, 0, w, art.height * f); const s = x.createLinearGradient(0, 0, 0, H); for (const [a, b] of L.calm ? [[0, .8], [1, .84]] : [[0, .54], [.2, .22], [.46, .32], [.66, .54], [1, .88]]) s.addColorStop(a, `rgba(${L.tint},${b})`); x.fillStyle = s; x.fillRect(0, 0, W, H); if (!L.calm) { x.shadowColor = "rgba(0,0,0,.62)"; x.shadowBlur = 30; x.shadowOffsetY = 4; } }
-  if (!L) { x.globalAlpha = .35; x.strokeStyle = v("--accent"); x.lineWidth = 80; x.beginPath(); x.arc(W - 40, H - 40, 260, 0, Math.PI * 2); x.stroke(); x.globalAlpha = 1; }
+  if (!L && !pl) { x.globalAlpha = .35; x.strokeStyle = v("--accent"); x.lineWidth = 80; x.beginPath(); x.arc(W - 40, H - 40, 260, 0, Math.PI * 2); x.stroke(); x.globalAlpha = 1; }
   const ink = v("--hero-ink"), muted = v("--hero-muted");
   x.fillStyle = muted; x.font = '600 34px "Hanken Grotesk", Arial, sans-serif'; const kt = c.k.toUpperCase().split("").join(String.fromCharCode(8202));
   if (art) { const kw = x.measureText(kt).width; x.save(); x.shadowColor = "transparent"; x.beginPath(); x.roundRect ? x.roundRect(64, 92, kw + 52, 70, 24) : x.rect(64, 92, kw + 52, 70); x.fillStyle = `rgba(${L.tint},.62)`; x.fill(); x.strokeStyle = "rgba(255,255,255,.26)"; x.lineWidth = 2; x.stroke(); x.restore(); }
