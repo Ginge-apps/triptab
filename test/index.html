@@ -593,6 +593,7 @@ button{text-align:inherit}
 .home-tiles .trip-card .m{margin:0 0 4px;font-size:14px;white-space:normal}
 .home-tiles .trip-card .bal{padding:0;margin-top:5px;font-size:14px;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;text-shadow:0 1px 5px rgba(0,0,0,.7)}
 .home-tiles .trip-card:only-child{grid-column:1/-1}
+.home-pic{display:block;min-height:44px;margin:4px 16px -8px auto;padding:0 4px;font-size:var(--fs-sm);color:var(--fg)}
 .home-act{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
 .home-act .link{grid-column:1/-1;justify-self:center;color:var(--fg)}
 .home-new{min-height:clamp(380px,60svh,540px);padding:120px 20px 28px;display:flex;flex-direction:column;justify-content:flex-end;gap:10px}
@@ -924,7 +925,7 @@ const CFG = window.TRIPTAB_CONFIG || {};
 const APP = CFG.appName || "Ted's Tab";
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const VERSION = "2.4.33";
+const VERSION = "2.4.35";
 // Stop pinch zoom from the iPhone gesture system. Double-tap zoom is stopped by touch-action in the CSS.
 document.addEventListener("gesturestart", e => e.preventDefault(), { passive: false });
 // Everything in a trip is typed by people who hold the trip code, so nothing from the database goes on screen unchecked.
@@ -1026,7 +1027,7 @@ const LOOKS = {
   arcade: { name: TT("Arcade night"), font: "Jersey 15", size: 1.6, tone: ["#ffd93b", "#2a0a52"], text: ["#806b06", "#ffd93b"], tint: "34,10,78", glass: 0.5, px: "50%", game: TT("Claw machine"), picker: "claw", title: TT("Play till you pay"), go: TT("Drop the claw"), win: TT("got grabbed and buys"), lift: [70, 60] },
   gameday: { name: TT("Game Day"), font: "Graduate", size: 0.95, tone: ["#ffc53a", "#0c1840"], text: ["#8a6605", "#ffc53a"], tint: "12,24,68", glass: 0.5, px: "50%", game: TT("Bobbleheads"), picker: "nod", title: TT("Who's buying?"), go: TT("Ask them"), win: TT("nodded yes and buys"), lift: [70, 60] },
   cruise: { name: TT("Cruise"), font: "Sansita Swashed", weight: 800, size: 0.92, also: ["Hanken Grotesk:wght@400..900"], tone: ["#1fc9bf", "#04282e"], text: ["#087973", "#1fc9bf"], tint: "5,42,58", glass: 0.5, px: "50%", game: TT("Ducks overboard"), picker: "ducks", title: TT("First one overboard buys"), go: TT("Hit rough water"), win: TT("went overboard and buys"), lift: [0, 60] },
-  camping: { name: TT("Family camping"), font: "Ranchers", size: 0.98, tone: ["#ffa62b", "#2a1203"], text: ["#9a6004", "#ffa62b"], tint: "14,20,54", glass: 0.5, px: "50%", game: TT("Marshmallow roast"), picker: "campfire", title: TT("First to catch fire buys the ice cream"), go: TT("Light the fire"), win: TT("caught fire. Ice cream is on them"), lift: [40, 70], low: [26, 0], log: ["Food", TT("Ice cream")] },
+  camping: { name: TT("Family camping"), font: "National Park", weight: 800, size: 0.98, tone: ["#ff9e6d", "#2b1208"], text: ["#ac531f", "#ff9e6d"], tint: "18,32,54", glass: 0.5, px: "50%", game: TT("Last light on"), picker: "lights", title: TT("Last light on buys breakfast"), go: TT("Lights out"), win: TT("Last light on. Breakfast is on them"), lift: [40, 60], low: [26, 44], log: ["Food", TT("Camp breakfast")], hold: 1.9 },
   singles: { name: TT("Singles"), font: "Leckerli One", size: 0.98, also: ["Oswald:wght@600", "Hanken Grotesk:wght@400..900"], tone: ["#ff6a62", "#2b0410"], text: ["#c63333", "#fe7b72"], tint: "24,14,62", glass: 0.5, px: "50%", game: TT("Pigeon with an arrow"), picker: "cupid", title: TT("Whoever's heart pops buys the round"), go: TT("Release the pigeon"), win: TT("fell for it and buys"), lift: [40, 60], hold: 1.6 },
   tropical: { name: TT("Tropical"), font: "Spicy Rice", size: 0.98, tone: ["#ffc52e", "#3b1d02"], text: ["#896703", "#ffc52e"], tint: "3,50,64", glass: 0.62, shade: 1.2, px: "50%", game: TT("Limbo"), picker: "limbo", title: TT("Knock the bar down and you buy"), go: TT("Start the limbo"), win: TT("knocked it down and buys"), lift: [30, 62], low: [34, 38] },
   abacus: { name: TT("Abacus"), calm: true, font: "Marcellus", size: 1.04, tone: ["#6a4a34", "#fff8ee"], text: ["#6a4a34", "#af8b73"], tint: "236,228,216", px: "50%", game: TT("Wooden beads, soft clicks"), picker: "abacus", title: TT("Last bead left buys"), go: TT("Let them slide"), win: TT("has the last bead and buys"), lift: [82, 60] },
@@ -1320,19 +1321,31 @@ window.__math = { shareMap, payerMap, computeBalances, settlePlan, expTotal, cen
 /* ===================== Sound and voice ===================== */
 let AC;
 function ac() { try { AC ||= new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); } catch {} return AC; }
-function blip(f, t0, dur, type = "sine", vol = .15, f2) {
+// Soft notes: a round tone with a quiet overtone that dies first, the sharp top taken off, and a small room behind it
+let softOut;
+function softBus(c) {
+  if (softOut?.context === c) return softOut;
+  const lp = c.createBiquadFilter(), d = c.createDelay(.5), fb = c.createGain(), wet = c.createGain();
+  lp.type = "lowpass"; lp.frequency.value = 2200; lp.Q.value = .3; d.delayTime.value = .085; fb.gain.value = .3; wet.gain.value = .22;
+  lp.connect(c.destination); lp.connect(d); d.connect(fb).connect(d); d.connect(wet).connect(c.destination);
+  return softOut = lp;
+}
+function soft(f, at, dur, vol, to) {
   const c = ac(); if (!c) return;
-  const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + t0;
-  o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.linearRampToValueAtTime(f2, t + dur);
-  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
-  o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + .05);
+  const bus = softBus(c), t = c.currentTime + at;
+  for (const [k, v, l] of [[1, 1, 1], [2, .16, .45]]) {
+    const o = c.createOscillator(), g = c.createGain();
+    o.frequency.setValueAtTime(f * k, t); if (to) o.frequency.linearRampToValueAtTime(to * k, t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * v, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + dur * l);
+    o.connect(g).connect(bus); o.start(t); o.stop(t + dur * l + .05);
+  }
 }
 const SFX = {
-  add() { blip(784, 0, .16, "triangle", .13); blip(1175, .07, .26, "triangle", .11); },
-  big() { [523, 659, 784, 1047].forEach((f, i) => blip(f, i * .1, .2, "sawtooth", .05)); blip(1047, .42, .6, "square", .05); blip(1568, .42, .6, "sine", .05); },
-  sad() { [392, 370, 349, 294].forEach((f, i) => blip(f, i * .4, i === 3 ? .9 : .42, "sawtooth", .07, f * .97)); },
-  paid() { blip(880, 0, .12, "triangle", .15); blip(1175, .1, .14, "triangle", .15); blip(1760, .22, .4, "triangle", .12); },
-  ping() { blip(1568, 0, .16, "sine", .07); }
+  add() { soft(392, 0, .5, .16); soft(587, .09, .75, .14); },
+  big() { [262, 330, 392, 523].forEach((f, i) => soft(f, i * .12, .7, .1)); [392, 523, 659].forEach(f => soft(f, .52, 1.3, .055)); },
+  sad() { [392, 370, 349, 294].forEach((f, i) => soft(f, i * .4, i === 3 ? 1.1 : .5, .11, f * .97)); },
+  paid() { soft(440, 0, .5, .15); soft(587, .11, .6, .15); soft(880, .24, 1, .1); },
+  ping() { soft(659, 0, .6, .11); }
 };
 function sfx(name) { if (S.settings.sound) try { if (retroOn()) { const b = eggBench(); if (b) RETRO[name](b); } else if ((name === "add" || name === "drinks") && lateNow()) egg("night", { first: eggOnce("night") }); else if (!skinClip(name)) SFX[{ pay: "paid", pot: "paid", drinks: "add" }[name] || name]?.(); } catch {} }
 /* v2.4.15: a roast lands the joke first, then a short beat, then the money as its own line ("Pay up. 200 dollars. Scott.").
@@ -1938,7 +1951,7 @@ function renderHome() {
   const now = trips.find(t => t.start && t.end && t.start <= todayISO() && t.end >= todayISO()) || trips[0], rest = trips.filter(t => t !== now);
   const notes = installTip + localNote + phoneOnlyBanner(), tiles = l => l.length ? `<div class="home-tiles">${l.map(t => tripCard(t)).join("")}</div>` : "";
   return `<div class="wrap home"${now && skinOf(now) === "plain" ? ' data-skin="plain"' : ""}><div class="home-top"><div class="brand">${esc(APP)}</div><span class="pic" data-skin="${now ? skinOf(now) : "passport"}" style="background:none;overflow:visible"><button class="icon-btn" data-act="settings" aria-label="${TT("Settings")}">${ICON.gear}</button></span></div>
-    ${now ? tripCard(now, true) : `<div class="home-new pic" data-skin="passport">${artImg("passport", "stage")}${waiting ? `<h3>${TT("Opening {0} trip{1}", [waiting, waiting === 1 ? "" : "s"])}</h3><p>${TT("If the signal is weak, {0} up when it is back. Nothing is lost.", [waiting === 1 ? TT("it shows") : TT("they show")])}</p>` : S.deleting ? `<h3>${esc(APP)}</h3>` : `<h3>${TT("Snap it, split it, settle it.")}</h3><p>${TT("No trips yet. Start one, join a friend's with their trip code, or bring in an old spreadsheet.")}</p>`}</div>`}
+    ${now ? tripCard(now, true) + (now.createdBy === S.uid || S.store.mode === "local" ? `<button class="link home-pic" data-act="home-look" data-id="${esc(now.id)}">${skinOf(now) === "plain" ? TT("Pick a picture for this trip") : TT("Change this picture")}</button>` : "") : `<div class="home-new pic" data-skin="passport">${artImg("passport", "stage")}${waiting ? `<h3>${TT("Opening {0} trip{1}", [waiting, waiting === 1 ? "" : "s"])}</h3><p>${TT("If the signal is weak, {0} up when it is back. Nothing is lost.", [waiting === 1 ? TT("it shows") : TT("they show")])}</p>` : S.deleting ? `<h3>${esc(APP)}</h3>` : `<h3>${TT("Snap it, split it, settle it.")}</h3><p>${TT("No trips yet. Start one, join a friend's with their trip code, or bring in an old spreadsheet.")}</p>`}</div>`}
     ${S.deleting ? `<div class="card"><b>${TT("Deleting {0}", [esc(S.trips[S.deleting]?.name || TT("the trip"))])}</b><div class="muted" style="font-size:var(--fs-sm)">${TT("Waiting for the server to confirm. It finishes by itself when there is signal.")}</div></div>` : ""}
     ${now && waiting ? `<div class="card"><b>${TT("Opening {0} more trip{1}", [waiting, waiting === 1 ? "" : "s"])}</b><div class="muted" style="font-size:var(--fs-sm)">${TT("If the signal is weak, {0} up when it is back. Nothing is lost.", [waiting === 1 ? TT("it shows") : TT("they show")])}</div></div>` : ""}
     ${tiles(rest.slice(0, 2))}
@@ -2409,6 +2422,7 @@ const ACT = {
   "copy-install-link": () => copyInstallLink(),
   home: () => goHome(),
   "open-trip": el => openTrip(el.dataset.id),
+  "home-look": el => openLookOf(el.dataset.id),
   tab: el => { S.tab = el.dataset.tab; LS.set("tab", S.tab); render(); scrollTo(0, 0); },
   add: () => whoFirst(openAddMenu),
   exp: el => openExpense(el.dataset.id),
@@ -3006,7 +3020,8 @@ function openExpenseForm(d, opts = {}) {
           : `${d._cardNote ? `<span class="hint">${esc(d._cardNote)}</span>` : ""}<div class="chips">${kittyOn() ? chipPerson(personById(KITTY), d.paidBy === KITTY, "", `data-payby="${KITTY}"`) : ""}${people().map(p => chipPerson(p, d.paidBy === p.id, "", `data-payby="${p.id}"`)).join("")}</div>`}
       </div>
       <label class="when-row"><span class="label" style="font-size:17px">${TT("When")}</span><input class="input${doubts().some(u => u.field === "date") ? TT(" unsure") : ""}" type="date" id="fDate" value="${esc(d.date || "")}" aria-label="${TT("Date")}"></label>
-      <div class="field"><div class="section-head"><span class="label">${TT("Split between")}</span><span class="row" style="gap:14px"><button class="link" id="fAll" style="font-size:var(--fs-sm)">${TT("All")}</button><button class="link" id="fNone" style="font-size:var(--fs-sm)">${TT("None")}</button><button class="link" id="fShares" style="font-size:var(--fs-sm)">${showShares ? TT("Even split") : TT("Split unevenly")}</button></span></div>
+      <div class="field"><div class="section-head"><span class="label">${TT("Split between")}</span><span class="row" style="gap:14px"><button class="link" id="fAll" style="font-size:var(--fs-sm)">${TT("All")}</button><button class="link" id="fNone" style="font-size:var(--fs-sm)">${TT("None")}</button></span></div>
+        <div class="seg" role="group" aria-label="${TT("How to split")}"><button type="button" id="fEven" aria-pressed="${!showShares}">${TT("Split evenly")}</button><button type="button" id="fShares" aria-pressed="${showShares}">${TT("Split unevenly")}</button></div>
         ${showShares ? `<div class="seg three" role="group" aria-label="${TT("How to split")}">${WAYS.map(([k, n]) => `<button type="button" aria-pressed="${(wayOf(d) || "shares") === k}" data-way="${k}">${n}</button>`).join("")}</div>` : ""}
         ${showShares && wayOf(d) ? `<div class="stack" style="gap:8px">${people().map(p => { const on = +d.split[p.id] > 0; return `<div class="way-row">${chipPerson(p, on, "", `data-split="${p.id}"`)}<span class="muted num" style="font-size:var(--fs-sm)" data-wayout="${p.id}">${on ? fmt(shares[p.id] || 0, cur) : ""}</span><span class="way-in">${on ? `<input class="input num" inputmode="decimal" data-wayin="${p.id}" value="${esc(d.splitSet?.[p.id] ?? "")}" placeholder="${TT("rest")}" aria-label="${esc(dn(p))}, ${wayOf(d) === "percent" ? "percent" : "amount"}">${wayOf(d) === "percent" ? "%" : ""}` : ""}</span></div>`; }).join("")}</div>
           <span class="split-sum num" id="waySum">${wayText()}</span>`
@@ -3084,7 +3099,9 @@ function openExpenseForm(d, opts = {}) {
     };
     host.querySelectorAll("[data-wayin]").forEach(i => i.oninput = wayLive);
     host.querySelectorAll("[data-way]").forEach(b => b.onclick = () => { readInputs(); d.splitBy = b.dataset.way === "shares" ? null : b.dataset.way; d.splitSet = {}; for (const k in d.split) if (+d.split[k] > 0) d.split[k] = defaultWeight(personById(k)); draw(); });
-    $("#fShares", host).onclick = () => { readInputs(); showShares = !showShares; if (!showShares) { d.splitBy = null; d.splitSet = {}; } if (!showShares) for (const k in d.split) if (+d.split[k] > 0) d.split[k] = 1; draw(); };
+    const splitWay = uneven => { if (uneven === showShares) return; readInputs(); showShares = uneven; if (!uneven) { d.splitBy = null; d.splitSet = {}; for (const k in d.split) if (+d.split[k] > 0) d.split[k] = 1; } draw(); };
+    $("#fEven", host).onclick = () => splitWay(false);
+    $("#fShares", host).onclick = () => splitWay(true);
     if ($("#fItems", host)) $("#fItems", host).onclick = () => { readInputs(); d.mode = d.mode === "items" ? "even" : "items"; draw(); };
     if ($("#fWalk", host)) $("#fWalk", host).onclick = () => { readInputs(); openItemWalk(d, () => draw()); };
     host.querySelectorAll("[data-item]").forEach(b => b.onclick = () => { readInputs(); const it = d.items[+b.dataset.item]; it.pids ||= []; const i = it.pids.indexOf(b.dataset.ip); i >= 0 ? it.pids.splice(i, 1) : it.pids.push(b.dataset.ip); draw(); });
@@ -3388,6 +3405,17 @@ function openTripInfo(t) {
     onMount(sh) { $(".card", sh).onclick = e => { if (e.target.closest(".list-row")) notYours(TT("Only the organizer can change this.")); }; $("#tLeave", sh).onclick = () => { S.tripIds = S.tripIds.filter(x => x !== S.tripId); LS.set("trips", S.tripIds); S.unsubTrips[S.tripId]?.(); delete S.unsubTrips[S.tripId]; closeSheet(); goHome(); toast(TT("Removed from this phone. Rejoin any time with the code.")); }; }
   });
 }
+// From Home: the trip's settings, scrolled to its look. The form lists the crew, so it waits until they are here.
+function openLookOf(id) {
+  openTrip(id);
+  const until = Date.now() + 8000;
+  (function go() {
+    if (S.tripId !== id || document.querySelector(".sheet")) return;
+    if (!S.trip || !S.people.length || !S.loaded.expenses) { if (Date.now() < until) setTimeout(go, 60); return; }
+    openTripForm(S.trip);
+    setTimeout(() => $("#tLook")?.scrollIntoView({ block: "center" }), 60);
+  })();
+}
 function openTripForm(t) {
   if (t && !isOrganizer()) return openTripInfo(t);
   const editing = !!t;
@@ -3415,7 +3443,7 @@ function openTripForm(t) {
         <span class="hint">${TT("Clean is safe for anyone. Rude and Unhinged swear and get crude. Everyone sees the level on the Roast button, and anyone can leave themselves out on their own name.")}</span></div>
       ${Object.keys(roastScores()).length ? `<button type="button" class="btn small quiet" data-act="roast-scores" style="justify-self:start">${TT("Roast scores: see what landed")}</button>` : ""}
       <div class="field"><span class="label">${TT("Roast pack")}</span><div class="chips">${ROAST_PACKS.map(([k, n]) => `<button type="button" class="chip" aria-pressed="${(t.roast?.pack || "A") === k}" data-rpack="${k}">${n}</button>`).join("")}</div></div>
-      <div class="field"><span class="label">${TT("Look")}</span><button type="button" class="look-now" id="tLook">${lookNow(skinOf(t))}</button><input type="hidden" id="tSkin" value="${esc(skinOf(t))}"></div>
+      <div class="field"><span class="label">${TT("Look")}</span><button type="button" class="look-now" id="tLook">${lookNow(skinOf(t))}</button><span class="hint">${TT("Also the picture on your Home screen.")}</span><input type="hidden" id="tSkin" value="${esc(skinOf(t))}"></div>
       ${!editing && past.length ? `<label class="field"><span class="label">${TT("Bring the crew from")}</span><select class="input" id="tCrew"><option value="">${TT("Start fresh")}</option>${past.map(id => `<option value="${id}">${esc(S.trips[id].name)}</option>`).join("")}</select></label>` : ""}
       <div class="sheet-foot"><button class="btn primary block" id="tSave">${editing ? TT("Save") : TT("Create trip")}</button></div>
       ${editing ? `<div class="group-h">${TT("This trip")}</div><button class="btn ghost block" data-act="export">${ICON.sheet} ${TT("Export to spreadsheet")}</button>
@@ -4298,7 +4326,7 @@ function openKittyTopup() {
 
 /* ---------- Who's buying: the draw ----------
    One place for who is in, the odds and the draw. The wheel, the dice and every 3D game use it, so they can never disagree. */
-const isRound = e => e.category === "Drinks" || /^(Ice cream|Helado)$/.test(e.description);  // what counts as having bought one
+const isRound = e => e.category === "Drinks" || /^(Ice cream|Helado)$/.test(e.description) || /^(Camp breakfast|Desayuno de campamento)$/.test(e.description);  // what counts as having bought one
 function buyerPool() {
   const bal = computeBalances(S.people, S.expenses, S.payments);
   const byHH = households().length > 0 && !!S.trip.byHousehold;
@@ -4322,12 +4350,12 @@ function buyerPool() {
 }
 const MODE_SAYS = { behind: TT("The more you owe, the better your odds of buying."), luck: TT("Everybody has the same odds."), rotation: TT("Drawn from whoever has bought the fewest rounds.") };
 const BUY_MODES = [["behind", TT("Who's behind")], ["luck", TT("Pure luck")], ["rotation", TT("Take turns")]];
-const roundLog = () => LOOKS[skinOf(S.trip)]?.log || ["Drinks", TT("Round")];  // a family camp plays for ice cream
+const roundLog = () => LOOKS[skinOf(S.trip)]?.log || ["Drinks", TT("Round")];  // a family camp plays for breakfast
 function logRound(u) { const d = blankDraft(true); d.paidBy = u.lead; [d.category, d.description] = roundLog(); openExpenseForm(d); }
 // The voice that calls the round is recorded: one voice for each theme, the names one by one (skins/say). The phone's own reading voice is for the roasts,
 // and for a phone in another language, until there are recordings in that language too.
 const recorded = () => !window.TRIPTAB_LANG;
-const callRound = (name, extra) => pick(roundLog()[0] === "Drinks" ? [TT("This round is on {0}!", [name]), TT("Drinks are on {0}.", [name]), extra || TT("{0} is buying. No refunds.", [name])] : [TT("The ice cream is on {0}!", [name]), TT("{0}, everybody would like a double scoop.", [name]), extra || TT("{0} is buying the ice cream.", [name])]);
+const callRound = (name, extra) => pick(roundLog()[0] === "Drinks" ? [TT("This round is on {0}!", [name]), TT("Drinks are on {0}.", [name]), extra || TT("{0} is buying. No refunds.", [name])] : [TT("Breakfast is on {0}!", [name]), TT("{0}, everybody would like pancakes.", [name]), extra || TT("Tomorrow's camp cook: {0}.", [name])]);
 const speech = units => ({ food: roundLog()[0] !== "Drinks", names: units.map(u => String(u.label)), base: "./skins/say/" });
 let voiceMod = null;
 const voiceLoad = () => voiceMod ??= need("voice").then(() => import("./skins/" + PARTS.voice[0])).catch(e => { voiceMod = null; throw e; });
@@ -4345,8 +4373,8 @@ function shaker(go) {
 /* ---------- Who's buying in 3D (v2.4.22) ----------
    Each picture look has its own full-screen game. The games live in the skins folder and load only when a trip needs them.
    If one cannot run (no signal the first time, an old phone, more than 12 people, Reduce Motion), the wheel opens instead. */
-const PLAY = "./skins/play-U22EVT6D.js"; // the build writes the real file name here; it changes whenever the games change
-const PARTS = {"play":["play-U22EVT6D.js","chunk-IX4LZGMU.js","chunk-FZ2KTAM5.js","chunk-PH2R7MFO.js","chunk-2LJIVQHG.js","chunk-LE6MDBGY.js"],"signs":["tripsigns-J4S73YC6.js","chunk-IX4LZGMU.js","chunk-LE6MDBGY.js"],"voice":["voice-WMQAFFT5.js","chunk-FZ2KTAM5.js","chunk-LE6MDBGY.js"],"roulette":["roulette-Q45BMW5P.js","chunk-CBEJ277P.js","chunk-AJXV3W5I.js","chunk-VJENU7CQ.js","chunk-AQBJCNDL.js","chunk-4YTLHTW4.js"],"dice":["dice-GBOGHKJN.js","chunk-AQBJCNDL.js","chunk-4YTLHTW4.js"],"bigwheel":["bigwheel-Q3TD77LQ.js","chunk-7XQRB2NK.js","chunk-FS4YYJYE.js","chunk-4YTLHTW4.js"],"bottle":["bottle-US7RIQ6W.js","chunk-4YTLHTW4.js"],"pong":["pong-J2FPAH3X.js","chunk-7XQRB2NK.js","chunk-FS4YYJYE.js"],"golf":["golf-CBQHOJAC.js","chunk-7XQRB2NK.js","chunk-FS4YYJYE.js","chunk-4YTLHTW4.js"],"tach":["tach-7EEZYGQ4.js","chunk-4YTLHTW4.js"],"drop":["drop-WU67FO3W.js","chunk-RDNT4G4X.js","chunk-AJXV3W5I.js","wood-RJSUOFQZ.js","chunk-VJENU7CQ.js","kalimba-BJEPJ56Z.js"],"pachinko":["pachinko-OAF6HE3Z.js"],"pump":["pump-NK3ASWNN.js","chunk-4YTLHTW4.js"],"ski":["ski-FZ4U2DI4.js"],"belt":["belt-R2OXPX2D.js","chunk-4YTLHTW4.js"],"petanque":["petanque-J5N5AVV5.js","chunk-4YTLHTW4.js"],"bobber":["bobber-IXCBOZXO.js","chunk-OCXOZONF.js","chunk-FS4YYJYE.js","chunk-4YTLHTW4.js"],"buck":["buck-7NXA6CYB.js","chunk-UYRTD655.js"],"elephant":["elephant-AK6DGDOE.js","chunk-OCXOZONF.js","chunk-FS4YYJYE.js","chunk-UYRTD655.js"],"claw":["claw-MFZXMLAL.js","chunk-UYRTD655.js","chunk-4YTLHTW4.js"],"nod":["nod-CK3ERQ2E.js","chunk-RDNT4G4X.js","chunk-4YTLHTW4.js"],"ducks":["ducks-FKOQAB6N.js","chunk-3U6ENKSJ.js","chunk-R7YNSGVZ.js","chunk-OCXOZONF.js","chunk-FS4YYJYE.js","chunk-52KN4GA4.js","chunk-RDNT4G4X.js","chunk-4YTLHTW4.js"],"campfire":["campfire-QYJNAVDU.js","chunk-3U6ENKSJ.js","chunk-4BFTGDKC.js","chunk-RDNT4G4X.js","chunk-4YTLHTW4.js"],"cupid":["cupid-ZRLYMX5J.js","chunk-3U6ENKSJ.js","chunk-RDNT4G4X.js","chunk-4YTLHTW4.js"],"limbo":["limbo-OPWZPWBY.js","chunk-R7YNSGVZ.js","chunk-4BFTGDKC.js","chunk-FZDGRT2A.js","chunk-RDNT4G4X.js","chunk-EK3ZO2RI.js","chunk-52KN4GA4.js","chunk-4YTLHTW4.js"],"abacus":["abacus-Q6RDXXGY.js","chunk-3IOOO5IX.js","chunk-CBEJ277P.js","chunk-AJXV3W5I.js","chunk-VJENU7CQ.js"],"sand":["sand-KV3CSHZJ.js","chunk-3IOOO5IX.js","chunk-CBEJ277P.js","chunk-AJXV3W5I.js","chunk-VJENU7CQ.js"],"heard":["heard-AL3NC7BJ.js"]}; // and here the files each game needs
+const PLAY = "./skins/play-CSN3YWZ4.js"; // the build writes the real file name here; it changes whenever the games change
+const PARTS = {"play":["play-CSN3YWZ4.js","chunk-4XBGJGVE.js","chunk-GF4GTBCH.js","chunk-PH2R7MFO.js","chunk-2LJIVQHG.js","chunk-LE6MDBGY.js"],"signs":["tripsigns-ZS2FQ46O.js","chunk-4XBGJGVE.js","chunk-LE6MDBGY.js"],"voice":["voice-XLFND44S.js","chunk-GF4GTBCH.js","chunk-LE6MDBGY.js"],"roulette":["roulette-DG2LTSUH.js","chunk-PAUMHM5S.js","chunk-7L2JZYXG.js","chunk-VJENU7CQ.js","chunk-AQBJCNDL.js","chunk-WUIOEAZR.js"],"dice":["dice-FNTECHY5.js","chunk-AQBJCNDL.js","chunk-WUIOEAZR.js"],"bigwheel":["bigwheel-V5EO636F.js","chunk-7XQRB2NK.js","chunk-FS4YYJYE.js","chunk-WUIOEAZR.js"],"bottle":["bottle-UQNWFVAE.js","chunk-WUIOEAZR.js"],"pong":["pong-J2FPAH3X.js","chunk-7XQRB2NK.js","chunk-FS4YYJYE.js"],"golf":["golf-7WJV7AOM.js","chunk-7XQRB2NK.js","chunk-FS4YYJYE.js","chunk-WUIOEAZR.js"],"tach":["tach-PM3467NX.js","chunk-WUIOEAZR.js"],"drop":["drop-6CZHLV73.js","chunk-RDNT4G4X.js","chunk-7L2JZYXG.js","wood-RJSUOFQZ.js","chunk-VJENU7CQ.js","kalimba-BJEPJ56Z.js"],"pachinko":["pachinko-OAF6HE3Z.js"],"pump":["pump-7VOU2XNJ.js","chunk-WUIOEAZR.js"],"ski":["ski-FZ4U2DI4.js"],"belt":["belt-5UWL2KAV.js","chunk-WUIOEAZR.js"],"petanque":["petanque-XVTOPZXL.js","chunk-WUIOEAZR.js"],"bobber":["bobber-6STIFQDF.js","chunk-OCXOZONF.js","chunk-FS4YYJYE.js","chunk-WUIOEAZR.js"],"buck":["buck-7NXA6CYB.js","chunk-UYRTD655.js"],"elephant":["elephant-AK6DGDOE.js","chunk-OCXOZONF.js","chunk-FS4YYJYE.js","chunk-UYRTD655.js"],"claw":["claw-HQZQHRXK.js","chunk-UYRTD655.js","chunk-WUIOEAZR.js"],"nod":["nod-6OM4WFQP.js","chunk-RDNT4G4X.js","chunk-WUIOEAZR.js"],"ducks":["ducks-HOGTEJAT.js","chunk-3U6ENKSJ.js","chunk-R7YNSGVZ.js","chunk-OCXOZONF.js","chunk-FS4YYJYE.js","chunk-52KN4GA4.js","chunk-RDNT4G4X.js","chunk-WUIOEAZR.js"],"lights":["lights-TNAJ7LFE.js","chunk-MYBJ5RDA.js","chunk-7L2JZYXG.js","chunk-WUIOEAZR.js","kalimba-BJEPJ56Z.js"],"cupid":["cupid-OEAFNG65.js","chunk-3U6ENKSJ.js","chunk-RDNT4G4X.js","chunk-WUIOEAZR.js"],"limbo":["limbo-JQJ3PPGS.js","chunk-R7YNSGVZ.js","chunk-MYBJ5RDA.js","chunk-FZDGRT2A.js","chunk-RDNT4G4X.js","chunk-EK3ZO2RI.js","chunk-52KN4GA4.js","chunk-WUIOEAZR.js"],"abacus":["abacus-UQUEH26M.js","chunk-OAK2EVRW.js","chunk-PAUMHM5S.js","chunk-7L2JZYXG.js","chunk-VJENU7CQ.js"],"sand":["sand-EJLK3OFM.js","chunk-OAK2EVRW.js","chunk-PAUMHM5S.js","chunk-7L2JZYXG.js","chunk-VJENU7CQ.js"],"heard":["heard-LC7PLS4P.js"]}; // and here the files each game needs
 let playMod = null, game3d = null, readied = "";
 // An iPhone remembers a failed import until the app restarts. So every file is fetched first, and imported only once it has arrived:
 // a bad signal at the bar costs one spin, not the whole evening.
@@ -4404,7 +4432,7 @@ function readyGame() {
    Each picture look hangs a sign over the trip's picture in the language of the place: who just bought, who is up next, a welcome.
    A tap says what it means, a second tap says it out loud. The drawing code is its own small file in the skins folder, fetched once the
    trip is on screen. No file, no signal, or the switch in Settings off: no sign, and nothing else changes. */
-const SIGNS = "./skins/tripsigns-J4S73YC6.js"; // the build writes the real file name here
+const SIGNS = "./skins/tripsigns-ZS2FQ46O.js"; // the build writes the real file name here
 let signUp = null;
 const signsOn = () => S.settings.signs ?? true;
 const nick = id => [...short(id)].slice(0, 14).join("");
@@ -4532,7 +4560,7 @@ function openWheel(note = "") {
     const step = now => {
       const t = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - t, 4);
       rot = start + (final - start) * e; draw();
-      const cur = segAtPointer(); if (cur !== last) { last = cur; if (S.settings.sound) blip(1900, 0, .03, "square", .05); haptic(8); }
+      const cur = segAtPointer(); if (cur !== last) { last = cur; if (S.settings.sound) soft(760, 0, .06, .09, 520); haptic(8); }
       if (t < 1) requestAnimationFrame(step); else done(s.u);
     };
     requestAnimationFrame(step);
@@ -4584,8 +4612,8 @@ function openWheel(note = "") {
       const el = performance.now() - t0;
       cells.forEach((c, i) => {
         if (stopped.has(i)) return;
-        if (el >= stopAt[i]) { stopped.add(i); c.classList.remove("rolling"); c.querySelector("svg").outerHTML = dieSvg(final[i]); haptic(12); if (S.settings.sound) blip(520 + final[i] * 90, 0, .07, "triangle", .08); }
-        else { c.querySelector("svg").outerHTML = dieSvg(face()); if (Math.random() < .35 && S.settings.sound) blip(1500, 0, .02, "square", .03); }
+        if (el >= stopAt[i]) { stopped.add(i); c.classList.remove("rolling"); c.querySelector("svg").outerHTML = dieSvg(final[i]); haptic(12); if (S.settings.sound) soft(360 + final[i] * 45, 0, .16, .13); }
+        else { c.querySelector("svg").outerHTML = dieSvg(face()); if (Math.random() < .35 && S.settings.sound) soft(620, 0, .05, .07, 460); }
       });
       if (stopped.size === units.length) { clearInterval(tick); setTimeout(() => { cells[win].classList.add("loser"); done(units[win]); }, 350); }
     }, 70);
@@ -4646,7 +4674,7 @@ function openWrapped() {
     <div class="dots" id="wrD">${cards.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>
     <div class="two" style="margin-top:14px"><button class="btn ghost" id="wrNext">${TT("Next")}</button><button class="btn primary" id="wrShare">${TT("Share this card")}</button></div>`, { skin: skinOf(S.trip) });
   const tr = $("#wrT", sh); let idx = 0;
-  tr.onscroll = () => { const i = Math.round(tr.scrollLeft / (tr.clientWidth)); if (i !== idx) { idx = i; sh.querySelectorAll("#wrD i").forEach((d, j) => d.classList.toggle("on", j === idx)); if (S.settings.sound) blip(1200, 0, .05, "sine", .05); } };
+  tr.onscroll = () => { const i = Math.round(tr.scrollLeft / (tr.clientWidth)); if (i !== idx) { idx = i; sh.querySelectorAll("#wrD i").forEach((d, j) => d.classList.toggle("on", j === idx)); if (S.settings.sound) soft(587, 0, .12, .06); } };
   $("#wrNext", sh).onclick = () => tr.scrollTo({ left: Math.min(cards.length - 1, idx + 1) * tr.clientWidth, behavior: "smooth" });
   $("#wrShare", sh).onclick = () => shareCard(cards[idx], sh);
   sfx("big");

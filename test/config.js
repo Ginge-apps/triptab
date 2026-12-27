@@ -6,7 +6,7 @@ window.TRIPTAB_CONFIG = { appName: "Ted's Tab Test", space: "test", firebase: {}
 
 // Sample trips, one per look, written once. The crew are made up. A newer copy adds its new trips and leaves the ones on the phone alone.
 (function () {
-  var SEED = "4", P = "tt-test:";
+  var SEED = "5", P = "tt-test:";
   try { if (localStorage.getItem(P + "seed") === SEED) return; } catch (e) { return; }
   var CREW = ["Ted", "Mack", "Rory", "Duke", "Sal", "Hank", "Gus", "Nate", "Vince", "Walt", "Cal", "Ozzy"];
   var GIRLS = ["Lexi", "Dana", "Mo", "Bea", "Tess", "Kim", "Josie", "Carmen", "Pam", "Ruth", "Nell", "Viv"];
@@ -19,7 +19,7 @@ window.TRIPTAB_CONFIG = { appName: "Ted's Tab Test", space: "test", firebase: {}
     ["ABACUS", "abacus", "Slow Weekend", "", "", "2026-11-06", "2026-11-08", "USD", 7, [[0, "Lodging", "Cottage, two nights", 392, 0], [0, "Groceries", "Soup, bread, firewood", 94, 2], [1, "Drinks", "One bottle, very good", 48, 4], [1, "Food", "Pie, the whole pie", 36, 1], [2, "Drinks", "Coffee to go", 27.5, 5]]],
     ["PLAINS", "plain", "Just a Trip", "DTW", "BNA", "2026-08-13", "2026-08-16", "USD", 7, [[0, "Lodging", "House, three nights", 1260, 1], [0, "Groceries", "Breakfast things", 118.4, 2], [1, "Food", "Barbecue for everybody", 236, 0], [1, "Drinks", "Two rounds", 142, 4], [2, "Activities", "Show tickets", 455, 3]]],
     ["SANDYS", "sand", "Nothing Planned", "", "", "2026-09-18", "2026-09-22", "USD", 7, [[0, "Lodging", "The house by the dunes", 840, 3], [1, "Food", "Breakfast until noon", 148, 0], [1, "Drinks", "Iced tea on the porch", 31.5, 6], [2, "Activities", "Two kayaks, one hour", 70, 4], [3, "Drinks", "Sunset, second glass", 64, 1]]],
-    ["CAMPFR", "camping", "Camp Wanna-Buy", "", "", "2026-07-09", "2026-07-12", "USD", 7, [[0, "Lodging", "Two lake sites, three nights", 432, 0], [0, "Groceries", "S'mores, hot dogs, ice", 252, 1], [1, "Food", "Ice cream", 41.5, 3], [1, "Activities", "Canoes, two hours", 168, 2], [2, "Food", "Ice cream", 38, 5]]],
+    ["CAMPFR", "camping", "Teton Weekend", "", "", "2026-09-04", "2026-09-07", "USD", 7, [[0, "Lodging", "Two lakeside sites, three nights", 432, 0], [0, "Groceries", "Pancakes, bacon, camp coffee", 252, 1], [1, "Food", "Camp breakfast", 41.5, 3], [1, "Activities", "Canoes, two hours", 168, 2], [2, "Food", "Camp breakfast", 38, 5]]],
     ["SINGLE", "singles", "Plus None", "DTW", "AUS", "2026-02-12", "2026-02-15", "USD", 7, [[0, "Transport", "Cabs from the airport", 88, 3], [1, "Drinks", "Rooftop bar, all of it", 742, 0], [1, "Food", "Tacos at two in the morning", 294, 4], [2, "Activities", "Dance class, two left feet", 210, 1], [2, "Drinks", "One more place", 96, 2]]],
     ["TROPIC", "tropical", "Shore Thing", "DTW", "SJU", "2026-01-15", "2026-01-20", "USD", 7, [[0, "Transport", "Van to the beach", 120, 1], [1, "Activities", "Boat to the reef, masks and all", 595, 0], [1, "Drinks", "Coconuts, round three", 189, 4], [2, "Food", "Fish on the sand", 312, 2], [3, "Drinks", "The last night", 148, 5]]],
     ["MCARLO", "montecarlo", "Monte Carlo Weekend", "DTW", "NCE", "2026-05-21", "2026-05-24", "EUR", 7, [[0, "Transport", "Water taxi", 210, 2], [0, "Drinks", "Welcome round", 126, 1], [1, "Lodging", "Two suites", 2940, 3], [2, "Food", "Dinner on the port", 986, 0], [2, "Drinks", "Casino terrace", 214, 5]]],
@@ -43,6 +43,11 @@ window.TRIPTAB_CONFIG = { appName: "Ted's Tab Test", space: "test", firebase: {}
   ];
   var db = {}, ids = [], have = function (k) { try { return JSON.parse(localStorage.getItem(P + k)); } catch (e) { return null; } }, old = have("localdb"), mine = have("trips"), uid = have("localuid") || "local-tester", put = function (k, v) { localStorage.setItem(P + k, JSON.stringify(v)); };
   if (old && mine) { db = old; ids = mine; }
+  // The camping look was redone in December: a phone that has the old sample camp gets the new names on it, and keeps whatever a tester added there.
+  if (db["trips/CAMPFR"] && db["trips/CAMPFR"].name === "Camp Wanna-Buy") T.forEach(function (t) {
+    if (t[0] !== "CAMPFR") return; var c = db["trips/CAMPFR"], was = ["Two lake sites, three nights", "S'mores, hot dogs, ice", "Ice cream", "Canoes, two hours", "Ice cream"], at = new Date(t[5] + "T12:00:00Z").getTime(); c.name = t[2]; c.start = t[5]; c.end = t[6]; c.createdAt = at;
+    t[9].forEach(function (b, j) { var e = db["trips/CAMPFR/expenses/e" + j]; if (e && e.description === was[j]) { e.description = b[2]; e.date = new Date(at + b[0] * 864e5).toISOString().slice(0, 10); e.createdAt = at + b[0] * 864e5 + j * 6e4; } });
+  });
   T.forEach(function (t) {
     if (db["trips/" + t[0]]) return;
     var id = t[0], base = "trips/" + id, names = CREWS[t[1]] || CREW, n = t[8], split = {}, at = new Date(t[5] + "T12:00:00Z").getTime();
