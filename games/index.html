@@ -83,15 +83,15 @@ function tally(n){
     if(h.win)wins[h.win]++;rows.push(d)}
   return{net,wins,rows,lim}}
 // Who sits out (the fewest turns so far, never twice running if avoidable), then tables of four.
-function pickOut(ids,past){
-  const k=ids.length%4,last=past.length?past[past.length-1].out:[],c=p=>past.filter(r=>r.out.includes(p)).length;
+function pickOut(ids,past,max){
+  const k=ids.length-4*Math.min(ids.length>>2,max||99),last=past.length?past[past.length-1].out:[],c=p=>past.filter(r=>r.out.includes(p)).length;
   return shuffle(ids).sort((a,b)=>c(a)-c(b)||last.includes(a)-last.includes(b)).slice(0,k)}
 function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 // Draws every remaining round at once, swapping seats until as few people as possible meet twice.
 // Euchre partners are seats 0 and 1 against 2 and 3, and repeating a partner counts for more.
-function drawAll(ids,count,euchre,past,ms){
+function drawAll(ids,count,euchre,past,ms,max){
   const ix=Object.fromEntries(ids.map((p,i)=>[p,i])),N=ids.length,wt=(i,j)=>euchre?(i>>1===j>>1?6:1):1;
-  const outs=[],seen=[...past];for(let r=0;r<count;r++){const out=pickOut(ids,seen);outs.push(out);seen.push({out})}
+  const outs=[],seen=[...past];for(let r=0;r<count;r++){const out=pickOut(ids,seen,max);outs.push(out);seen.push({out})}
   let best=null,low=Infinity;const end=Date.now()+(ms||900);
   do{
     const M=[0,1].map(()=>new Int16Array(N*N));let cost=0;
@@ -112,16 +112,16 @@ function drawAll(ids,count,euchre,past,ms){
   }while(low>0&&Date.now()<end);
   return best}
 // Puts active players into wanted seats, keeping everyone else where they are.
-function fit(want,ids,past){
-  const out=pickOut(ids,past),play=ids.filter(p=>!out.includes(p)),n=play.length/4,seats=Array(n*4).fill(null),used=new Set();
+function fit(want,ids,past,max){
+  const out=pickOut(ids,past,max),play=ids.filter(p=>!out.includes(p)),n=play.length/4,seats=Array(n*4).fill(null),used=new Set();
   want.slice(0,n).forEach((t,i)=>t.forEach((p,j)=>{if(play.includes(p)){seats[i*4+j]=p;used.add(p)}}));
   const pool=shuffle(play.filter(p=>!used.has(p)));for(let i=0;i<seats.length;i++)if(!seats[i])seats[i]=pool.pop();
   return{tables:Array.from({length:n},(_,i)=>seats.slice(i*4,i*4+4)),out,sc:[]}}
-function nextUp(r,ids,past){ // euchre: winners go up a table, and everybody changes partner
+function nextUp(r,ids,past,max){ // euchre: winners go up a table, and everybody changes partner
   const t=r.tables,n=t.length,win=t.map((x,i)=>+r.sc[i][0]>+r.sc[i][1]?[x.slice(0,2),x.slice(2)]:[x.slice(2),x.slice(0,2)]);
-  return fit(t.map((_,i)=>{const w=win[(i-1+n)%n][0],l=win[i][1];return[w[0],l[0],w[1],l[1]]}),ids,past)}
-function nextStay(r,ids,past){ // mahjong: East stays, South moves 2 tables, West 1, North 3
-  const t=r.tables,n=t.length;return fit(t.map((_,i)=>[0,2,1,3].map((m,j)=>t[((i-m)%n+n)%n][j])),ids,past)}
+  return fit(t.map((_,i)=>{const w=win[(i-1+n)%n][0],l=win[i][1];return[w[0],l[0],w[1],l[1]]}),ids,past,max)}
+function nextStay(r,ids,past,max){ // mahjong: East stays, South moves 2 tables, West 1, North 3
+  const t=r.tables,n=t.length;return fit(t.map((_,i)=>[0,2,1,3].map((m,j)=>t[((i-m)%n+n)%n][j])),ids,past,max)}
 function standings(c){
   const a={};c.players.forEach(p=>a[p.id]={id:p.id,sum:0,n:0});
   c.rounds.forEach(r=>{if(r.ok)r.tables.forEach((t,i)=>t.forEach((p,j)=>{a[p].sum+=+(c.game==='eu'?r.sc[i][j>>1]:r.sc[i][p]);a[p].n++}))});
@@ -134,7 +134,7 @@ function repeats(c,rounds){ // pairs who share a table (or, in euchre, a partner
   const m={};rounds.forEach(r=>r.tables.forEach(t=>{for(let i=0;i<3;i++)for(let j=i+1;j<4;j++)if(c.game!=='eu'||i>>1===j>>1){const k=[t[i],t[j]].sort().join();m[k]=(m[k]||0)+1}}));
   return Object.values(m).filter(v=>v>1).length}
 /*END*/
-const $=i=>document.getElementById(i),HOME='mahjong-night-1',FRESH=()=>({nights:[],names:['','','',''],set:{mode:'wins',limit:0,three:false},tours:[],play:'night',tnames:'',rounds:4,mix:'mix',gname:'',low:false});
+const $=i=>document.getElementById(i),HOME='mahjong-night-1',FRESH=()=>({nights:[],names:['','','',''],set:{mode:'wins',limit:0,three:false},tours:[],play:'night',tnames:'',rounds:4,mix:'mix',gname:'',low:false,max:0});
 let KEY=HOME,G=null,host=null; // G: the trip these side games belong to; host: the app showing this page in a frame
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const uid=()=>Math.random().toString(36).slice(2,9);
@@ -156,10 +156,10 @@ const openItem=()=>S.nights.find(n=>!n.done)||S.tours.find(n=>!n.done);
 const curT=()=>S.tours.find(n=>n.id===view)||(view==='auto'?S.tours.find(n=>!n.done):null);
 const MIX={mj:[['mix','Fresh draw every round','Random tables, with as few repeat meetings as the numbers allow.'],['stay','East stays, the rest move','How some mahjong clubs do it. South, West and North each move a different number of tables.']],eu:[['mix','Fresh draw every round','Random partners and tables, with as few repeat partners as the numbers allow.'],['up','Winners move up','Progressive euchre. Winners go to the next table and everybody changes partner.']]};
 const plist=()=>S.tnames.split(/[\n,;]+/).map(x=>x.trim().slice(0,24)).filter(Boolean);
-function countText(){const n=plist().length,k=n%4;if(S.play==='any')return n<2?`${n} so far. You need at least two.`:`${n} players`;return n<4?`${n} so far. You need at least four.`:`${n} players, ${n>>2} ${n>>2===1?'table':'tables'}${k?`, ${k} sitting out each round, in turn`:''}.`}
+function countText(){const n=plist().length;if(S.play==='any')return n<2?`${n} so far. You need at least two.`:`${n} players`;const t=Math.min(n>>2,S.max||99),o=n-4*t;return n<4?`${n} so far. You need at least four.`:`${n} players, ${t} ${t===1?'table':'tables'} in play${o?`, ${o} sitting out each round, in turn`:''}.${S.max>n>>2?' Four to a table, so the extra tables stay empty.':''}`}
 const gname=c=>c.game==='eu'?'Euchre':c.game==='mj'?'Mahjong tournament':c.name;
 const mixOf=()=>(MIX[S.play]||[]).some(m=>m[0]===S.mix)?S.mix:'mix';
-function setupTour(){const any=S.play==='any';return`${any?`<label class="field">What are you playing?<input type="text" id="gname" maxlength="30" autocomplete="off" placeholder="Golf, cornhole, cards..." value="${esc(S.gname)}"></label>`:''}<label class="field">Everybody's names, one per line<textarea id="tnames" style="margin-top:5px" autocomplete="off" placeholder="Paste or type the list">${esc(S.tnames)}</textarea></label><p class="soft" id="tcount">${countText()}</p>
+function setupTour(){const any=S.play==='any';return`${any?`<label class="field">What are you playing?<input type="text" id="gname" maxlength="30" autocomplete="off" placeholder="Golf, cornhole, cards..." value="${esc(S.gname)}"></label>`:''}<label class="field">Everybody's names, one per line<textarea id="tnames" style="margin-top:5px" autocomplete="off" placeholder="Paste or type the list">${esc(S.tnames)}</textarea></label>${any?'':`<label class="field">How many tables do you have?<input type="number" id="max" inputmode="numeric" min="1" max="20" step="1" value="${S.max||''}" placeholder="Enough for everybody"></label>`}<p class="soft" id="tcount">${countText()}</p>
   ${any?`<label class="opt"><input type="checkbox" id="low" ${S.low?'checked':''}><span><b>Lowest score wins</b><small>As in golf.</small></span></label><p></p><button class="go" data-a="tstart">Start the game</button>`:`<h2>How do you mix people up?</h2>${MIX[S.play].map(m=>`<label class="opt"><input type="radio" name="mix" id="x-${m[0]}" value="${m[0]}" ${mixOf()===m[0]?'checked':''}><span><b>${m[1]}</b><small>${m[2]}</small></span></label>`).join('')}
   <label class="field">Rounds<select id="rounds">${[1,2,3,4,5,6,7,8,9,10].map(i=>`<option ${S.rounds===i?'selected':''}>${i}</option>`).join('')}</select></label><p class="soft"><small>${S.play==='mj'?'Clubs often play four rounds of four games, about an hour each.':'Usually eight hands a round, so everyone deals twice.'}</small></p>
   <button class="go" data-a="tstart">Draw the tables</button>`}<p id="err" role="alert"></p>`}
@@ -186,11 +186,11 @@ function copyText(s){const by=()=>{$('sheet').innerHTML=`<div class="top"><h1 st
   try{navigator.clipboard.writeText(s).then(()=>toast('Copied. Paste it into your group text.'),by)}catch(e){by()}}
 function sheetCrew(){const c=curT();$('sheet').innerHTML=`<div class="top"><h1 style="font-size:26px">Who is still playing?</h1><button data-a="close">Cancel</button></div><p class="soft">Untick anyone who has gone home. They keep their points.</p>${c.players.map(p=>`<label class="opt"><input type="checkbox" id="i-${p.id}" data-in="${p.id}" ${T.out.includes(p.id)?'':'checked'}><span><b>${esc(p.name)}</b></span></label>`).join('')}<label class="field">Somebody new<input type="text" id="newp" maxlength="24" autocomplete="off" value="${esc(T.name)}"></label><p class="soft"><small>Saving redraws the round on screen unless it has scores in it. Then the change starts next round.</small></p><p id="serr" role="alert"></p><button class="go" data-a="crewok">Save</button>`}
 const active=c=>c.players.filter(p=>!p.gone).map(p=>p.id);
-function replan(c){const left=c.total-c.rounds.length;c.plan=c.mix==='mix'&&left>0?drawAll(active(c),left,c.game==='eu',c.rounds):[]}
+function replan(c){const left=c.total-c.rounds.length;c.plan=c.mix==='mix'&&left>0?drawAll(active(c),left,c.game==='eu',c.rounds,0,c.max):[]}
 function addRound(c){const ids=active(c),past=c.rounds,r=past[past.length-1];
   if(c.game==='any')return void c.rounds.push({tables:[ids],out:[],sc:[]});
-  if(c.mix==='mix'||!r){if(!c.plan.length)c.plan=drawAll(ids,Math.max(1,c.total-past.length),c.game==='eu',past);c.rounds.push(c.plan.shift())}
-  else c.rounds.push((c.mix==='up'?nextUp:nextStay)(r,ids,past))}
+  if(c.mix==='mix'||!r){if(!c.plan.length)c.plan=drawAll(ids,Math.max(1,c.total-past.length),c.game==='eu',past,0,c.max);c.rounds.push(c.plan.shift())}
+  else c.rounds.push((c.mix==='up'?nextUp:nextStay)(r,ids,past,c.max))}
 
 function home(){
   const st=S.set,open=openItem(),done=S.nights.filter(n=>n.done);
@@ -294,7 +294,7 @@ const act={
     const any=S.play==='any';if(any&&!S.gname.trim())return e.textContent='Type what you are playing first.';
     if(l.length<(any?2:4))return e.textContent=`You need at least ${any?'two':'four'} names.`;if(l.length>80)return e.textContent='This page handles up to 80 players.';
     const low=l.map(x=>x.toLowerCase()),twin=l.find((x,i)=>low.indexOf(low[i])!==i);if(twin)return e.textContent=`${twin} is on the list twice. Add a letter to one of them.`;
-    e.textContent=any?'':'Drawing the tables...';setTimeout(()=>{change('',()=>{const c={id:uid(),date:Date.now(),game:S.play,mix:mixOf(),total:any?999:S.rounds,name:any?S.gname.trim():'',low:any&&S.low,players:l.map(name=>({id:uid(),name})),rounds:[],plan:[],done:false};addRound(c);S.tours.push(c);view='auto'});scrollTo(0,0)},30)},
+    e.textContent=any?'':'Drawing the tables...';setTimeout(()=>{change('',()=>{const c={id:uid(),date:Date.now(),game:S.play,mix:mixOf(),max:any?0:S.max,total:any?999:S.rounds,name:any?S.gname.trim():'',low:any&&S.low,players:l.map(name=>({id:uid(),name})),rounds:[],plan:[],done:false};addRound(c);S.tours.push(c);view='auto'});scrollTo(0,0)},30)},
   tnext(){const c=curT(),r=c.rounds[c.rounds.length-1];if(!full(c,r))return;change('Round saved',()=>{r.ok=true;addRound(c)});scrollTo(0,0)},
   tend(){const c=curT(),r=c.rounds[c.rounds.length-1];change('Game finished',()=>{if(full(c,r))r.ok=true;else c.rounds.pop();c.done=true;view=c.id});scrollTo(0,0)},
   tmore(){const c=curT();change('One more round added',()=>{c.total++;c.plan=[]})},
@@ -315,7 +315,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(h){H[h]=h==='val'||h==='exp'?+v:v||null;if(h==='win'){if(H.from===H.win)H.from=null;if(H.win)delete H.own[H.win]}sheetHand();const f=document.querySelector(`[data-h="${h}"][data-v="${v}"]`);if(f)f.focus()}});
 function refresh(){const n=cur();$('prev').innerHTML=preview(n);$('keep').disabled=!ready(n)}
 document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
-  if(t.id==='gname'){S.gname=t.value;save()}
+  if(t.id==='max'){S.max=Math.max(0,Math.floor(+t.value)||0);save();$('tcount').textContent=countText()}
+  else if(t.id==='gname'){S.gname=t.value;save()}
   else if(t.id==='tnames'){S.tnames=t.value;save();$('tcount').textContent=countText()}
   else if(d.sc){const c=curT(),rd=c.rounds[+d.r],[i,k]=d.sc.split(':');rd.sc[i]=rd.sc[i]||{};rd.sc[i][k]=t.value;save();const g=$('gonext');if(g)g.disabled=!full(c,rd);const q=$('early');if(q)q.disabled=!full(c,rd)&&c.rounds.length<2}
   else if(d.name){S.names[d.name]=t.value;save()}
@@ -335,7 +336,7 @@ document.addEventListener('change',e=>{const t=e.target;
 $('dlg').addEventListener('cancel',()=>{H=T=null});
 function boot(d){
   if(d&&d.S){S=d.S;view=d.view;if(d.G){G=d.G;KEY='games:'+G.id}}else try{const x=localStorage.getItem(KEY);if(x)S=JSON.parse(x)}catch(e){}
-  S.tours=S.tours||[];S.play=S.play||'night';S.tnames=S.tnames||'';S.rounds=S.rounds||4;S.mix=S.mix||'mix';S.gname=S.gname||'';
+  S.tours=S.tours||[];S.play=S.play||'night';S.tnames=S.tnames||'';S.rounds=S.rounds||4;S.mix=S.mix||'mix';S.gname=S.gname||'';S.max=S.max||0;
   if(G&&G.people.length){if(!S.names.some(x=>x.trim()))S.names=[...G.people.slice(0,8),...Array(Math.max(0,4-G.people.length)).fill('')];if(!S.tnames.trim())S.tnames=G.people.join('\n')}
   for(const x of[...S.nights,S.set])if('cents'in x){x.limit=x.cents&&x.limit?Math.floor(x.limit*100/x.cents):0;delete x.cents}
   save();draw();
