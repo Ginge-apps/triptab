@@ -2406,6 +2406,7 @@ async function openLink(code, seat, onSeats) {
     const d = { ...data, ping: F.serverTimestamp(), k: t.k, lag: Math.round(Math.max(0, ...recent)), ok: good.length >= 3 };
     await (first ? F.setDoc(ref, { amount: 0, currency: "USD", category: "Table", createdBy: uid, ...d }, { merge: true }) : F.updateDoc(ref, d));
     t.b = now(); settle(t);
+    for (let i = 0; i < 50 && tries.has(t.k); i++) await new Promise(r => setTimeout(r, 30));   // let the time stamp arrive before the next record covers it
   };
   const link = { write, seats: () => seats, time: () => off === null ? null : now() + off, local: s => s - off, best: () => good.length ? Math.round(Math.min(...good.map(g => g.rtt))) : 0,
     ready: () => good.length >= 3, again: () => { good.length = sent.length = got.length = 0; }, close: () => { stopped = true; un(); } };
