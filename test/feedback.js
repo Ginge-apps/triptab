@@ -200,7 +200,8 @@
   function here() {
     var app = document.getElementById("app"), look = (app && app.dataset.skin) || "", trip = text(app && app.querySelector(".hero-cap h1, .bar-top b"));
     var sheets = document.querySelectorAll("#sheets .sheet"), top = sheets[sheets.length - 1], tab = text(app && app.querySelector('nav [aria-current="page"]'));
-    var place = document.querySelector(".play3d") ? "Who's buying game" : top ? (text(top.querySelector("h2, h1, h3")) || "Form") : look ? (tab || "Trip") : "All trips";
+    var iv = document.getElementById("iv");   // the setup questions and Game night cover the whole screen without being a sheet
+    var place = document.querySelector(".play3d") ? "Who's buying game" : document.getElementById("gm") ? "Game night" : iv && !top ? "Start, " + (text(iv.querySelector("h1"), 50) || "setup") : top ? (text(top.querySelector("h2, h1, h3")) || "Form") : look ? (tab || "Trip") : "All trips";
     return { look: look, trip: look ? trip : "", place: place };
   }
   function phone() {
