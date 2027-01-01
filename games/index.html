@@ -58,6 +58,7 @@ textarea{width:100%;height:170px;font:15px/1.5 Figtree,sans-serif;border-radius:
 .go{box-shadow:inset 0 2px 0 #ffffff40,0 4px 0 #8d0f37}.go:active{transform:translateY(3px);box-shadow:inset 0 2px 0 #ffffff40,0 1px 0 #8d0f37}.go:disabled{box-shadow:none}
 .stage{position:relative;aspect-ratio:1/1.06;border-radius:22px;background:#2b170e url(hero.jpg) center/cover;overflow:hidden;box-shadow:0 8px 22px #0004}.stage:has(.full){overflow:visible}
 .seats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:16px 0 22px}.seats .seat{margin:0;padding:8px 4px;background:#f6ead0;box-shadow:inset 0 2px 0 #fffaf0,0 4px 0 #ddcba6,0 8px 0 #1f7a5c}.seats .seat b{font-family:Figtree,system-ui,sans-serif;font-size:15px}.seats .seat .num{font-size:24px}
+.tip{background:var(--card);border:1.5px solid var(--hot);border-radius:12px;padding:12px 15px}
 </style></head><body>
 <main id="app"></main>
 <dialog id="dlg" aria-label="Details"><div class="in" id="sheet"></div></dialog>
@@ -225,6 +226,9 @@ function seasonHTML(g){
   ${late.length?`<p><b>Not enough hands to rank yet</b></p><div class="cmp"><table><tbody>${late.map(row).join('')}</tbody></table></div>`:''}
   <label class="field">Hands needed to be ranked<input type="number" id="need" inputmode="numeric" min="1" step="1" value="${g.need||''}" placeholder="${min}"></label>
   <p class="soft"><small>Blank means a quarter of the hands the busiest player has. Tap a name to fix its spelling.</small></p>`}
+// iPhone Safari can clear a page that goes unused for a week. The same page opened from the Home Screen is kept apart, so names go in there.
+const loose=()=>!host&&!G&&parent===window&&/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone;
+const homeTip=()=>loose()?`<p class="tip"><b>Put this page on your Home Screen first.</b> Tap Share, then Add to Home Screen, and open it from there. Safari can clear scores after a week without a visit.${S.groups.some(g=>!g.sample)||S.nights.some(n=>!n.sample)?' The Home Screen page starts empty, so save a copy below and load it there.':''}</p>`:'';
 function backupHTML(){return G?'':`<h2>Keep your scores safe</h2><p class="soft">Scores live only on this phone. Save a copy now and then, and load it here if you change phones.</p><div class="two"><button data-a="backup">Save a copy</button><button data-a="load">Load a copy</button></div>`}
 // Reads a saved copy strictly: only known fields, plain ids and real numbers get in.
 function readCopy(t){
@@ -265,7 +269,7 @@ function leader(g){const ns=inGroup(g).filter(n=>n.hands.length);if(!ns.length)r
 function home(){
   const open=openItem(),gs=S.groups,single=S.nights.filter(n=>n.done&&!n.gid),kinds=G?KINDS.filter(k=>k[0]!=='group'):KINDS;
   return`<div class="hero"><h1>${G?'Side games':'Game night'}</h1></div>${G?`<p class="soft">${esc(G.name)}. Points only, kept apart from the trip's costs.</p>`:''}${warn()}
-  ${open?`<button class="go" data-a="open" data-v="${open.id}">Back to the game in progress</button>`:''}
+  ${homeTip()}${open?`<button class="go" data-a="open" data-v="${open.id}">Back to the game in progress</button>`:''}
   ${gs.length?`<h2>Your groups</h2><ul class="list">${gs.map(g=>`<li><button data-a="open" data-v="${g.id}"><b>${esc(g.name)}</b><span class="r">${esc(leader(g))}</span><small>${g.sample?'Made up, for a look around':g.members.map(esc).join(', ')}</small></button></li>`).join('')}</ul>`:''}
   ${open?'':`<h2>${gs.length?'Start something new':'What are you setting up?'}</h2>${kinds.map(k=>`<button class="kind" data-a="play" data-v="${k[0]}"><i style="background-position:${25*KINDS.indexOf(k)}% 0"></i><b>${k[1]}</b><small>${k[2]}</small></button>`).join('')}
   ${G||gs.length||S.nights.length?'':'<button class="plain" data-a="sample">Look at a made-up group first</button>'}`}
@@ -457,7 +461,7 @@ function boot(d){
   S.tours=S.tours||[];S.play=S.play||'night';S.tnames=S.tnames||'';S.rounds=S.rounds||4;S.mix=S.mix||'mix';S.gname=S.gname||'';S.max=S.max||0;S.groups=S.groups||[];S.nights=S.nights.filter(n=>!n.sample||n.gid);S.grname=S.grname||'';if(!KINDS.some(k=>k[0]===S.play))S.play='night';
   if(G&&G.people.length){if(!S.names.some(x=>x.trim()))S.names=[...G.people.slice(0,8),...Array(Math.max(0,4-G.people.length)).fill('')];if(!S.tnames.trim())S.tnames=G.people.join('\n')}
   for(const x of[...S.nights,S.set])if('cents'in x){x.limit=x.cents&&x.limit?Math.floor(x.limit*100/x.cents):0;delete x.cents}
-  save();draw();
+  save();draw();try{if(!host&&navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
   if(d&&d.H&&cur()){H=d.H;sheetHand();show()}else if(d&&d.T&&cur()){T=d.T;sheetSeats();show()}else if(d&&d.T&&curT()){T=d.T;sheetCrew();show()}else if(d&&d.T&&d.T.came&&curG()){T=d.T;sheetTonight();show()}}
 addEventListener('message',e=>{const m=e.data;if(parent===window||e.source!==parent||!m||m.op!=='games-open')return;
   host=e.source;const g=m.group;close();G=g&&g.id?{id:String(g.id),name:String(g.name||''),people:(g.people||[]).map(x=>String(x).slice(0,24)).filter(Boolean)}:null;

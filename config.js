@@ -3,6 +3,13 @@
 window.TRIPTAB_CONFIG = {
   appName: "Ted's Tab",
 
+  // Simpler screens: three tabs, and questions that set up a trip. false shows every button, as before.
+  // Each phone can also switch them off in Settings.
+  simple: true,
+
+  // The game night page (mahjong and euchre scores)
+  games: "games/",
+
   // Firebase console > Settings > General > Your apps > Web app > Config
   firebase: {
     apiKey: "AIzaSyCpwoH0yvH76aRyKnY4JaCP2mcXffzDqmw",

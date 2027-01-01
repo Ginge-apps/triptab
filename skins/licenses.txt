@@ -1,0 +1,101 @@
+Maps and heights of the real places in the pictures (Detroit, Las Vegas, London, Monaco, Tokyo, Portofino, Zermatt, the coast of California)
+
+The skylines, harbors, mountains and coasts on these screens were drawn by us from open data about the real places. The data was changed: it was turned into three-dimensional scenes and lit.
+
+Buildings, streets, water and land use come from Overture Maps, release 2026-12-16.0: Overture Maps Foundation, https://overturemaps.org , read December 27, 2026, under the Open Database License 1.0, https://opendatacommons.org/licenses/odbl/1-0/ . In that data:
+- (c) OpenStreetMap contributors. Available under the Open Database License. https://www.openstreetmap.org/copyright
+- Global ML Building Footprints, licensed by Microsoft under the Open Database License. https://github.com/microsoft/GlobalMLBuildingFootprints
+- Some streets: data from TomTom. https://www.tomtom.com
+- Detroit: Esri Community Maps contributors. Available under CC BY 4.0. https://creativecommons.org/licenses/by/4.0/
+- Tokyo: Qian Shi, et al. A First High-quality Vector Data of Buildings in East Asian Countries Based on a Comprehensive Large-scale Mapping Framework. Zenodo, 22 July 2023, https://doi.org/10.5281/zenodo.8174931 . Available under CC BY 4.0. https://creativecommons.org/licenses/by/4.0/
+- Detroit: U.S. Geological Survey, 3D Elevation Program, public domain.
+The full list of Overture's sources: https://docs.overturemaps.org/attribution/
+
+Heights of the ground outside the United States: Copernicus DEM GLO-30.
+(c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
+The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.
+
+Heights of the ground in the United States: U.S. Geological Survey, 3D Elevation Program, public domain.
+
+
+Bodies and faces under the bobbleheads in the Game Day game: the base model and targets of MakeHuman (https://github.com/makehumancommunity/makehuman), released under CC0 1.0. None of its program code is used.
+
+The MakeHuman base mesh, proxies, targets and modifiers are released by the MakeHuman team under the Creative Commons CC0 1.0 Universal
+public domain dedication: https://creativecommons.org/publicdomain/zero/1.0/ (LICENSE.md, section C, in their repository). The painting,
+clothes, numbers and poses of the bobbleheads were made for this app.
+
+
+three.js
+
+The MIT License
+
+Copyright © 2010-2026 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+
+cannon-es
+
+/*
+ * Copyright (c) 2015 cannon.js Authors
+ *
+ * Permission is hereby granted, free of charge, to any person
+ * obtaining a copy of this software and associated documentation
+ * files (the "Software"), to deal in the Software without
+ * restriction, including without limitation the rights to use, copy,
+ * modify, merge, publish, distribute, sublicense, and/or sell copies
+ * of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be
+ * included in all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+ * EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+ * MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+ * NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+ * LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+ * OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+ * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+
+
+Voices made with Kokoro-82M by hexgrad (https://huggingface.co/hexgrad/Kokoro-82M)
+
+The voice that says who is buying is computer-made: recordings made with the open Kokoro-82M voice model.
+Model: Copyright hexgrad and the Kokoro contributors. Apache License, Version 2.0, http://www.apache.org/licenses/LICENSE-2.0
+The model itself is not part of this app, only the recordings made with it.
+
+
+Star positions in the camping game: d3-celestial (https://github.com/ofrohn/d3-celestial). The mountains there are drawn from height data by the U.S. Geological Survey, 3D Elevation Program, which is in the public domain.
+
+Copyright (c) 2015, Olaf Frohn
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its contributors may be used to endorse or promote products derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+
