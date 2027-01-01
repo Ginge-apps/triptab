@@ -6336,18 +6336,18 @@ function simpleSettle(f, org) {
 /* ---------- Games: a page of its own (games.html, from the Game night thread) in a frame. Points only, never part of the bills ---------- */
 // group null is a game night. For a trip it carries the crew's names, and each trip (and each person's phone) keeps its own games.
 const gameId = () => S.tripId, gamesURL = () => typeof CFG.games === "string" ? CFG.games : "games/", gamesOf = id => LS.get("games:" + (id || "night"), []);
-function openGames(group) {
+function openGames(group, show) {
   if (offlineNow()) return toast("Games need a signal to open.", 4000);
-  closeGames(); histPush(); const d = document.createElement("div"); d.id = "gm"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Games"); d.innerHTML = '<iframe title="Games"></iframe>'; d.firstChild.src = gamesURL(); d._group = group; document.body.append(d); document.body.style.overflow = "hidden";
+  closeGames(); histPush(); const d = document.createElement("div"); d.id = "gm"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Games"); d.innerHTML = '<iframe title="Games"></iframe>'; d.firstChild.src = gamesURL(); d._group = group; d._show = show; document.body.append(d); document.body.style.overflow = "hidden";
   setTimeout(() => { if (d.isConnected && !d._ready) { closeGames(); toast("The games page didn't open. Try again when the signal is better.", 5000); } }, 9000);
 }
 function closeGames(popped) { const d = document.getElementById("gm"); if (!d) return; d.remove(); document.body.style.overflow = ""; if (!popped) histBack(); }
 addEventListener("message", e => { const d = document.getElementById("gm"), w = d?.firstChild.contentWindow, m = e.data; if (!d || e.source !== w || !m) return;
   if (e.origin !== location.origin) return;
-  if (m.op === "games-ready") { d._ready = true; w.postMessage({ op: "games-open", group: d._group }, location.origin); }
-  else if (m.op === "games-list") LS.set("games:" + (m.id || "night"), (Array.isArray(m.games) ? m.games : []).slice(0, 50).map(g => ({ title: String(g.title || "").slice(0, 80), line: String(g.line || "").slice(0, 120), open: !!g.open })));
+  if (m.op === "games-ready") { d._ready = true; w.postMessage({ op: "games-open", group: d._group, ...(d._show ? { show: d._show } : {}) }, location.origin); }
+  else if (m.op === "games-list") LS.set("games:" + (m.id || "night"), (Array.isArray(m.games) ? m.games : []).slice(0, 50).map(g => ({ title: String(g.title || "").slice(0, 80), line: String(g.line || "").slice(0, 120), open: !!g.open, ...(g.group ? { key: String(g.key || "").slice(0, 40) } : {}) })));
   else if (m.op === "games-close") { closeGames(); render(); scrollTo(0, 0); } });
-const gameRow = (l, head) => { const g = l.find(x => x.open) || l[0]; return g ? `<div class="section"><div class="s-next s-game"><button class="s-row" data-act="${head ? "sim-night" : "sim-games"}"><span class="i">${ICON.trophy}</span><span><b>${head || esc(g.title)}</b><span>${head ? esc(g.title) + ". " : ""}${esc(g.line)}</span></span>${ICON.chev}</button></div></div>` : ""; };
+const gameRow = (l, head) => { const g = l.find(x => x.open) || l[0]; return g ? `<div class="section"><div class="s-next s-game"><button class="s-row" data-act="${head ? "sim-night" : "sim-games"}" data-key="${esc(g.key || "")}"><span class="i">${ICON.trophy}</span><span><b>${head && !g.key ? head : esc(g.title)}</b><span>${head && !g.key ? esc(g.title) + ". " : ""}${esc(g.line)}</span></span>${ICON.chev}</button></div></div>` : ""; };
 
 /* ---------- How people pay you back: asked once when you join, every box with its reason, all of it optional ---------- */
 const hasPay = p => !!p && !!(p.venmo || p.zelle || p.paypal || p.revolut || p.other);
@@ -6569,7 +6569,7 @@ function ivDraw() {
   const err = m => { let e = $("#ivErr", el); if (!e) { e = document.createElement("p"); e.id = "ivErr"; e.className = "bad"; e.style.cssText = "margin:12px 0 0;font-weight:600"; $(".iv-in", el).append(e); } e.textContent = m; e.scrollIntoView({ block: "nearest" }); };
   if (IVS.busy) b = `<div class="iv-wait"><span class="spinner" style="width:28px;height:28px"></span><span>Working it out</span></div>`;
   else if (IVS.step === "kind") {
-    h = "What are you setting up?"; b = `<div class="stack">${opt("trip", "A trip", "Or anything with shared costs. Bills, who owes whom, and settling up.")}${opt("game", "A game night", "Mahjong, euchre or any other game. Just tonight, or a regular group with a running total. Points only, no bills.")}</div><p class="sub">Playing games on a trip? Pick the trip. Side games are in there too.</p>`;
+    h = "A trip or a game night?"; b = `<div class="stack">${opt("trip", "A trip", "Or anything with shared costs. Bills, who owes whom, and settling up.")}${opt("game", "A game night", "Mahjong, euchre or any other game. Just tonight, or a regular group with a running total. Points only, no bills.")}</div><p class="sub">Playing games on a trip? Pick the trip. Side games are in there too.</p>`;
     wire = () => el.querySelectorAll("[data-o]").forEach(x => x.onclick = () => { if (x.dataset.o === "game") { IVS.P = null; closeIv(); render(); return openGames(null); } ivSave(); IVS.step = "tell"; ivDraw(); });
   } else if (IVS.step === "tell") {
     h = "Tell me about the trip"; s = "Who's going, where, when, and anything odd about the money. Talk or type, in any order.";
@@ -6630,7 +6630,7 @@ Object.assign(ACT, {
   "sim-done": el => nextDone(el.dataset.k), "sim-invite": () => { nextDone("invite"); wasInvite(); }, "sim-potin": () => { recordTopups(S.people.map(p => p.id).filter(k => !guestIds(S.people).has(k)), S.trip.kitty.each); nextDone("pot"); sfx("pot"); },
   "sim-ready": () => { setSettle({ status: "ready", at: Date.now() }); setTimeout(() => { const m = settleMessage(planDetails()), text = typeof m === "string" ? m : m?.text || "";
     openSheet(`${sheetHead("Send this to the crew")}<div class="stack"><p class="muted" style="margin:0">It says who pays whom, with the pay links. The app shows everybody their own part too.</p><div class="card" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:44vh;overflow:auto;font-size:15px">${esc(text)}</div><button class="btn primary block" data-act="copy" data-text="${esc(text)}">Copy the message</button></div>`, { skin: skinOf(S.trip) }); }, 80); },
-  "sim-pay": () => openPaid(), "sim-risk": openRisk, "sim-night": () => openGames(null), "sim-games": () => openGames({ id: gameId(), name: S.trip.name, people: S.people.map(dn) }),
+  "sim-pay": () => openPaid(), "sim-risk": openRisk, "sim-night": el => openGames(null, el.dataset.key), "sim-games": () => openGames({ id: gameId(), name: S.trip.name, people: S.people.map(dn) }),
   "iv-names": () => openAddMany(ivNames), "sim-many": () => openAddMany(),
   "sim-look": () => openLooks(skinOf(S.trip), k => write(S.store.update("trips/" + S.tripId, { skin: k }))),
   "sim-more": (el, e) => { const a = el.dataset.to; if (a.startsWith("tab:")) { S.tab = a.slice(4); render(); scrollTo(0, 0); } else ACT[a](el, e); }
