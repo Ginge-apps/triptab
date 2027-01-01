@@ -1,1 +1,1 @@
-v2.4.42 triptab-v2-46
+v2.4.43 triptab-v2-47
