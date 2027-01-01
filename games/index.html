@@ -39,6 +39,7 @@ label.opt{display:flex;gap:12px;align-items:flex-start;background:var(--card);bo
 label.opt:has(:checked){border-color:var(--hot)}label.opt b{display:block;font-weight:600}label.opt small{color:var(--soft);display:block;line-height:1.4}
 label.opt input{width:21px;height:21px;margin:2px 0 0;accent-color:var(--hot);flex:none}
 .field{display:block;font-weight:600;margin:12px 0}.field input{margin-top:5px;font-weight:400}
+.kind{display:block;width:100%;text-align:left;padding:13px 16px;margin-bottom:10px}.kind b{display:block;font-size:17px}.kind small{font-weight:400;color:var(--soft)}
 .who{min-height:44px;border:0;background:none;padding:0;text-align:left;font-weight:600;overflow-wrap:anywhere}input[type=file]{width:100%;padding:10px 0}
 .cmp{background:var(--card);border-radius:14px;padding:4px 14px}table{width:100%;border-collapse:collapse}td,thead th{text-align:right;padding:9px 0 9px 6px}tbody th{text-align:left;font-weight:600;overflow-wrap:anywhere}thead th{font-size:13px;font-weight:600;color:var(--soft)}tbody tr+tr,thead+tbody tr{border-top:1px solid var(--line)}
 dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:620px;max-height:92vh;max-height:92dvh;border-radius:22px 22px 0 0;background:var(--bg);color:var(--ink);overflow:auto}
@@ -146,7 +147,7 @@ function season(nights,mode,need){
   l.forEach((o,i)=>o.place=i&&l[i-1].v===o.v?l[i-1].place:i+1);
   return{l,min}}
 /*END*/
-const $=i=>document.getElementById(i),HOME='mahjong-night-1',FRESH=()=>({nights:[],names:['','','',''],set:{mode:'wins',limit:0,three:false},tours:[],play:'night',tnames:'',rounds:4,mix:'mix',gname:'',low:false,max:0,need:0,year:0,smode:''});
+const $=i=>document.getElementById(i),HOME='mahjong-night-1',FRESH=()=>({nights:[],names:['','','',''],set:{mode:'wins',limit:0,three:false},tours:[],play:'night',tnames:'',rounds:4,mix:'mix',gname:'',low:false,max:0,year:0,groups:[],grname:''});
 let KEY=HOME,G=null,host=null; // G: the trip these side games belong to; host: the app showing this page in a frame
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const uid=()=>Math.random().toString(36).slice(2,9);
@@ -154,9 +155,9 @@ const sg=v=>v>0?'+'+v:String(v);
 const MODES=[['wins','Just count wins','The easy way to start. Who got mahjong, and how many times.'],['tour','Tournament points','Only the winner earns the hand\'s value, plus small bonuses. The others lose nothing, or a little.'],['pay','Pass the points','For the yearly card. The others give the winner the hand\'s points, and whoever threw the tile gives double.'],['own','Any other style','Chinese, Hong Kong or your own rules. You type the points each player gives the winner.']];
 let S=FRESH(),view='auto',H=null,T=null,saved=true,undo=null,timer;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));saved=true}catch(e){saved=false}tell()}
-function tell(){if(!host)return;const L=[...S.nights.map(n=>({d:n.date,title:`Mahjong, ${day(n.date)}`,open:!n.done,line:n.done?rank(n,tally(n))[0].w||n.mode==='tour'?nameT(n,rank(n,tally(n))[0].id)+' led':'No winner':`${n.hands.length} ${n.hands.length===1?'hand':'hands'} so far`})),
-  ...S.tours.map(c=>{const w=standings(c).l.filter(x=>x.place===1&&x.n);return{d:c.date,title:`${gname(c)}, ${day(c.date)}`,open:!c.done,line:!c.done?`Round ${c.rounds.length}`:w.length===1?nameT(c,w[0].id)+' won':w.length?'A tie':'Not scored'}})];
-  host.postMessage({op:'games-list',id:G?G.id:null,games:L.sort((a,b)=>b.d-a.d).map(({d,...x})=>x)},'*')}
+function tell(){if(!host)return;const L=[...S.nights.filter(n=>!n.sample).map(n=>({d:n.date,key:n.id,title:`Mahjong, ${day(n.date)}`,open:!n.done,line:n.done?rank(n,tally(n))[0].w||n.mode==='tour'?nameT(n,rank(n,tally(n))[0].id)+' led':'No winner':`${n.hands.length} ${n.hands.length===1?'hand':'hands'} so far`})),
+  ...S.tours.map(c=>{const w=standings(c).l.filter(x=>x.place===1&&x.n);return{d:c.date,key:c.id,title:`${gname(c)}, ${day(c.date)}`,open:!c.done,line:!c.done?`Round ${c.rounds.length}`:w.length===1?nameT(c,w[0].id)+' won':w.length?'A tie':'Not scored'}})];
+  host.postMessage({op:'games-list',id:G?G.id:null,games:[...S.groups.filter(g=>!g.sample).map(g=>({key:g.id,title:g.name,line:leader(g),open:false,group:true})),...L.sort((a,b)=>b.d-a.d).map(({d,...x})=>x)]},'*')}
 const cur=()=>S.nights.find(n=>n.id===view)||(view==='auto'?S.nights.find(n=>!n.done):null);
 const nm=(n,id)=>esc((n.players.find(p=>p.id===id)||{}).name||'?');
 const day=t=>new Date(t).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
@@ -165,6 +166,7 @@ const warn=()=>saved?'':'<p role="alert"><b>This browser is not letting the page
 
 const on=(a,b)=>`aria-pressed="${a===b}"`;
 const openItem=()=>S.nights.find(n=>!n.done)||S.tours.find(n=>!n.done);
+const low=x=>x.trim().toLowerCase();
 const curT=()=>S.tours.find(n=>n.id===view)||(view==='auto'?S.tours.find(n=>!n.done):null);
 const MIX={mj:[['mix','Fresh draw every round','Random tables, with as few repeat meetings as the numbers allow.'],['stay','East stays, the rest move','How some mahjong clubs do it. South, West and North each move a different number of tables.']],eu:[['mix','Fresh draw every round','Random partners and tables, with as few repeat partners as the numbers allow.'],['up','Winners move up','Progressive euchre. Winners go to the next table and everybody changes partner.']]};
 const plist=()=>S.tnames.split(/[\n,;]+/).map(x=>x.trim().slice(0,24)).filter(Boolean);
@@ -205,18 +207,17 @@ function addRound(c){const ids=active(c),past=c.rounds,r=past[past.length-1];
   else c.rounds.push((c.mix==='up'?nextUp:nextStay)(r,ids,past,c.max))}
 
 const yearOf=n=>new Date(n.date).getFullYear(),known=()=>[...new Map(S.nights.filter(n=>!n.sample).flatMap(n=>n.players).map(p=>[p.name.trim().toLowerCase(),p.name.trim()])).values()].sort();
-function seasonHTML(){
-  const played=S.nights.filter(n=>n.hands.length);if(!played.length)return'';
+function seasonHTML(g){
+  const played=inGroup(g).filter(n=>n.hands.length);if(!played.length)return'';
   const years=[...new Set(played.map(yearOf))].sort((a,b)=>b-a),y=S.year==='all'||years.includes(S.year)?S.year:years[0],inY=played.filter(n=>y==='all'||yearOf(n)===y);
-  const modes=MODES.filter(m=>inY.some(n=>n.mode===m[0])),last=inY.reduce((a,b)=>b.date>a.date?b:a),mode=modes.some(m=>m[0]===S.smode)?S.smode:last.mode,w=mode==='wins',{l,min}=season(inY,mode,S.need);
+  const mode=g.mode,w=mode==='wins',{l,min}=season(inY,mode,g.need);
   const per=o=>w?Math.round(o.v*100)+'%':(o.v>0?'+':'')+(Math.round(o.v*10)/10),row=o=>`<tr><th><button class="who" data-a="who" data-v="${esc(o.key)}">${o.ok?o.place+'. ':''}${esc(o.name)}</button></th><td><b>${per(o)}</b></td><td>${w?o.wins:sg(o.pts)}</td><td>${o.hands}</td></tr>`,late=l.filter(o=>!o.ok);
-  return`<h2>Season</h2>${played.some(n=>n.sample)?'<p class="soft">These people and nights are made up. <button class="plain" data-a="unsample">Clear them</button></p>':''}
+  return`<h2>Running total${years.length>1?'':`, ${y}`}</h2>
   ${years.length>1?`<div class="pick">${years.map(v=>`<button data-a="year" data-v="${v}" ${on(y,v)}>${v}</button>`).join('')}<button data-a="year" data-v="all" ${on(y,'all')}>All years</button></div><p></p>`:''}
-  ${modes.length>1?`<div class="pick">${modes.map(m=>`<button data-a="smode" data-v="${m[0]}" ${on(mode,m[0])}>${m[1]}</button>`).join('')}</div><p class="soft"><small>Nights scored different ways are kept apart.</small></p>`:''}
   <div class="cmp"><table><thead><tr><th></th><th>${w?'Hands won':'Per hand'}</th><th>${w?'Wins':'Total'}</th><th>Hands</th></tr></thead><tbody>${l.filter(o=>o.ok).map(row).join('')}</tbody></table></div>
   <p class="soft"><small>${w?'Ranked by the share of hands each person won':'Ranked by points per hand'}. Only hands they sat down for count, so a missed night changes nothing.</small></p>
   ${late.length?`<p><b>Not enough hands to rank yet</b></p><div class="cmp"><table><tbody>${late.map(row).join('')}</tbody></table></div>`:''}
-  <label class="field">Hands needed to be ranked<input type="number" id="need" inputmode="numeric" min="1" step="1" value="${S.need||''}" placeholder="${min}"></label>
+  <label class="field">Hands needed to be ranked<input type="number" id="need" inputmode="numeric" min="1" step="1" value="${g.need||''}" placeholder="${min}"></label>
   <p class="soft"><small>Blank means a quarter of the hands the busiest player has. Tap a name to fix its spelling.</small></p>`}
 function backupHTML(){return G?'':`<h2>Keep your scores safe</h2><p class="soft">Scores live only on this phone. Save a copy now and then, and load it here if you change phones.</p><div class="two"><button data-a="backup">Save a copy</button><button data-a="load">Load a copy</button></div>`}
 // Reads a saved copy strictly: only known fields, plain ids and real numbers get in.
@@ -225,32 +226,55 @@ function readCopy(t){
   if(!d||d.kind!=='game-night'||!Array.isArray(d.nights)||!Array.isArray(d.tours))throw 0;
   const ppl=l=>l.map(p=>({id:id(p.id),name:String(p.name).slice(0,24),...(p.gone?{gone:true}:{})}));
   const has=(c,a)=>{const s=new Set(c.players.map(p=>p.id));if(!a.every(x=>s.has(x)))throw 0;return a};
-  const nights=d.nights.map(n=>{if(!MODES.some(m=>m[0]===n.mode))throw 0;const c={id:id(n.id),date:num(n.date),players:ppl(n.players),mode:n.mode,limit:num(n.limit||0),three:!!n.three,done:!!n.done};c.at=has(c,n.at.map(id));
+  const nights=d.nights.map(n=>{if(!MODES.some(m=>m[0]===n.mode))throw 0;const c={id:id(n.id),date:num(n.date),players:ppl(n.players),mode:n.mode,limit:num(n.limit||0),three:!!n.three,done:!!n.done,...(n.gid?{gid:id(n.gid)}:{})};c.at=has(c,n.at.map(id));
     c.hands=n.hands.map(h=>{const at=has(c,h.at.map(id)),win=opt(h.win),from=opt(h.from);if(win&&!at.includes(win)||from&&from!=='self'&&!at.includes(from)||win&&!from&&(n.mode==='pay'||n.mode==='tour'))throw 0;
       return{id:id(h.id),t:num(h.t),at,win,from,val:num(h.val),nojoke:!!h.nojoke,dbl:!!h.dbl,exp:num(h.exp||0),own:Object.fromEntries(Object.entries(h.own||{}).map(([k,v])=>[id(k),num(v)]))}});return c});
   const tours=d.tours.map(n=>{if(!['mj','eu','any'].includes(n.game)||!['mix','stay','up'].includes(n.mix))throw 0;const c={id:id(n.id),date:num(n.date),game:n.game,mix:n.mix,max:num(n.max||0),total:num(n.total),name:String(n.name||'').slice(0,30),low:!!n.low,players:ppl(n.players),done:!!n.done};
     const rd=r=>({tables:r.tables.map(t=>{const a=has(c,t.map(id));if(c.game!=='any'&&a.length!==4)throw 0;return a}),out:has(c,r.out.map(id)),ok:!!r.ok,sc:r.sc.map(x=>x&&Object.fromEntries(Object.entries(x).map(([k,v])=>[id(k),String(v).slice(0,9)])))});
     c.rounds=n.rounds.map(rd);c.plan=(n.plan||[]).map(rd);if(!c.rounds.length||c.rounds.some(r=>r.ok&&!full({...c,mix:'mix'},r)))throw 0;return c});
-  return{nights,tours}}
+  const groups=(d.groups||[]).map(g=>{if(!MODES.some(m=>m[0]===g.mode))throw 0;return{id:id(g.id),name:String(g.name).slice(0,30),members:g.members.map(x=>String(x).slice(0,18)),mode:g.mode,limit:num(g.limit||0),three:!!g.three,need:num(g.need||0)}});
+  nights.forEach(n=>{if(n.gid&&!groups.some(g=>g.id===n.gid))delete n.gid});
+  return{nights,tours,groups}}
 function sampleSeason(){
   let q=7;const rnd=k=>(q=(q*48271)%2147483647)%k,names=['Ann','Bea','Cam','Dot','Eve','Fay'],who=[[0,1,2,3],[0,1,2,3],[0,1,4,3],[0,1,2,3],[0,1,2,3,4],[0,2,3,5],[0,1,2,3],[0,1,2,3,4]],lean=[0,0,1,2,2,3,4,4,4,4,5];
-  return who.map((w,i)=>{const n={...make(w.map(x=>names[x]),{mode:'tour',limit:0,three:false}),date:Date.now()-(8-i)*6048e5,done:true,sample:true};
+  return who.map((w,i)=>{const n={gid:'sample',...make(w.map(x=>names[x]),{mode:'tour',limit:0,three:false}),date:Date.now()-(8-i)*6048e5,done:true,sample:true};
     for(let k=0;k<14;k++){const at=n.players.map(p=>p.id).filter((_,j)=>w.length<5||j!==k%5),in4=lean.filter(x=>at.some(a=>n.players.find(p=>p.id===a).name===names[x])),luck=names[in4[rnd(in4.length)]],wn=rnd(7)?n.players.find(p=>p.name===luck).id:null,o=at.filter(a=>a!==wn);
       n.hands.push({...newHand(n,wn),at,from:wn?(rnd(3)?o[rnd(3)]:'self'):null,val:wn?25+5*rnd(5):0,nojoke:!!wn&&!rnd(6),exp:wn?rnd(3)+1:0})}
     n.hands.forEach(h=>{if(h.from==='self'||h.exp===1)h.exp=0});return n})}
 
-function home(){
-  const st=S.set,open=openItem(),done=S.nights.filter(n=>n.done);
-  return `<div class="top"><h1>${G?'Side games':'Game night'}</h1></div>${G?`<p class="soft">${esc(G.name)}. Points only, kept apart from the trip's costs.</p>`:''}${warn()}
-  ${open?`<button class="go" data-a="open" data-v="${open.id}">Back to the game in progress</button>`:`<div class="pick" role="group" aria-label="What are you playing?">${[['night','Mahjong, one table'],['mj','Mahjong tournament'],['eu','Euchre'],['any','Any other game']].map(x=>`<button data-a="play" data-v="${x[0]}" ${on(S.play,x[0])}>${x[1]}</button>`).join('')}</div><p></p>
-  ${S.play!=='night'?setupTour():`<div class="two">${S.names.map((v,i)=>`<input type="text" id="n${i}" data-name="${i}" list="known" maxlength="18" autocomplete="off" aria-label="Player ${i+1}" placeholder="Player ${i+1}" value="${esc(v)}">`).join('')}</div>
-  ${S.names.length<8?'<button class="plain" data-a="more">Add another player</button><br><small class="soft">With five or more, people take turns sitting out.</small>':''}
-  <h2>How do you score?</h2>${MODES.map(m=>`<label class="opt"><input type="radio" name="mode" id="m-${m[0]}" value="${m[0]}" ${st.mode===m[0]?'checked':''}><span><b>${m[1]}</b><small>${m[2]}</small></span></label>`).join('')}
+const KINDS=[['group','A regular mahjong group','The same people week after week. Keeps a running total for the year.'],['night','One mahjong night','Four people or more, one table, tonight only.'],['mj','A mahjong tournament','Several tables. It mixes people up each round.'],['eu','Euchre','Any number of tables, with partners changing.'],['any','Any other game','A plain score sheet for golf, cornhole, cards and so on.']];
+const curG=()=>S.groups.find(g=>g.id===view)||null,inGroup=(g)=>S.nights.filter(n=>n.gid===g.id);
+function scoring(){const st=S.set;return`${MODES.map(m=>`<label class="opt"><input type="radio" name="mode" id="m-${m[0]}" value="${m[0]}" ${st.mode===m[0]?'checked':''}><span><b>${m[1]}</b><small>${m[2]}</small></span></label>`).join('')}
   ${st.mode==='pay'?`<label class="opt"><input type="checkbox" id="three" ${st.three?'checked':''}><span><b>Third set showing: the thrower gives for everyone</b><small>A house rule at some tables. Leave it off if you have not heard of it.</small></span></label>`:''}
-  ${st.mode==='pay'||st.mode==='own'?`<label class="field">Most points one person can lose<input type="number" id="limit" inputmode="numeric" min="0" step="1" value="${st.limit||''}" placeholder="No limit"></label>`:''}
-  <p></p><button class="go" data-a="start">Start the night</button><p id="err" role="alert"></p>
-  ${S.nights.length?'':'<button class="wide" data-a="sample">See a made-up season first</button>'}`}`}${pastTours()}
-  ${seasonHTML()}${done.length?`<h2>Past mahjong nights</h2><ul class="list">${done.slice().reverse().map(n=>{const t=tally(n),b=rank(n,t)[0];return`<li><button data-a="open" data-v="${n.id}"><b>${day(n.date)}</b><span class="r">${nm(n,b.id)} led</span><small>${n.players.map(p=>esc(p.name)).join(', ')}</small></button></li>`}).join('')}</ul>`:''}`}
+  ${st.mode==='pay'||st.mode==='own'?`<label class="field">Most points one person can lose${S.play==='group'?' in a night':''}<input type="number" id="limit" inputmode="numeric" min="0" step="1" value="${st.limit||''}" placeholder="No limit"></label>`:''}`}
+function setup(){const k=KINDS.find(x=>x[0]===S.play)||KINDS[1],g=k[0]==='group';
+  return`<button class="plain" data-a="home">Back</button><div class="top"><h1>${k[1]}</h1></div>${warn()}${k[0]!=='night'&&!g?setupTour():`
+  ${g?`<label class="field">Group name<input type="text" id="grname" maxlength="30" autocomplete="off" placeholder="Tuesday mahjong" value="${esc(S.grname)}"></label><div class="q">Who are the regulars?</div>`:''}
+  <div class="two">${S.names.map((v,i)=>`<input type="text" id="n${i}" data-name="${i}" list="known" maxlength="18" autocomplete="off" aria-label="Player ${i+1}" placeholder="Player ${i+1}" value="${esc(v)}">`).join('')}</div>
+  ${S.names.length<8?'<button class="plain" data-a="more">Add another player</button><br>':''}<small class="soft">${g?'Substitutes can be added on the night.':'With five or more, people take turns sitting out.'}</small>
+  <h2>How do you score?</h2>${g?'<p class="soft">Pick one and stay with it, so the nights add up.</p>':''}${scoring()}
+  <p></p><button class="go" data-a="${g?'newgroup':'start'}">${g?'Save the group':'Start the night'}</button><p id="err" role="alert"></p>`}`}
+const nightRow=n=>{const t=tally(n),b=rank(n,t)[0];return`<li><button data-a="open" data-v="${n.id}"><b>${day(n.date)}</b><span class="r">${n.done?n.hands.length?nm(n,b.id)+' led':'No hands':'Playing now'}</span><small>${n.players.map(p=>esc(p.name)).join(', ')}</small></button></li>`};
+function leader(g){const ns=inGroup(g).filter(n=>n.hands.length);if(!ns.length)return'No nights yet';const y=Math.max(...ns.map(yearOf)),l=season(ns.filter(n=>yearOf(n)===y),g.mode,g.need).l;return l.length?`${l[0].name} leads ${y}`:`${ns.length} ${ns.length===1?'night':'nights'}`}
+function home(){
+  const open=openItem(),gs=S.groups,single=S.nights.filter(n=>n.done&&!n.gid),kinds=G?KINDS.filter(k=>k[0]!=='group'):KINDS;
+  return`<div class="top"><h1>${G?'Side games':'Game night'}</h1></div>${G?`<p class="soft">${esc(G.name)}. Points only, kept apart from the trip's costs.</p>`:''}${warn()}
+  ${open?`<button class="go" data-a="open" data-v="${open.id}">Back to the game in progress</button>`:''}
+  ${gs.length?`<h2>Your groups</h2><ul class="list">${gs.map(g=>`<li><button data-a="open" data-v="${g.id}"><b>${esc(g.name)}</b><span class="r">${esc(leader(g))}</span><small>${g.sample?'Made up, for a look around':g.members.map(esc).join(', ')}</small></button></li>`).join('')}</ul>`:''}
+  ${open?'':`<h2>${gs.length?'Start something new':'What are you setting up?'}</h2>${kinds.map(k=>`<button class="kind" data-a="play" data-v="${k[0]}"><b>${k[1]}</b><small>${k[2]}</small></button>`).join('')}
+  ${G||gs.length||S.nights.length?'':'<button class="plain" data-a="sample">Look at a made-up group first</button>'}`}
+  ${pastTours()}${single.length?`<h2>Single mahjong nights</h2><ul class="list">${single.slice().reverse().map(nightRow).join('')}</ul>`:''}`}
+function group(g){const ns=inGroup(g),open=openItem();
+  return`<button class="plain" data-a="home">All games</button><div class="top"><h1>${esc(g.name)}</h1><button data-a="editgroup">Change</button></div>${warn()}
+  ${g.sample?'<p class="soft">These people and nights are made up. <button class="plain" data-a="unsample">Clear them</button></p>':open?`<button class="go" data-a="open" data-v="${open.id}">${open.gid===g.id?"Back to tonight's game":'Back to the game in progress'}</button>`:'<button class="go" data-a="tonight">Play tonight</button>'}
+  ${seasonHTML(g)||'<h2>Running total</h2><p class="soft">It starts with your first hand, and every night after that adds to it.</p>'}
+  ${ns.length?`<h2>Nights</h2><ul class="list">${ns.slice().reverse().map(nightRow).join('')}</ul>`:''}`}
+function sheetTonight(){const g=curG(),subs=[...new Map(inGroup(g).flatMap(n=>n.players).map(p=>[low(p.name),p.name])).values()].filter(x=>!g.members.some(m=>low(m)===low(x)));
+  $('sheet').innerHTML=`<div class="top"><h1 style="font-size:26px">Who came tonight?</h1><button data-a="close">Cancel</button></div>${[...g.members,...subs].map((x,i)=>`<label class="opt"><input type="checkbox" id="c-${i}" data-came="${esc(x)}" ${T.came.includes(x)?'checked':''}><span><b>${esc(x)}</b>${i>=g.members.length?'<small>Substitute</small>':''}</span></label>`).join('')}
+  <label class="field">A new substitute<input type="text" id="newp" list="known" maxlength="18" autocomplete="off" value="${esc(T.name)}"></label><p class="soft"><small>With five or more, the first four sit down and you swap people with Change players.</small></p><p id="serr" role="alert"></p><button class="go" data-a="begin">Start playing</button>`}
+function sheetGroup(ask){const g=curG(),n=inGroup(g).length;
+  $('sheet').innerHTML=ask?`<div class="top"><h1 style="font-size:26px">Delete ${esc(g.name)}?</h1></div><p>This also deletes its ${n} ${n===1?'night':'nights'} and the running total.</p><button class="go" data-a="delgroup">Delete it all</button><p></p><button class="wide" data-a="close">Keep it</button>`
+  :`<div class="top"><h1 style="font-size:26px">Change the group</h1><button data-a="close">Cancel</button></div><label class="field">Group name<input type="text" id="egname" maxlength="30" autocomplete="off" value="${esc(g.name)}"></label><label class="field">Regulars, one per line<textarea id="egmem" style="margin-top:5px">${esc(g.members.join('\n'))}</textarea></label><p class="soft"><small>To fix a spelling, tap the name in the running total instead. That changes the old nights too.</small></p><p id="serr" role="alert"></p><button class="go" data-a="savegroup">Save</button><p></p><button class="plain" data-a="askdel">Delete this group</button>`}
 function compare(n){
   if((n.mode!=='pay'&&n.mode!=='tour')||!n.hands.length)return'';
   const w=tally(n).wins,a=tally({...n,mode:'tour'}).net,b=tally({...n,mode:'pay',limit:0}).net;
@@ -267,19 +291,20 @@ function night(n){
   const pts=id=>n.mode==='wins'?t.wins[id]:sg(t.net[id]);
   const sub=id=>n.mode==='wins'?(t.wins[id]===1?'win':'wins'):[t.wins[id]?`${t.wins[id]} ${t.wins[id]===1?'win':'wins'}`:'',t.net[id]<=-t.lim?'at the limit':''].filter(Boolean).join(', ');
   if(n.done){
-    return`<div class="top"><h1>${day(n.date)}</h1><button data-a="home">All nights</button></div>${warn()}
+    return`<div class="top"><h1>${day(n.date)}</h1><button data-a="${n.gid?'open':'home'}" data-v="${n.gid||''}">${n.gid?'Running total':'All games'}</button></div>${warn()}
     <ul class="list">${r.map(x=>`<li><div class="it"><b>${nm(n,x.id)}</b><span class="r num" style="font-size:22px">${pts(x.id)}</span><small>${sub(x.id)}</small></div></li>`).join('')}</ul>
     ${compare(n)}
     <p></p><button class="go" data-a="copy">Copy the results for a text</button><p></p>
-    <div class="row"><button data-a="reopen">Keep playing</button><button class="plain" data-a="del">Delete this night</button></div>${hands(n,t)}`}
-  return`<div class="top"><h1>Mahjong night</h1><button data-a="end">End the night</button></div>${warn()}
+    <div class="row"><button data-a="reopen">Keep playing</button>${n.gid||G?'':S.groups.filter(g=>!g.sample&&g.mode===n.mode).map(g=>`<button data-a="intogroup" data-v="${g.id}">Add to ${esc(g.name)}</button>`).join('')+'<button data-a="togroup">Make this a regular group</button>'}<button class="plain" data-a="del">Delete this night</button></div>${hands(n,t)}`}
+  const gr=S.groups.find(g=>g.id===n.gid);
+  return`<div class="top"><h1>${gr?esc(gr.name):'Mahjong night'}</h1><button data-a="end">End the night</button></div>${warn()}
   <div class="mat">${n.at.map((id,i)=>`<div class="seat ${t.wins[id]&&r.find(x=>x.id===id).v===top?'lead':''}" style="grid-area:${area[i]}"><b>${nm(n,id)}</b><span class="num">${pts(id)}</span><small>${sub(id)}</small></div>`).join('')}<div class="mid">${TILES}Hand ${n.hands.length+1}</div></div>
   <p></p><button class="go" data-a="won">Somebody won</button><p></p>
   <div class="two"><button data-a="wall">Wall game</button><button data-a="seats">Change players</button></div>
   ${sits.length?`<p class="soft">Sitting out: ${sits.map(p=>`${esc(p.name)} (${pts(p.id)})`).join(', ')}</p>`:''}${hands(n,t)}`}
 function hands(n,t){return n.hands.length?`<h2>Hands</h2><ul class="list">${n.hands.map((h,i)=>`<li><button data-a="edit" data-v="${h.id}" aria-label="Change hand ${i+1}">${line(n,h,t.rows[i])}</button></li>`).reverse().join('')}</ul><p class="soft"><small>Tap a hand to fix it.</small></p>`:'<p class="soft">No hands yet.</p>'}
 const foot=()=>backupHTML()+`<datalist id="known">${known().map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`;
-function draw(){const n=cur(),c=n?null:curT();$('app').innerHTML=(host?`<button class="plain" data-a="leave">${G?'Back to the trip':'Back'}</button>`:'')+(n?night(n):c?tour(c):home()+foot())}
+function draw(){const n=cur(),c=n?null:curT(),g=curG();$('app').innerHTML=(host?`<button class="plain" data-a="leave">${G?'Back to the trip':'Back'}</button>`:'')+(n?night(n):c?tour(c):g?group(g):view==='setup'?setup():home()+foot())}
 
 function ready(n){return H&&(!H.win||n.mode==='wins'||(n.mode==='own'?H.at.some(p=>p!==H.win&&+H.own[p]>0):H.from&&H.val>0))}
 function preview(n){
@@ -315,22 +340,37 @@ const act={
   start(){const names=S.names.map(x=>x.trim()).filter(Boolean),st=S.set;
     if(names.length<2)return $('err').textContent='Type at least two names first.';
     if(new Set(names.map(x=>x.toLowerCase())).size<names.length)return $('err').textContent='Two players have the same name. Add a letter to one of them.';
-        change('',()=>{const n=make(names,{mode:st.mode,limit:st.limit,three:st.mode==='pay'&&st.three});S.nights=S.nights.filter(x=>!x.sample);S.nights.push(n);view='auto'});scrollTo(0,0)},
-  sample(){change('',()=>{S.nights=sampleSeason();view='home'});document.querySelector('h2').scrollIntoView()},
-  unsample(){change('',()=>{S.nights=S.nights.filter(n=>!n.sample)})},
-  year(v){S.year=v==='all'?v:+v;save();draw()},smode(v){S.smode=v;save();draw()},
-  who(v){const p=S.nights.flatMap(n=>n.players).find(p=>p.name.trim().toLowerCase()===v);$('sheet').innerHTML=`<div class="top"><h1 style="font-size:26px">Fix a name</h1><button data-a="close">Cancel</button></div><p class="soft">This changes ${esc(p.name)} on every night. Type another player's exact name to join the two together.</p><label class="field">Name<input type="text" id="rename" list="known" maxlength="18" autocomplete="off" value="${esc(p.name)}"></label><p id="serr" role="alert"></p><button class="go" data-a="rename" data-v="${esc(v)}">Save</button>`;show()},
+        change('',()=>{const n=make(names,{mode:st.mode,limit:st.limit,three:st.mode==='pay'&&st.three});S.nights=S.nights.filter(x=>!x.sample);S.groups=S.groups.filter(g=>!g.sample);S.nights.push(n);view='auto'});scrollTo(0,0)},
+  sample(){change('',()=>{S.nights=[...S.nights,...sampleSeason()];S.groups.push({id:'sample',name:'Friday mahjong',members:['Ann','Bea','Cam','Dot'],mode:'tour',limit:0,three:false,need:0,sample:true});view='sample'});scrollTo(0,0)},
+  unsample(){change('',()=>{S.nights=S.nights.filter(n=>!n.sample);S.groups=S.groups.filter(g=>!g.sample);view='home'})},
+  newgroup(){const members=S.names.map(x=>x.trim()).filter(Boolean),name=S.grname.trim(),e=$('err'),st=S.set;
+    if(!name)return e.textContent='Give the group a name first.';if(members.length<2)return e.textContent='Type at least two regulars.';
+    if(new Set(members.map(low)).size<members.length)return e.textContent='Two people have the same name. Add a letter to one of them.';
+    change('',()=>{const g={id:uid(),name,members,mode:st.mode,limit:st.limit,three:st.mode==='pay'&&st.three,need:0};S.groups=S.groups.filter(x=>!x.sample);S.nights=S.nights.filter(n=>!n.sample);S.groups.push(g);S.grname='';S.names=['','','',''];view=g.id});scrollTo(0,0)},
+  tonight(){T={came:[...curG().members],name:''};sheetTonight();show()},
+  begin(){const g=curG(),name=T.name.trim(),names=[...T.came];if(name&&!names.some(x=>low(x)===low(name)))names.push(name);
+    if(names.length<2)return $('serr').textContent='Pick at least two people.';if(names.length>8)return $('serr').textContent='One table takes up to eight people in turn.';
+    change('',()=>{const n=make(names,{mode:g.mode,limit:g.limit,three:g.three});n.gid=g.id;S.nights.push(n);view='auto'});scrollTo(0,0)},
+  editgroup(){sheetGroup();show()},askdel(){sheetGroup(true)},
+  delgroup(){const id=view;change('Group deleted',()=>{S.groups=S.groups.filter(g=>g.id!==id);S.nights=S.nights.filter(n=>n.gid!==id);view='home'})},
+  savegroup(){const name=$('egname').value.trim(),members=$('egmem').value.split(/[\n,;]+/).map(x=>x.trim().slice(0,18)).filter(Boolean);
+    if(!name||members.length<2)return $('serr').textContent='A group needs a name and at least two regulars.';if(new Set(members.map(low)).size<members.length)return $('serr').textContent='Two people have the same name.';
+    change('Group changed',()=>Object.assign(curG(),{name,members}))},
+  intogroup(v){const n=cur();change('Added to the running total',()=>{n.gid=v;view=v});scrollTo(0,0)},
+  togroup(){const n=cur();change('Saved as a regular group',()=>{const g={id:uid(),name:'Our mahjong group',members:n.players.map(p=>p.name),mode:n.mode,limit:n.limit,three:n.three,need:0};n.gid=g.id;S.groups.push(g);view=g.id});scrollTo(0,0)},
+  year(v){S.year=v==='all'?v:+v;save();draw()},
+  who(v){const p=inGroup(curG()).flatMap(n=>n.players).find(p=>low(p.name)===v);$('sheet').innerHTML=`<div class="top"><h1 style="font-size:26px">Fix a name</h1><button data-a="close">Cancel</button></div><p class="soft">This changes ${esc(p.name)} on every night. Type another player's exact name to join the two together.</p><label class="field">Name<input type="text" id="rename" list="known" maxlength="18" autocomplete="off" value="${esc(p.name)}"></label><p id="serr" role="alert"></p><button class="go" data-a="rename" data-v="${esc(v)}">Save</button>`;show()},
   rename(v){const to=$('rename').value.trim(),k=to.toLowerCase();if(!to)return $('serr').textContent='Type a name.';
-    const mine=p=>p.name.trim().toLowerCase()===v;if(k!==v&&S.nights.some(n=>n.players.some(mine)&&n.players.some(p=>p.name.trim().toLowerCase()===k)))return $('serr').textContent=`${to} played on the same night, so these are two different people.`;
-    change('Name changed',()=>S.nights.forEach(n=>n.players.forEach(p=>{if(mine(p))p.name=to})))},
-  backup(){const s=JSON.stringify({kind:'game-night',saved:Date.now(),nights:S.nights.filter(n=>!n.sample),tours:S.tours}),name=`game-night-${new Date().toLocaleDateString('en-CA')}.json`;
+    const mine=p=>p.name.trim().toLowerCase()===v;if(k!==v&&inGroup(curG()).some(n=>n.players.some(mine)&&n.players.some(p=>p.name.trim().toLowerCase()===k)))return $('serr').textContent=`${to} played on the same night, so these are two different people.`;
+    change('Name changed',()=>{const g=curG(),seen=new Set();inGroup(g).forEach(n=>n.players.forEach(p=>{if(mine(p))p.name=to}));g.members=g.members.map(x=>low(x)===v?to:x).filter(x=>!seen.has(low(x))&&seen.add(low(x)))})},
+  backup(){const s=JSON.stringify({kind:'game-night',saved:Date.now(),nights:S.nights.filter(n=>!n.sample),tours:S.tours,groups:S.groups.filter(g=>!g.sample)}),name=`game-night-${new Date().toLocaleDateString('en-CA')}.json`;
     const file=new File([s],name,{type:'application/json'}),down=()=>{if(parent!==window)return copyText(s);const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;a.click();toast('Saved to your downloads.')};
     try{if(navigator.canShare&&navigator.canShare({files:[file]}))return void navigator.share({files:[file]}).catch(e=>{if(e.name!=='AbortError')down()})}catch(e){}down()},
   load(){$('sheet').innerHTML=`<div class="top"><h1 style="font-size:26px">Load a copy</h1><button data-a="close">Cancel</button></div><p class="soft">Nights that are already here stay as they are. Only missing ones are added.</p><label class="field">Choose the saved file<input type="file" id="cfile"></label><label class="field">Or paste it<textarea id="ctext" style="margin-top:5px"></textarea></label><p id="serr" role="alert"></p><button class="go" data-a="loadok">Load</button>`;show()},
   async loadok(){let c;try{const f=$('cfile').files[0];c=readCopy(f?await f.text():$('ctext').value)}catch(e){return $('serr').textContent='That is not a saved copy from this page.'}
     const fresh=k=>c[k].filter(n=>!S[k].some(x=>x.id===n.id)),a=fresh('nights'),b=fresh('tours'),busy=S.nights.some(n=>!n.done&&!n.sample)||S.tours.some(n=>!n.done);let keep=!busy;
     const calm=x=>{if(!x.done){if(keep)keep=false;else x.done=true}return x};
-    change(`${a.length+b.length} ${a.length+b.length===1?'game':'games'} added`,()=>{S.nights=[...S.nights.filter(n=>!n.sample),...a.map(calm)].sort((x,y)=>x.date-y.date);S.tours=[...S.tours,...b.map(calm)].sort((x,y)=>x.date-y.date);view='home'})},
+    change(`${a.length+b.length} ${a.length+b.length===1?'game':'games'} added`,()=>{S.groups=[...S.groups.filter(g=>!g.sample),...fresh('groups')];S.nights=[...S.nights.filter(n=>!n.sample),...a.map(calm)].sort((x,y)=>x.date-y.date);S.tours=[...S.tours,...b.map(calm)].sort((x,y)=>x.date-y.date);view='home'})},
   open(v){view=v;draw();scrollTo(0,0)},home(){view='home';draw();scrollTo(0,0)},
   won(){H=newHand(cur(),null);sheetHand();show()},
   wall(){change('Wall game saved',()=>{const n=cur();n.hands.push(newHand(n,null))})},
@@ -344,11 +384,11 @@ const act={
     if(c<2||c>4)return $('serr').textContent=`That is ${c} at the table. Pick two to four.`;
     if(n.players.some(p=>p.name.toLowerCase()===name.toLowerCase()))return $('serr').textContent='That name is already here.';
     const at=T.at;change('Players changed',()=>{const ids=n.at.filter(p=>at.includes(p));at.forEach(p=>ids.includes(p)||ids.push(p));if(name){const p={id:uid(),name};n.players.push(p);ids.push(p.id)}n.at=ids})},
-  end(){const n=cur();change('',()=>{n.done=true;view=n.id;S.names=n.players.map(p=>p.name);while(S.names.length<4)S.names.push('')});scrollTo(0,0)},
+  end(){const n=cur();change('',()=>{n.done=true;view=n.id;if(!n.gid){S.names=n.players.map(p=>p.name);while(S.names.length<4)S.names.push('')}});scrollTo(0,0)},
   reopen(){const n=cur()||curT(),o=openItem();if(o)return toast('Another game is still open. End that one first.');change('',()=>{n.done=false;view='auto'})},
-  del(){const id=(cur()||curT()).id;change('Deleted',()=>{for(const k of['nights','tours'])S[k]=S[k].filter(n=>n.id!==id);view='home'})},
+  del(){const id=(cur()||curT()).id;change('Deleted',()=>{const back=(cur()||{}).gid;for(const k of['nights','tours'])S[k]=S[k].filter(n=>n.id!==id);view=back||'home'})},
   copy(){copyText(cur()?text(cur()):textT(curT()))},
-  play(v){if(G&&!S.tnames.trim())S.tnames=G.people.join('\n');S.play=v;if(v==='eu'&&S.rounds===4)S.rounds=8;else if(v==='mj'&&S.rounds===8)S.rounds=4;save();draw();document.querySelector(`[data-v="${v}"]`).focus()},
+  play(v){if(v==='group'&&!S.groups.some(g=>!g.sample))S.set.mode='tour';if(G&&!S.tnames.trim())S.tnames=G.people.join('\n');S.play=v;if(v==='eu'&&S.rounds===4)S.rounds=8;else if(v==='mj'&&S.rounds===8)S.rounds=4;save();view='setup';draw();scrollTo(0,0)},
   tstart(){const l=plist(),e=$('err');
     const any=S.play==='any';if(any&&!S.gname.trim())return e.textContent='Type what you are playing first.';
     if(l.length<(any?2:4))return e.textContent=`You need at least ${any?'two':'four'} names.`;if(l.length>80)return e.textContent='This page handles up to 80 players.';
@@ -369,12 +409,13 @@ const act={
   copyseats(){const c=curT(),r=c.rounds[c.rounds.length-1];copyText([`Round ${c.rounds.length}`,...r.tables.map((t,i)=>{const n=t.map(p=>nameT(c,p));return`Table ${i+1}: ${c.game==='eu'?`${n[0]} and ${n[1]} against ${n[2]} and ${n[3]}`:n.join(', ')}`}),...(r.out.length?[`Sitting out: ${r.out.map(p=>nameT(c,p)).join(', ')}`]:[])].join('\n'))},
   close};
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.id==='tundo'){if(undo){S=JSON.parse(undo);if(view!=='auto'&&view!=='home'&&![...S.nights,...S.tours].some(n=>n.id===view))view='auto';save();draw()}$('toast').hidden=true;return}
+  if(b.id==='tundo'){if(undo){S=JSON.parse(undo);if(!['auto','home','setup'].includes(view)&&![...S.nights,...S.tours,...S.groups].some(n=>n.id===view))view='auto';save();draw()}$('toast').hidden=true;return}
   const{a,h,v}=b.dataset;if(a)return act[a](v);
   if(h){H[h]=h==='val'||h==='exp'?+v:v||null;if(h==='win'){if(H.from===H.win)H.from=null;if(H.win)delete H.own[H.win]}sheetHand();const f=document.querySelector(`[data-h="${h}"][data-v="${v}"]`);if(f)f.focus()}});
 function refresh(){const n=cur();$('prev').innerHTML=preview(n);$('keep').disabled=!ready(n)}
 document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
-  if(t.id==='need'){S.need=Math.max(0,Math.floor(+t.value)||0);save()}
+  if(t.id==='grname'){S.grname=t.value;save()}
+  else if(t.id==='need'){curG().need=Math.max(0,Math.floor(+t.value)||0);save()}
   else if(t.id==='max'){S.max=Math.max(0,Math.floor(+t.value)||0);save();$('tcount').textContent=countText()}
   else if(t.id==='gname'){S.gname=t.value;save()}
   else if(t.id==='tnames'){S.tnames=t.value;save();$('tcount').textContent=countText()}
@@ -392,19 +433,20 @@ document.addEventListener('change',e=>{const t=e.target;
   else if(t.name==='mode'){S.set.mode=t.value;save();draw();$(t.id).focus()}
   else if(t.id==='three'){S.set.three=t.checked;save()}
   else if(t.id==='nojoke'||t.id==='dbl'){H[t.id]=t.checked;refresh()}
+  else if(t.dataset.came){const x=t.dataset.came;T.came=t.checked?[...T.came,x]:T.came.filter(y=>y!==x)}
   else if(t.dataset.in){const p=t.dataset.in;T.out=t.checked?T.out.filter(x=>x!==p):[...T.out,p]}
   else if(t.dataset.seat){const p=t.dataset.seat;T.at=t.checked?[...T.at,p]:T.at.filter(x=>x!==p)}});
 $('dlg').addEventListener('cancel',()=>{H=T=null});
 function boot(d){
   if(d&&d.S){S=d.S;view=d.view;if(d.G){G=d.G;KEY='games:'+G.id}}else try{const x=localStorage.getItem(KEY);if(x)S=JSON.parse(x)}catch(e){}
-  S.tours=S.tours||[];S.play=S.play||'night';S.tnames=S.tnames||'';S.rounds=S.rounds||4;S.mix=S.mix||'mix';S.gname=S.gname||'';S.max=S.max||0;S.need=S.need||0;
+  S.tours=S.tours||[];S.play=S.play||'night';S.tnames=S.tnames||'';S.rounds=S.rounds||4;S.mix=S.mix||'mix';S.gname=S.gname||'';S.max=S.max||0;S.groups=S.groups||[];S.nights=S.nights.filter(n=>!n.sample||n.gid);S.grname=S.grname||'';if(!KINDS.some(k=>k[0]===S.play))S.play='night';
   if(G&&G.people.length){if(!S.names.some(x=>x.trim()))S.names=[...G.people.slice(0,8),...Array(Math.max(0,4-G.people.length)).fill('')];if(!S.tnames.trim())S.tnames=G.people.join('\n')}
   for(const x of[...S.nights,S.set])if('cents'in x){x.limit=x.cents&&x.limit?Math.floor(x.limit*100/x.cents):0;delete x.cents}
   save();draw();
-  if(d&&d.H&&cur()){H=d.H;sheetHand();show()}else if(d&&d.T&&cur()){T=d.T;sheetSeats();show()}else if(d&&d.T&&curT()){T=d.T;sheetCrew();show()}}
+  if(d&&d.H&&cur()){H=d.H;sheetHand();show()}else if(d&&d.T&&cur()){T=d.T;sheetSeats();show()}else if(d&&d.T&&curT()){T=d.T;sheetCrew();show()}else if(d&&d.T&&d.T.came&&curG()){T=d.T;sheetTonight();show()}}
 addEventListener('message',e=>{const m=e.data;if(parent===window||e.source!==parent||!m||m.op!=='games-open')return;
   host=e.source;const g=m.group;close();G=g&&g.id?{id:String(g.id),name:String(g.name||''),people:(g.people||[]).map(x=>String(x).slice(0,24)).filter(Boolean)}:null;
-  KEY=G?'games:'+G.id:HOME;S=FRESH();view='auto';boot()});
+  KEY=G?'games:'+G.id:HOME;S=FRESH();view='auto';boot();if(m.show&&[...S.groups,...S.nights,...S.tours].some(x=>x.id===m.show)){view=m.show;draw()}});
 if(parent!==window)parent.postMessage({op:'games-ready'},'*');
 const hot=window.claude&&window.claude.hot;
 if(hot&&hot.snapshot)hot.snapshot(()=>({S,view,H,T,G}));

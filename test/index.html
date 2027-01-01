@@ -6569,7 +6569,7 @@ function ivDraw() {
   const err = m => { let e = $("#ivErr", el); if (!e) { e = document.createElement("p"); e.id = "ivErr"; e.className = "bad"; e.style.cssText = "margin:12px 0 0;font-weight:600"; $(".iv-in", el).append(e); } e.textContent = m; e.scrollIntoView({ block: "nearest" }); };
   if (IVS.busy) b = `<div class="iv-wait"><span class="spinner" style="width:28px;height:28px"></span><span>Working it out</span></div>`;
   else if (IVS.step === "kind") {
-    h = "What are you setting up?"; b = `<div class="stack">${opt("trip", "A trip", "Or anything with shared costs. Bills, who owes whom, and settling up.")}${opt("game", "A game night", "Mahjong, euchre or any other game. Points, tables and standings. No bills.")}</div><p class="sub">Playing games on a trip? Pick the trip. Side games are in there too.</p>`;
+    h = "What are you setting up?"; b = `<div class="stack">${opt("trip", "A trip", "Or anything with shared costs. Bills, who owes whom, and settling up.")}${opt("game", "A game night", "Mahjong, euchre or any other game. Just tonight, or a regular group with a running total. Points only, no bills.")}</div><p class="sub">Playing games on a trip? Pick the trip. Side games are in there too.</p>`;
     wire = () => el.querySelectorAll("[data-o]").forEach(x => x.onclick = () => { if (x.dataset.o === "game") { IVS.P = null; closeIv(); render(); return openGames(null); } ivSave(); IVS.step = "tell"; ivDraw(); });
   } else if (IVS.step === "tell") {
     h = "Tell me about the trip"; s = "Who's going, where, when, and anything odd about the money. Talk or type, in any order.";
