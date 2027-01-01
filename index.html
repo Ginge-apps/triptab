@@ -1147,7 +1147,7 @@ const CFG = window.TRIPTAB_CONFIG || {};
 const APP = CFG.appName || "Ted's Tab";
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const VERSION = "2.4.48";
+const VERSION = "2.4.49";
 // Stop pinch zoom from the iPhone gesture system. Double-tap zoom is stopped by touch-action in the CSS.
 document.addEventListener("gesturestart", e => e.preventDefault(), { passive: false });
 // Everything in a trip is typed by people who hold the trip code, so nothing from the database goes on screen unchecked.
@@ -1258,7 +1258,8 @@ const LOOKS = {
 // A calm look has two shades, one for each half of the day. Whoever asks for its tint gets the right one.
 const DIM = "46,38,31", darkNow = () => { const t = document.documentElement.dataset.theme; return t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; };
 for (const L of Object.values(LOOKS)) if (L.calm) { L.day = L.tint; Object.defineProperty(L, "tint", { get: () => darkNow() ? DIM : L.day }); }
-const SKINS = [["plain", TT("Plain")], ...Object.entries(LOOKS).map(([k, L]) => [k, L.name]), ["desert", TT("Desert")]];
+const SKINS = [["plain", TT("Plain")], ...Object.entries(LOOKS).map(([k, L]) => [k, L.name])];
+const WAS = { desert: "roadtrip" };  // Desert, from before the 3D games, had no picture and no game. Its trips now show as Road trip: a desert highway, and the gas pump picks
 const mixHex = (a, b, p) => "#" + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * p + parseInt(b.slice(i, i + 2), 16) * (1 - p)).toString(16).padStart(2, "0")).join("");
 function lookCss() {
   // By day a calm look is dark ink on a pale picture: the glass, the lettering's shadow and the main button turn around. After dark they turn back, and the picture is dimmed.
@@ -2022,7 +2023,7 @@ function organizerName() { const id = organizerPid(); return id ? short(id) : TT
 const isoToday = () => new Date().toISOString().slice(0, 10);
 function whoUid(uid, fallback) { const p = uid && S.people.find(p => p.uid === uid); return p ? short(p.id) : (fallback || TT("someone in the trip")); }
 function timeAgo(t) { const m = Math.round((Date.now() - t) / 6e4); if (m < 1) return TT("just now"); if (m < 60) return TT("{0} min ago", [m]); const d = new Date(t); return d.toLocaleDateString(LOC, { month: "short", day: "numeric" }) + ", " + d.toLocaleTimeString(LOC, { hour: "numeric", minute: "2-digit" }); }
-function skinOf(t) { const k = t?.skin; return SKINS.some(x => x[0] === k) ? k : "passport"; }
+function skinOf(t) { const k = WAS[t?.skin] || t?.skin; return SKINS.some(x => x[0] === k) ? k : "passport"; }
 /* ---------- A new trip starts with a look that fits its name ----------
    First what people do there (golf, camping, a cruise), then where it is, then who goes, then the season. Within one of these the word that
    comes first in the name wins. If the name says nothing, the airport they fly to decides, and if that says nothing either, it is the view from
@@ -3774,7 +3775,7 @@ function openLookOf(id) {
 function openTripForm(t) {
   if (t && !isOrganizer()) return openTripInfo(t);
   const editing = !!t;
-  t = t ? { ...t } : { name: "", from: "", to: "", start: todayISO(), end: "", currency: "USD", skin: "passport" };
+  t = t ? { ...t, skin: skinOf(t) } : { name: "", from: "", to: "", start: todayISO(), end: "", currency: "USD", skin: "passport" };
   const past = S.tripIds.filter(id => id !== S.tripId && S.trips[id]);
   const curLocked = editing && (!S.loaded.expenses || S.expenses.length > 0 || S.payAll.length > 0);
   const lookField = `<div class="field"><span class="label">${TT("Look")}</span><button type="button" class="look-now" id="tLook">${lookNow(skinOf(t))}</button><span class="hint">${editing ? TT("Also the picture on your Home screen.") : TT("Follows the name of your trip, until you pick one.")}</span><input type="hidden" id="tSkin" value="${esc(skinOf(t))}"></div>`;
