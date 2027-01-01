@@ -1,11 +1,11 @@
 // Ted's Tab service worker: keeps the app shell available offline.
-const VERSION = "triptab-v2-43";
-const SKINS_V = "skins-f390125d"; // written by the build: changes only when a file in the skins folder changes
+const VERSION = "triptab-v2-51";
+const SKINS_V = "skins-8e5fcd79"; // written by the build: changes only when a file in the skins folder changes
 // The sync library has its own cache, so an app update never throws it away. Change the name only when the library version changes.
 const FB = "https://www.gstatic.com/firebasejs/10.12.2/", LIB = "triptab-lib-10.12.2";
 const LIBS = ["firebase-app.js", "firebase-auth.js", "firebase-firestore.js"].map(f => FB + f);
 const SHELL = ["./", "index.html", "config.js", "lang/es.js", "manifest.webmanifest", "icons/icon-192.png", "icons/apple-touch-icon.png",
-  "icons/food.webp", "icons/drinks.webp", "icons/lodging.webp", "icons/transport.webp", "icons/activities.webp", "icons/groceries.webp", "icons/tips.webp", "icons/deposit.webp", "icons/gift.webp", "icons/other.webp", "icons/pot.webp"];
+  "icons/food.webp", "icons/drinks.webp", "icons/lodging.webp", "icons/transport.webp", "icons/activities.webp", "icons/groceries.webp", "icons/tips.webp", "icons/deposit.webp", "icons/gift.webp", "icons/other.webp", "icons/pot.webp", "icons/buck.webp", "icons/buck-back.webp", "icons/buck-flip.webp"];
 // A test copy can live in a folder under the live app (test/), and both see the same storage. So each names its caches after its own
 // folder, clears only its own, and the live one leaves the test folder alone.
 const HERE = new URL("./", location).pathname, TEST = HERE.endsWith("/test/");
@@ -55,7 +55,8 @@ self.addEventListener("fetch", e => {
   const u = new URL(e.request.url);
   if (e.request.method !== "GET") return;
   if (u.origin === location.origin) {
-    if (!TEST && u.pathname.startsWith(HERE + "test/")) return;
+    if (!TEST && /^(test|games|table)\//.test(u.pathname.slice(HERE.length))) return;
+    if (["games/", "table/"].some(d => u.pathname.startsWith(HERE + d))) return;
     if (u.pathname.startsWith(HERE + "sounds/")) {
       e.respondWith(caches.open(SOUNDS_C).then(async c => (await c.match(e.request)) || fetch(e.request).then(res => { if (res.ok) c.put(e.request, res.clone()); return res; })));
       return;

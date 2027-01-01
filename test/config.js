@@ -1,6 +1,6 @@
 // Skins test copy. No keys and no sync: everything stays on this phone, apart from the live app and its trips.
 // The same index.html as the live app reads this file, so what works here works there.
-window.TRIPTAB_CONFIG = { appName: "Ted's Tab Test", space: "test", firebase: {}, claudeProxy: "", appKey: "" };
+window.TRIPTAB_CONFIG = { appName: "Ted's Tab Test", space: "test", simple: true, games: "../games/", firebase: {}, claudeProxy: "", appKey: "" };
 // The name an iPhone offers under the icon, so the test copy is never mistaken for the live app.
 (function () { var m = document.querySelector('meta[name="apple-mobile-web-app-title"]'); if (m) m.content = "Ted's Tab Test"; document.title = "Ted's Tab Test"; })();
 
@@ -66,3 +66,71 @@ window.TRIPTAB_CONFIG = { appName: "Ted's Tab Test", space: "test", firebase: {}
 // COMMENT TOOL (carry this block over when config.js is rebuilt). The Comment tab on the right edge, for testers.
 // A separate file, so index.html stays exactly the release build. Written in place so it is ready before the app starts.
 document.write('<script src="feedback.js"><\/script>');
+
+// Three more sample trips, for Square Before You Leave (First Chair), The Buck and The Daily Tab (Still Driving) and Found Money (Back from Vegas).
+// Their dates move along by themselves: First Chair always leaves in 12 days, and Still Driving always had a good night last night.
+// Only these three trips are touched. The other sample trips, and anything a tester added there, stay as they are.
+(function () {
+  var P = "tt-test:", SEED = "1", MINE = ["CHAIRS", "DRIVIN", "VEGASX"], DAY = 864e5;
+  function iso(d) { return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); }
+  function plus(day, n) { var d = new Date(day + "T12:00:00"); d.setDate(d.getDate() + n); return iso(d); }
+  function get(k) { try { return JSON.parse(localStorage.getItem(P + k)); } catch (e) { return null; } }
+  function put(k, v) { localStorage.setItem(P + k, JSON.stringify(v)); }
+  function mine(k) { return MINE.some(function (id) { return k === "trips/" + id || k.indexOf("trips/" + id + "/") === 0; }); }
+  function move(v, n) {
+    if (typeof v === "string") return /^\d{4}-\d\d-\d\d$/.test(v) ? plus(v, n) : v;
+    if (typeof v === "number") return v > 1.6e12 && v < 2.6e12 ? v + n * DAY : v;
+    if (!v || typeof v !== "object") return v; if (Array.isArray(v)) return v.map(function (x) { return move(x, n); });
+    var o = {}; Object.keys(v).forEach(function (k) { var m = /^([dc])(\d{4})(\d\d)(\d\d)$/.exec(k); o[m ? m[1] + plus(m[2] + "-" + m[3] + "-" + m[4], n).replace(/-/g, "") : k] = move(v[k], n); }); return o;
+  }
+  var today = iso(new Date(Date.now() - 5 * 36e5)), was = get("fourDay"), db = get("localdb"), ids = get("trips"), uid = get("localuid") || "local-tester";  // until 5 AM it is still last night, as in the app
+  if (!db || !Array.isArray(ids)) return;
+  try {
+    if (get("four") === SEED && was) {
+      var n = Math.round((new Date(today + "T12:00:00") - new Date(was + "T12:00:00")) / DAY); if (!n) return;
+      Object.keys(db).filter(mine).forEach(function (k) { db[k] = move(db[k], n); });
+      Object.keys(localStorage).forEach(function (k) { if (k.indexOf(P) || !MINE.some(function (id) { return k.slice(-7) === ":" + id; })) return; var v = get(k.slice(P.length)); if (v !== null) put(k.slice(P.length), move(v, n)); });
+      put("localdb", db); return put("fourDay", today);
+    }
+  } catch (e) { return; }
+
+  var GIRLS = ["Lexi", "Dana", "Mo", "Bea", "Tess", "Kim"], MIXED = ["Jules", "Nico", "Tasha", "Andre", "Priya", "Luca"], CREW = ["Ted", "Mack", "Rory", "Duke", "Sal", "Hank", "Gus", "Nate"];
+  var COLORS = ["#e4572e", "#2e86ab", "#7a9e2b", "#8e44ad", "#d35f8d", "#c08a1e", "#16a085", "#5d6d7e"];
+  function d(n) { return plus(today, n); }
+  function at(n, h) { return new Date(d(n) + "T" + (h || "12:00") + ":00").getTime(); }
+  // bills: [day, category, what, amount, who paid, who shares it if not everyone]
+  function trip(id, look, name, from, to, first, last, crew, bills, more) {
+    var base = "trips/" + id, all = []; if (ids.indexOf(id) < 0) ids.push(id); put("me:" + id, "p0");
+    db[base] = Object.assign({ name: name, from: from, to: to, start: d(first), end: d(last), currency: "USD", skin: look, createdBy: uid, createdAt: at(Math.min(first, 0) - 21), settleMode: "fewest", hub: null, rates: {}, rateMode: "daily", multiCurrency: false, picker: "wheel", roast: { heat: 0, pack: "A" } }, more);
+    crew.forEach(function (who, i) { all.push(i); db[base + "/people/p" + i] = { name: who, nickname: "", household: "", order: i, color: COLORS[i], venmo: "", revolut: "", zelle: "", paypal: "", other: "", cards: "", uid: i ? null : uid, away: [], weight: 1 }; });
+    bills.forEach(function (b, j) {
+      var split = {}; (b[5] || all).forEach(function (i) { split["p" + i] = 1; });
+      db[base + "/expenses/e" + j] = { description: b[2], amount: b[3], currency: "USD", rate: null, date: d(b[0]), category: b[1], paidBy: "p" + b[4], payers: null, split: split, mode: "even", items: null, refund: false, note: "", source: "manual", hasReceipt: false, createdAt: at(b[0]) + j * 6e4, createdBy: uid };
+    });
+  }
+
+  trip("DRIVIN", "roadtrip", "Still Driving", "ORD", "LAX", -3, 4, MIXED, [
+    [-3, "Lodging", "Motel, three rooms", 540, 1], [-3, "Transport", "Gas and jerky", 142.18, 2], [-3, "Food", "Tacos by the highway", 88, 3],
+    [-2, "Food", "Diner breakfast", 96.4, 4], [-2, "Transport", "Gas again", 58.1, 1], [-2, "Food", "Steakhouse", 318, 1],
+    [-1, "Food", "Pancake house", 74.5, 5], [-1, "Activities", "Bowling", 132, 1], [-1, "Drinks", "Rooftop bar", 310, 4], [-1, "Drinks", "The Broken Taillight", 48, 4, [0, 4, 5]]]);
+  trip("CHAIRS", "alpine", "First Chair", "DTW", "SLC", 12, 17, GIRLS, [
+    [-20, "Lodging", "Chalet, five nights", 2640, 1], [-14, "Transport", "Van and chains", 320, 1], [-9, "Activities", "Lift passes", 1480, 2]],
+    { settle: { status: "adding", at: at(-8) }, before: { ids: ["e0", "e1", "e2"], by: d(9), at: at(-8), skip: [] } });
+  db["trips/CHAIRS/payments/k0"] = { from: "p4", to: "p1", amount: 740, date: d(-4), createdAt: at(-4), createdBy: "local-tess", via: "fewest" };
+  db["trips/CHAIRS/payments/k1"] = { from: "p5", to: "p2", amount: 0, claimed: 740, due: 740, kind: "claim", date: d(-1), createdAt: at(-1), createdBy: "local-kim", via: "fewest" };
+  trip("VEGASX", "vegas", "Back from Vegas", "DTW", "LAS", -8, -5, CREW, [
+    [-8, "Transport", "Cabs from the airport", 94.5, 4], [-8, "Lodging", "Two suites, three nights", 2880, 3], [-8, "Drinks", "Lobby bar", 188, 2],
+    [-7, "Activities", "Pool cabana", 692, 1], [-7, "Food", "Steakhouse dinner", 1212.4, 0], [-6, "Food", "Breakfast buffet", 236, 0], [-6, "Drinks", "Bottle service", 860, 6]],
+    { settle: { status: "checking", at: at(-4) } });
+
+  // The front page of the day before, as Nico printed it, with its case already closed by Luca. It never names the tester's own person, whose name changes.
+  var key = d(-2).replace(/-/g, "");
+  db["trips/DRIVIN/people/p1"].daily = {}; db["trips/DRIVIN/people/p1"].daily["d" + key] = { at: at(-1, "08:12"), k: "record", src: "claude",
+    head: "One steakhouse, most of the money", sub: "The old record of {m6} is gone. Nobody has come forward to apologize.",
+    lead: "The crew spent {m1} across three bills, {m2} a head, and most of it went through one steakhouse. Nico covered that one alone, {m3}, and has been described since as generous and quiet. Luca attended all three bills and gave each one high marks.",
+    briefs: [{ h: "Business", t: "Priya opened the day by buying breakfast for {m7}. Early investors rarely see it come back, and this paper salutes the attitude." }, { h: "Personals", t: "Seeking whoever ordered the last basket of fries. Nobody is angry. Somebody is still hungry." }],
+    cas: { k: "coffee", c: "Food", h: "Who bought the coffee?", t: "It came, it was drunk, and it is not on the tab." }, fore: "Clear, with a strong chance that somebody else pays. The Buck arrives by lunch.",
+    m: { m1: 472.5, m2: 78.75, m3: 318, m4: 376.1, m5: 207.11, m6: 230.18, m7: 96.4, m8: 58.1 } };
+  db["trips/DRIVIN/people/p5"].daily = {}; db["trips/DRIVIN/people/p5"].daily["c" + key] = "own";
+  try { put("localuid", uid); put("localdb", db); put("trips", ids); put("fourDay", today); put("four", SEED); } catch (e) {}
+})();
