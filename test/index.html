@@ -845,6 +845,57 @@ body:has(>#app[data-skin="plain"]) .stamp b{font:750 30px/1.1 var(--body);letter
 [data-skin="plain"] .duo-t .lr-s{display:block}
 @media (max-width:359px){[data-skin="plain"] .exp{grid-template-columns:36px minmax(0,1fr) auto;gap:10px;padding:10px}[data-skin="plain"] .exp .cat,[data-skin="plain"] .exp .cat .obj{width:36px;height:36px}[data-skin="plain"] .section:not(.stack)>.exp+.exp::before{inset-inline:56px 0}[data-skin="plain"] .exp .amt{font-size:15px}}
 @media (max-width:359px){[data-skin="plain"] .tile .v{font-size:17.5px}[data-skin="plain"] .card.list{padding:2px 0 2px 10px}[data-skin="plain"] .card.list .icon-btn.chev{width:36px}[data-skin="plain"] .card.list .list-row{gap:8px}}
+/* ---------- Glass (v2.4.39) ----------
+   The look of the glass and of the Next round card. All of it needs html[data-glass], which the script at the end sets; without it the app looks as in v2.4.38. */
+.gl,.gl i{position:absolute;inset:0;border-radius:inherit;display:block;pointer-events:none;font-style:normal}
+.gl{z-index:-1;overflow:hidden;-webkit-user-select:none;user-select:none}
+.gl .gl-f{will-change:transform;overflow:hidden;background:var(--bg)}
+.gl .gl-c{position:absolute;left:0;top:0;margin:0!important;transform-origin:0 0}
+.gl .gl-c *{animation:none!important;transition:none!important;will-change:auto!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.gl .gl-t{background:var(--glt)}
+/* The rim: bright where the light lands (top left), a second glint opposite, dark in between */
+.gl .gl-s{padding:1.4px;background:conic-gradient(from var(--gla,-45deg),rgba(255,255,255,.95),rgba(255,255,255,.18) 18%,rgba(255,255,255,.1) 34%,rgba(255,255,255,.7) 50%,rgba(255,255,255,.12) 66%,rgba(255,255,255,.22) 84%,rgba(255,255,255,.95));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.gl .gl-g{box-shadow:inset 0 0 0 .5px rgba(0,0,0,.16),inset 0 1.5px 5px rgba(255,255,255,.34),inset 0 -5px 10px -4px rgba(255,255,255,.26),inset 0 -1px 2px rgba(0,0,0,.14)}
+
+html[data-glass] :is(.pic .top-actions>.icon-btn,.pic .ico-pill,.pass.pic .pass-stub,.home-top .icon-btn,.duo-b .btn).gl-on{position:relative;isolation:isolate;background:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:0 6px 18px rgba(0,0,0,.2)!important;transition:transform .32s cubic-bezier(.3,1.7,.5,1)}
+html[data-glass] .gl-on:is(.icon-btn,.btn):active{transform:scale(1.07)}
+/* Tab bar and plus button: their glass sits in its own layer just under them */
+html[data-glass] #app:has(.gl-nav)>.nav::before{display:none}
+.gl-nav>.gl-fade{position:fixed;left:0;right:0;bottom:0;height:46px;box-shadow:none;background:linear-gradient(transparent,color-mix(in srgb,var(--bg) 70%,transparent))}
+/* In the copy behind the tab bar the other glass pieces are drawn flat: no glass inside glass */
+html[data-glass] .gl-c .gl-flat{background:rgba(var(--tint),.55)!important}
+html[data-glass] .gl-c .duo-b .btn.gl-flat{background:var(--bg)!important}
+html[data-glass] .gl-c .duo-b .btn.play.gl-flat{background:var(--accent)!important}
+html[data-glass] .nav .nav-tabs.gl-host{background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+html[data-glass] .nav .nav-tabs.gl-host button{color:var(--fg)!important;background:none!important}
+html[data-glass] .nav .fab.gl-host{background:none!important;color:var(--accent-ink,#fff)!important;box-shadow:none}
+.gl-nav{position:fixed;left:0;top:0;width:0;height:0;z-index:20;pointer-events:none}
+.gl-nav>div{position:absolute;box-shadow:0 10px 30px rgba(8,10,26,.26);transition:transform .32s cubic-bezier(.3,1.7,.5,1)}
+.gl-nav>div>.gl{z-index:0}
+#app:has(.nav .fab:active) .gl-fab{transform:scale(1.08)}
+.gl-bead{position:absolute;border-radius:27px;background:color-mix(in srgb,var(--fg) 10%,transparent);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.35),inset 0 1.5px 3px rgba(255,255,255,.5),inset 0 -1.5px 3px rgba(255,255,255,.22),0 2px 8px rgba(0,0,0,.14)}
+/* Next round: one picture of the skin's own game fills the whole card. The shade on the lettering side keeps the name readable. */
+html[data-glass] .nudge-t.gl-card{isolation:isolate;overflow:hidden;background:rgb(var(--tint));color:var(--pi,#fff);padding:18px 14px 14px;min-height:226px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 10px 26px rgba(8,10,26,.16)}
+.gl-pic{filter:var(--pdim,none);position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:72% 50%;z-index:-2;border-radius:inherit}
+.gl-shade{position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;background:linear-gradient(96deg,rgba(var(--tint),.9),rgba(var(--tint),.8) 26%,rgba(var(--tint),.52) 46%,rgba(var(--tint),0) 74%)}
+html:not([data-glass]) :is(.gl-pic,.gl-shade),.gl-card>.th{display:none}
+.gl-card>.k{min-height:0!important;padding-inline-end:4px!important;color:var(--pi,#fff)!important;opacity:.94;font-weight:600}
+.gl-card>.lr-t{font-size:32px!important;margin-top:4px;max-width:62%;overflow-wrap:anywhere}
+.gl-card>:is(.lr-s,.note){color:var(--pi,#fff)!important;max-width:47%;font-weight:550}
+.gl-card>.duo-b{gap:10px;padding-top:22px}
+html[data-glass] .gl-card>.duo-b .btn{min-height:48px;font-size:16px}
+/* Beside the Slush Fund the card is half as wide: shade from the top instead */
+.duo:not(.one) .gl-card>.gl-pic{top:27%;height:73%;border-radius:0 0 24px 24px}
+.duo:not(.one) .gl-card>.gl-shade{background:linear-gradient(rgb(var(--tint)) 28%,rgba(var(--tint),.78) 40%,rgba(var(--tint),0) 64%)}
+html[data-glass] .duo:not(.one) .gl-card{padding:16px 12px 12px}
+html[data-glass] .duo:not(.one) .gl-card>.duo-b{gap:6px}
+html[data-glass] .duo:not(.one) .gl-card>.duo-b .btn{min-height:44px;font-size:15px}
+.duo:not(.one) .gl-card>:is(.lr-t,.lr-s,.note){max-width:none}
+.duo:not(.one) .gl-card>.lr-t{font-size:26px!important}
+html[data-glass] .duo-b .btn.gl-on.play{color:var(--accent-ink)}
+html[data-glass] .duo-b .btn.gl-on{overflow:visible}
+@media (prefers-reduced-motion:reduce){.gl-on,.gl-nav>div{transition:none!important}}
 </style>
 </head>
 <body>
@@ -926,7 +977,7 @@ const CFG = window.TRIPTAB_CONFIG || {};
 const APP = CFG.appName || "Ted's Tab";
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const VERSION = "2.4.38";
+const VERSION = "2.4.39";
 // Stop pinch zoom from the iPhone gesture system. Double-tap zoom is stopped by touch-action in the CSS.
 document.addEventListener("gesturestart", e => e.preventDefault(), { passive: false });
 // Everything in a trip is typed by people who hold the trip code, so nothing from the database goes on screen unchecked.
@@ -5107,6 +5158,157 @@ Object.assign(ACT, {
   "plan-ics-all": () => shareCalendar(S.plan.slice().sort(sortPlan), TT("{0} plan", [S.trip?.name || TT("Trip")])),
   "text-crew": () => textCrew(),
 });
+
+/* ===================== Glass (v2.4.39, Ted picked Tinted Dec 31) =====================
+   Bends the picture at the edge of a few floating controls, on iPhone Safari as well as Chrome: header buttons, the "you are owed" panel,
+   Spin and Roast, the tab bar and the plus button. Also puts the skin's own game picture on the Next round card.
+   How: each piece of glass holds a small copy of what is behind it, lined up exactly, and an SVG filter bends that copy.
+   (The one-line way, an SVG filter inside backdrop-filter, only works in Chrome and Edge.)
+   Look only: it runs after the screen is drawn and never changes data. If anything in it fails, the app shows as it did without it.
+   Off for the Plain look, for "reduce transparency" and "more contrast" on the phone, and on browsers too old for it. */
+(() => {
+  const NS = "http://www.w3.org/2000/svg", root = document.documentElement, app = document.getElementById("app");
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const quiet = ["(prefers-reduced-transparency: reduce)", "(prefers-contrast: more)", "(forced-colors: active)"].map(q => matchMedia(q));
+  if (!app || !window.CSS?.supports?.("color", "color-mix(in srgb, red, blue)") || !CSS.supports("selector(:has(a))")) return;
+  const L = { t: .62, nav: .72, play: .86, quiet: .74, blur: 1.2, soft: 3, navBlur: 3 };  // how strong the tint is, and how soft the picture under it
+  const pics = {}; let level = 0, n = 0, scrollers = [], lastBead = null, wraps = null, again = 0;
+  const maps = new Map(), defs = document.createElementNS(NS, "svg");
+  defs.setAttribute("aria-hidden", "true"); defs.style.cssText = "position:absolute;width:0;height:0"; document.body.append(defs);
+
+  // Snell's law through a rounded glass edge: how far a point t (0 = rim, 1 = where the flat part starts) is pulled inward.
+  const bend = t => { const e = .004, h = x => Math.pow(1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 4), .25), a = Math.atan((h(t + e) - h(t)) / e * .9), b = Math.asin(Math.sin(a) / 1.5); return Math.tan(a - b) * (.35 + .65 * h(t)); };
+  const CURVE = Array.from({ length: 129 }, (_, i) => i > 127 ? 0 : bend(i / 128 + .004)), PEAK = Math.max(...CURVE);
+
+  // The bend map: red is the sideways pull, green the up-and-down pull, mid grey means "leave it alone".
+  const makeMap = (w, h, r, edge) => {
+    const key = [w, h, r, edge].join(); if (maps.has(key)) return maps.get(key);
+    const S = 2, W = Math.round(w * S), H = Math.round(h * S), c = document.createElement("canvas"); c.width = W; c.height = H;
+    const g = c.getContext("2d"), im = g.createImageData(W, H), d = im.data;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const px = (x + .5) / S - w / 2, py = (y + .5) / S - h / 2, qx = Math.abs(px) - (w / 2 - r), qy = Math.abs(py) - (h / 2 - r);
+      const mx = Math.max(qx, 0), my = Math.max(qy, 0), len = Math.hypot(mx, my), inside = r - (len + Math.min(Math.max(qx, qy), 0));
+      let nx = 0, ny = 0; if (len > 0) { nx = mx / len; ny = my / len; } else if (qx > qy) nx = 1; else ny = 1;
+      const t = Math.min(1, Math.max(0, inside / edge)), f = t * 128, k = Math.floor(f), m = (CURVE[k] + ((CURVE[k + 1] ?? 0) - CURVE[k]) * (f - k)) / PEAK, i = (y * W + x) * 4;
+      d[i] = 128 - Math.sign(px) * nx * m * 127; d[i + 1] = 128 - Math.sign(py) * ny * m * 127; d[i + 2] = 128; d[i + 3] = 255;
+    }
+    g.putImageData(im, 0, 0); const u = c.toDataURL("image/png"); maps.set(key, u); return u;
+  };
+  const el = (p, t, a) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); p.append(e); return e; };
+  // Sizes are left as "the whole element": Safari measures pixel positions from the wrong corner and cuts the glass in half.
+  // The filtered layer also needs will-change (glass.css), or Safari skips the filter.
+  // Safari keeps the old picture when a filter changes under the same name, so every new filter gets a new name.
+  const makeFilter = (w, h, r, o) => {
+    const id = "gl" + ++n, url = makeMap(w, h, r, o.edge), f = el(defs, "filter", { id, x: 0, y: 0, width: 1, height: 1, "color-interpolation-filters": "sRGB" });
+    el(f, "feImage", { href: url, preserveAspectRatio: "none", result: "map" });
+    let src = "SourceGraphic"; if (o.blur) { el(f, "feGaussianBlur", { in: src, stdDeviation: o.blur, edgeMode: "duplicate", result: "soft" }); src = "soft"; }
+    const push = (scale, result) => el(f, "feDisplacementMap", { in: src, in2: "map", scale, xChannelSelector: "R", yChannelSelector: "G", result });
+    if (level > 0 || !o.fringe) push(o.pull * 2, "out");
+    else { // red, green and blue bend by slightly different amounts, which gives the faint color at the rim
+      [["r", 1 - o.fringe, "1 0 0 0 0 0 0 0 0 0 0 0 0 0 0"], ["g", 1, "0 0 0 0 0 0 1 0 0 0 0 0 0 0 0"], ["b", 1 + o.fringe, "0 0 0 0 0 0 0 0 0 0 0 0 1 0 0"]].forEach(([c, k, m]) => { push(o.pull * 2 * k, c + "0"); el(f, "feColorMatrix", { in: c + "0", type: "matrix", values: m + " 0 0 0 1 0", result: c }); });
+      el(f, "feBlend", { in: "r", in2: "g", mode: "screen", result: "rg" }); el(f, "feBlend", { in: "rg", in2: "b", mode: "screen" });
+    }
+    const im = new Image(); im.src = url; return { id, ready: im.decode ? im.decode().catch(() => {}) : Promise.resolve() };
+  };
+
+  // One piece of glass inside box (w by h, corner r). copy is the lined-up copy of what is behind it.
+  const pane = (box, w, h, r, copy, o) => {
+    const g = document.createElement("i"); g.className = "gl"; g.setAttribute("aria-hidden", "true"); g.inert = true; g.style.setProperty("--glt", o.tint);
+    const f = document.createElement("i"); f.className = "gl-f"; f.append(copy); g.append(f);
+    for (const c of ["gl-t", "gl-g", "gl-s"]) { const i = document.createElement("i"); i.className = c; g.append(i); }
+    if (level > 1) f.style.filter = "blur(9px) saturate(1.5)";
+    else { const m = makeFilter(w, h, r, o); m.ready.then(() => f.style.filter = `url(#${m.id})`); }
+    box.prepend(g); return g;
+  };
+  const clean = c => { c.querySelectorAll("*").forEach(e => { for (const a of [...e.attributes]) if (a.name === "id" || (a.name.startsWith("data-") && a.name !== "data-skin")) e.removeAttribute(a.name); }); c.removeAttribute("id"); return c; };
+  // Signs are live canvases. Safari will not run a filter over a canvas, so the copy gets a still picture of each one.
+  const copyCanvas = (from, to) => { const b = to.querySelectorAll("img[data-sign]"); from.querySelectorAll("canvas").forEach((s, i) => { if (b[i] && s.width) try { b[i].src = s.toDataURL("image/png"); } catch {} }); };
+
+  // The page as it stands, for the copies behind the tab bar. In a very long list (a trip with hundreds of expenses) only the rows near the screen
+  // are copied, each at its exact place, so a long trip opens about as fast as before. They are copied again as the list scrolls on.
+  const LONG = 40;
+  const copyPage = (wrap, big) => {
+    const vh = innerHeight, go = e => {
+      if (!big.some(b => e === b || e.contains(b))) return e.cloneNode(true);
+      const c = e.cloneNode(false); if (!big.includes(e)) { for (const x of e.childNodes) c.append(go(x)); return c; }
+      const z = e.getBoundingClientRect(), near = [...e.children].map(x => [x, x.getBoundingClientRect()]).filter(([, q]) => q.bottom > -vh && q.top < vh * 2.2);
+      c.style.cssText += `;position:relative;display:block;height:${z.height}px;box-sizing:border-box`;
+      for (const [x, q] of near) { const k = x.cloneNode(true); k.style.cssText += `;position:absolute;margin:0;left:${q.left - z.left}px;top:${q.top - z.top}px;width:${q.width}px;height:${q.height}px;box-sizing:border-box`; c.append(k); }
+      return c; };
+    const base = clean(go(wrap)); base.querySelectorAll(".gl,.signs").forEach(e => e.remove()); base.querySelectorAll(".gl-on").forEach(e => e.classList.add("gl-flat"));
+    base.style.margin = "0"; base.style.width = wrap.getBoundingClientRect().width + "px"; base.style.maxWidth = "none"; return base;
+  };
+
+  // A copy of the picture behind host, placed so it lines up.
+  const artCopy = (art, host, signs) => {
+    const a = art.getBoundingClientRect(), b = host.getBoundingClientRect(), k = b.width / host.offsetWidth || 1, cs = getComputedStyle(art), box = document.createElement("div");
+    box.className = "gl-c"; box.style.cssText = `width:${a.width / k}px;height:${a.height / k}px;left:${(a.left - b.left) / k}px;top:${(a.top - b.top) / k}px`;
+    const im = art.cloneNode(); im.removeAttribute("data-art"); im.removeAttribute("class"); im.style.cssText = `position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:${cs.objectPosition};filter:${cs.filter}`; box.append(im);
+    if (signs) signs.querySelectorAll("canvas").forEach(s => { const c = new Image(), q = s.getBoundingClientRect(); c.alt = ""; c.dataset.sign = ""; c.style.cssText = `position:absolute;left:${(q.left - a.left) / k}px;top:${(q.top - a.top) / k}px;width:${q.width / k}px;height:${q.height / k}px`; box.append(c); });
+    return box;
+  };
+  const under = (p, sh, b) => { const c = artCopy(p, b), s = sh.cloneNode(); s.style.zIndex = 0; c.querySelector("img").style.zIndex = 0; s.style.background = getComputedStyle(sh).backgroundImage; c.append(s); return c; };
+  const mix = (v, a) => `color-mix(in srgb,${v} ${Math.round(a * 100)}%,transparent)`;
+
+  // Skin color for Spin and plus, nudged away from its lettering so the label stays readable with a picture behind it.
+  const tone = a => { const p = document.createElement("i"); p.style.cssText = "position:absolute;color:var(--accent-ink,#fff)"; app.append(p); const [r, g, b] = getComputedStyle(p).color.match(/[\d.]+/g).map(Number); p.remove(); return mix(`color-mix(in srgb,var(--accent) 81%,${r + g + b > 380 ? "#000" : "#fff"})`, a); };
+
+  function strip() { document.querySelectorAll(".gl,.gl-nav,.gl-pic,.gl-shade").forEach(e => e.remove()); document.querySelectorAll(".gl-on,.gl-host,.gl-card").forEach(e => e.classList.remove("gl-on", "gl-host", "gl-card")); defs.replaceChildren(); scrollers = []; }
+
+  const off = () => window.GLASS === "off" || app.dataset.skin === "plain" || !!app.querySelector(':scope>.home[data-skin="plain"]') || quiet.some(q => q.matches);
+  const undress = () => { strip(); wraps?.disconnect(); clearTimeout(again); delete root.dataset.glass; };
+  function dress() { try { undress(); if (!off()) glaze(); } catch (e) { console.warn("glass", e); try { undress(); } catch {} } }
+  function glaze() {
+    root.dataset.glass = "on"; const wrap = app.querySelector(":scope>.wrap"), nav = app.querySelector(":scope>.nav");
+    // 1. Controls that float on the picture
+    const art = app.querySelector(".pass.pic>.art") || app.querySelector(".trip-card.hero .art"), signs = app.querySelector(".pass.pic>.signs"), later = [];
+    if (art) for (const [sel, o] of [
+      [".pass.pic .top-actions>.icon-btn, .home-top .icon-btn", { edge: 20, pull: 20, t: L.t, blur: L.blur }],
+      [".pass.pic .ico-pill", { edge: 21, pull: 24, t: L.t, blur: L.blur }],
+      [".pass.pic>.pass-stub", { edge: 26, pull: 40, t: L.t + .06, blur: L.soft }]]) app.querySelectorAll(sel).forEach(h => {
+      const w = h.offsetWidth, hh = h.offsetHeight; if (!w) return; const r = Math.min(parseFloat(getComputedStyle(h).borderTopLeftRadius) || 99, hh / 2, w / 2), c = artCopy(art, h, signs);
+      h.classList.add("gl-on"); pane(h, w, hh, r, c, { ...o, fringe: .1, tint: `rgba(var(--tint),${o.t})` }); if (signs) later.push(() => copyCanvas(signs, c));
+    });
+    [250, 1200, 2600].forEach(t => setTimeout(() => later.forEach(f => f()), t));
+    // 2. The Next round card: a picture of the skin's game fills it, with Spin and Roast as glass on top
+    const k = app.dataset.skin, row = app.querySelector(".duo-b .btn.play")?.parentElement, card = row?.closest(".nudge-t:not(.has-buck)");
+    if (card && LOOKS[k]) { const p = new Image(); p.className = "gl-pic"; p.alt = ""; p.onerror = () => { if (pics[k]) return; pics[k] = `${ART}${k}-card.webp`; dress(); }; p.src = pics[k] || `${ART}${k}-round.webp`; p.addEventListener("load", () => pics[k] = p.getAttribute("src"));
+      const sh = document.createElement("div"); sh.className = "gl-shade"; card.classList.add("gl-card"); card.prepend(p, sh);
+      row.querySelectorAll(".btn").forEach(b => { b.classList.add("gl-on"); const w = b.offsetWidth, h = b.offsetHeight, play = b.classList.contains("play"); pane(b, w, h, h / 2, under(p, sh, b), { edge: 18, pull: 22, fringe: .12, blur: L.blur, tint: play ? tone(L.play) : mix("var(--bg)", L.quiet) }); }); }
+    // 3. The tab bar and the plus button, with the page moving behind them
+    if (nav && wrap) {
+      const lay = document.createElement("div"); lay.className = "gl-nav"; lay.setAttribute("aria-hidden", "true"); lay.style.zIndex = (+getComputedStyle(nav).zIndex || 20) - 1; lay.innerHTML = '<div class="gl-fade"></div>'; app.append(lay);  // last, so the app always finds its own elements before the copies
+      const big = [...wrap.querySelectorAll("*")].filter(e => e.childElementCount > LONG && !e.closest(".gl,svg")), base = copyPage(wrap, big); let at = scrollY;
+      const wr = wrap.getBoundingClientRect(), copies = [];
+      for (const [sel, cls, o] of [[".nav-tabs", "gl-tabs", { edge: 24, pull: 34, tint: mix("var(--bg)", L.nav), blur: L.navBlur }], [".fab", "gl-fab", { edge: 26, pull: 30, tint: tone(L.play), blur: L.blur }]]) {
+        const h = nav.querySelector(sel); if (!h) continue; const q = h.getBoundingClientRect(), d = document.createElement("div"), r = Math.min(32, q.height / 2); d.className = cls;
+        d.style.cssText = `left:${q.left}px;top:${q.top}px;width:${q.width}px;height:${q.height}px;border-radius:${r}px`; lay.append(d); h.classList.add("gl-host");
+        const c = document.createElement("div"); c.className = "gl-c"; c.style.width = wr.width + "px"; c.append(base.cloneNode(true));
+        const g = pane(d, q.width, q.height, r, c, { ...o, fringe: .1 }); copies.push([c, wr.left - q.left, q.top, g]);
+        if (cls === "gl-tabs") { const on = h.querySelector("[aria-current=page]"); if (on) { const z = on.getBoundingClientRect(), b = document.createElement("div"), x = z.left - q.left; b.className = "gl-bead"; b.style.cssText = `left:${x}px;top:${z.top - q.top}px;width:${z.width}px;height:${z.height}px`; d.append(b);
+          if (lastBead !== null && Math.abs(lastBead - x) > 2 && !still) b.animate([{ transform: `translateX(${lastBead - x}px)` }, { transform: `translateX(${(lastBead - x) * .35}px) scale(1.22,1.1)`, offset: .42 }, { transform: "translateX(0) scale(.97,1.02)", offset: .8 }, { transform: "none" }], { duration: 460, easing: "cubic-bezier(.3,.7,.3,1)" }); lastBead = x; } }
+      }
+      // Moved with left and top, not a transform: with a transform Safari shifts the bend and cuts the glass.
+      const line = () => { if (big.length && Math.abs(scrollY - at) > innerHeight * .8) { at = scrollY; const b = copyPage(wrap, big); for (const [c] of copies) c.replaceChildren(b.cloneNode(true)); }
+        const t = wrap.getBoundingClientRect().top; for (const [c, x, y, g] of copies) { c.style.left = x + "px"; c.style.top = t - y + "px"; g.style.setProperty("--gla", (-45 + t * .12) + "deg"); } };
+      line(); scrollers.push(line);
+      wraps = new MutationObserver(ms => { if (ms.every(m => m.target.closest?.(".gl") || [...m.addedNodes, ...m.removedNodes].some(e => e.classList?.contains("gl")))) return; clearTimeout(again); again = setTimeout(dress, 160); });
+      wraps.observe(wrap, { childList: true, subtree: true });
+    }
+  }
+
+  // If this phone cannot keep up while scrolling, drop the color fringe first, then the bending. Never the app's smoothness.
+  let ticking = false, prev = 0, times = [];
+  const slow = d => { if (d > 4 && d < 150) times.push(d); if (times.length < 45) return; const avg = times.reduce((a, b) => a + b) / times.length; times = [];
+    if (avg > 27 && level < 2 && root.dataset.glass && window.GLASS !== "keep") { level++; dress(); } };
+  addEventListener("scroll", () => { if (ticking) return; ticking = true; requestAnimationFrame(t => { ticking = false; for (const f of scrollers) f(); if (prev && t - prev < 150) slow(t - prev); prev = t; }); }, { passive: true });
+  let rs = 0; addEventListener("resize", () => { clearTimeout(rs); rs = setTimeout(() => { lastBead = null; dress(); }, 180); });
+  new MutationObserver(ms => { if (ms.some(m => [...m.addedNodes].some(e => e.classList?.contains("wrap")))) dress(); }).observe(app, { childList: true });
+  addEventListener("toggle", e => { if (e.target.closest?.("#app>.wrap") && !e.target.closest(".gl")) { clearTimeout(again); again = setTimeout(dress, 60); } }, true);  // a fold opened or closed: the page behind the tab bar moved
+  for (const q of [...quiet, matchMedia("(prefers-color-scheme: dark)")]) q.addEventListener?.("change", dress);
+  new MutationObserver(dress).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  dress(); document.fonts?.ready.then(() => setTimeout(dress, 50));
+})();
 </script>
 </body>
 </html>
