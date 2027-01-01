@@ -870,7 +870,7 @@ html[data-glass] .gl-c .duo-b .btn.play.gl-flat{background:var(--accent)!importa
 html[data-glass] .nav .nav-tabs.gl-host{background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 html[data-glass] .nav .nav-tabs.gl-host button{color:var(--fg)!important;background:none!important}
 html[data-glass] .nav .fab.gl-host{background:none!important;color:var(--accent-ink,#fff)!important;box-shadow:none}
-.gl-nav{position:fixed;left:0;top:0;width:0;height:0;z-index:20;pointer-events:none}
+.gl-nav{position:fixed;left:0;bottom:0;width:0;height:0;z-index:20;pointer-events:none}
 .gl-nav>div{position:absolute;box-shadow:0 10px 30px rgba(8,10,26,.26);transition:transform .32s cubic-bezier(.3,1.7,.5,1)}
 .gl-nav>div>.gl{z-index:0}
 #app:has(.nav .fab:active) .gl-fab{transform:scale(1.08)}
@@ -977,7 +977,7 @@ const CFG = window.TRIPTAB_CONFIG || {};
 const APP = CFG.appName || "Ted's Tab";
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const VERSION = "2.4.39";
+const VERSION = "2.4.40";
 // Stop pinch zoom from the iPhone gesture system. Double-tap zoom is stopped by touch-action in the CSS.
 document.addEventListener("gesturestart", e => e.preventDefault(), { passive: false });
 // Everything in a trip is typed by people who hold the trip code, so nothing from the database goes on screen unchecked.
@@ -1063,14 +1063,14 @@ const LOOKS = {
   vegas: { name: TT("Las Vegas"), font: "Sonsie One", size: 0.82, also: ["Tilt Neon", "Oswald:wght@600"], tone: ["#de246d", "#ffffff"], text: ["#c8025e", "#fe5a8d"], tint: "30,6,40", shade: 0.5, px: "50%", game: TT("Dice"), picker: "dice", title: TT("Lowest roll buys"), go: TT("Pop the dice"), win: TT("rolled low and buys"), lift: [150, 40], hold: 1.5 },
   london: { name: TT("London"), font: "Hammersmith One", size: 0.98, tone: ["#d3131c", "#ffffff"], text: ["#ca0a17", "#fd5b51"], tint: "16,14,46", shade: 0.5, px: "45%", game: TT("The big wheel"), picker: "bigwheel", title: TT("Your stop, your round"), go: TT("Turn the wheel"), win: TT("steps off and buys"), lift: [70, 70] },
   girls: { name: TT("Girls trip"), font: "Shrikhand", size: 1.02, also: ["Comfortaa:wght@700"], tone: ["#d93169", "#ffffff"], text: ["#c7195b", "#fe5e8a"], tint: "70,10,60", glass: 0.66, px: "58%", game: TT("Spin the bottle"), picker: "bottle", title: TT("It points, you pour"), go: TT("Spin the bottle"), win: TT("is pouring"), lift: [60, 60] },
-  guys: { name: TT("Guys trip"), font: "Alfa Slab One", size: 0.86, tone: ["#e8762c", "#1b0d05"], text: ["#af4f02", "#f6833b"], tint: "14,14,34", px: "62%", game: TT("Beer pong"), picker: "pong", title: TT("If it's in, you're in"), go: TT("Throw it"), win: TT("drinks it and buys"), lift: [90, 60] },
+  guys: { name: TT("Guys trip"), font: "Alfa Slab One", size: 0.86, tone: ["#e8762c", "#1b0d05"], text: ["#af4f02", "#f6833b"], tint: "26,13,7", px: "62%", game: TT("One dart"), picker: "dart", title: TT("One dart decides"), go: TT("Throw it"), win: TT("is stuck with the tab"), lift: [90, 60] },
   golf: { name: TT("Golf trip"), font: "Josefin Sans", weight: 700, size: 0.92, also: ["Oswald:wght@600", "Alfa Slab One"], tone: ["#d32222", "#ffffff"], text: ["#ca1319", "#ff5b50"], tint: "8,34,26", glass: 0.5, shade: 0.6, px: "56%", game: TT("Hole in one"), picker: "golf", title: TT("Hole out, buy the round"), go: TT("Play the shot"), win: TT("holed it and buys"), lift: [95, 60] },
   detroit: { name: TT("Detroit"), font: "Big Shoulders Stencil Display", weight: 800, size: 0.95, also: ["Yellowtail", "Oswald:wght@600"], tone: ["#ff5a14", "#140804"], text: ["#be3d01", "#fd784b"], tint: "18,10,34", shade: 0.55, px: "56%", game: TT("V8 redline"), picker: "tach", title: TT("Off the gas, on the hook"), go: TT("Hit the gas"), win: TT("buys the round"), lift: [60, 40] },
   tokyo: { name: TT("Tokyo"), font: "Dela Gothic One", size: 0.78, tone: ["#e0275a", "#ffffff"], text: ["#ca084b", "#fe4d73"], tint: "20,6,40", shade: 0.5, px: "50%", game: TT("Drop board, pachinko"), games: [
     { label: TT("Drop board"), picker: "drop", title: TT("Where it lands, you buy"), go: TT("Let it drop"), win: TT("caught the ball and buys"), lift: [0, 0] },
     { label: TT("Pachinko"), picker: "pachinko", title: TT("Last ball buys"), go: TT("Drop the balls"), win: TT("was last down and buys"), lift: [60, 50] }] },
   roadtrip: { name: TT("Road trip"), font: "Yellowtail", size: 1.12, also: ["Hanken Grotesk:wght@400..900"], tone: ["#d83c29", "#ffffff"], text: ["#c62816", "#fe644f"], tint: "40,10,34", px: "50%", game: TT("Gas pump"), picker: "pump", title: TT("Who's filling up?"), go: TT("Squeeze the handle"), win: TT("fills the tank"), lift: [60, 60] },
-  alpine: { name: TT("Alpine"), font: "Righteous", size: 0.98, also: ["Josefin Sans:wght@700"], tone: ["#de332a", "#ffffff"], text: ["#ca1815", "#fd6354"], tint: "10,22,58", px: "48%", game: TT("Ski race"), picker: "ski", title: TT("Last one down buys"), go: TT("Drop in"), win: TT("was last down and buys"), lift: [70, 60] },
+  alpine: { name: TT("Alpine"), font: "Righteous", size: 0.98, also: ["Josefin Sans:wght@700"], tone: ["#de332a", "#ffffff"], text: ["#ca1815", "#fd6354"], tint: "10,22,58", px: "48%", game: TT("Snowboard race"), picker: "cross", title: TT("Last one down buys"), go: TT("Drop in"), win: TT("was last down and buys"), lift: [22, 60] },
   passport: { name: TT("Passport"), font: "Big Shoulders Display", weight: 800, size: 1.02, also: ["Oswald:wght@600"], tone: ["#ff6a3d", "#2a0f08"], text: ["#c13a03", "#fe7b55"], tint: "34,22,60", px: "50%", game: TT("Last bag"), picker: "belt", title: TT("Last bag buys"), go: TT("Start the belt"), win: TT("had the last bag and buys"), lift: [60, 60] },
   riviera: { name: TT("Riviera"), font: "Abril Fatface", size: 1, tone: ["#ca4a40", "#ffffff"], text: ["#ba3b33", "#f36f62"], tint: "14,52,86", glass: 0.64, px: "46%", game: TT("Petanque"), picker: "petanque", title: TT("Farthest from the jack buys"), go: TT("Throw the boules"), win: TT("is farthest out and buys"), lift: [70, 60], low: [20, 8] },
   fishing: { name: TT("Fishing trip"), font: "Oleo Script Swash Caps", weight: 700, size: 1.14, tone: ["#d23c26", "#ffffff"], text: ["#c42d17", "#fd654d"], tint: "14,34,58", px: "56%", game: TT("The monster bass"), picker: "bobber", title: TT("Who's on the hook?"), go: TT("Cast the lines"), win: TT("is on the hook and buys"), lift: [70, 60] },
@@ -1081,7 +1081,7 @@ const LOOKS = {
   cruise: { name: TT("Cruise"), font: "Sansita Swashed", weight: 800, size: 0.92, also: ["Hanken Grotesk:wght@400..900"], tone: ["#1fc9bf", "#04282e"], text: ["#087973", "#1fc9bf"], tint: "5,42,58", glass: 0.5, px: "50%", game: TT("Ducks overboard"), picker: "ducks", title: TT("First one overboard buys"), go: TT("Hit rough water"), win: TT("went overboard and buys"), lift: [0, 60] },
   camping: { name: TT("Family camping"), font: "National Park", weight: 800, size: 0.98, tone: ["#ff9e6d", "#2b1208"], text: ["#ac531f", "#ff9e6d"], tint: "18,32,54", glass: 0.5, px: "50%", game: TT("Last light on"), picker: "lights", title: TT("Last light on buys breakfast"), go: TT("Lights out"), win: TT("Last light on. Breakfast is on them"), lift: [40, 60], low: [26, 44], log: ["Food", TT("Camp breakfast")], hold: 1.9 },
   singles: { name: TT("Singles"), font: "Leckerli One", size: 0.98, also: ["Oswald:wght@600", "Hanken Grotesk:wght@400..900"], tone: ["#ff6a62", "#2b0410"], text: ["#c63333", "#fe7b72"], tint: "24,14,62", glass: 0.5, px: "50%", game: TT("Pigeon with an arrow"), picker: "cupid", title: TT("Whoever's heart pops buys the round"), go: TT("Release the pigeon"), win: TT("fell for it and buys"), lift: [40, 60], hold: 1.6 },
-  tropical: { name: TT("Tropical"), font: "Spicy Rice", size: 0.98, tone: ["#ffc52e", "#3b1d02"], text: ["#896703", "#ffc52e"], tint: "3,50,64", glass: 0.62, shade: 1.2, px: "50%", game: TT("Limbo"), picker: "limbo", title: TT("Knock the bar down and you buy"), go: TT("Start the limbo"), win: TT("knocked it down and buys"), lift: [30, 62], low: [34, 38] },
+  tropical: { name: TT("Tropical"), font: "Galada", size: 0.98, tone: ["#ffc52e", "#3b1d02"], text: ["#896703", "#ffc52e"], tint: "52,18,40", glass: 0.62, shade: 1.2, px: "50%", game: TT("Ring toss"), picker: "ring", title: TT("Ring a hook, buy a round"), go: TT("Throw the ring"), win: TT("caught the ring and buys"), lift: [30, 62], low: [34, 38] },
   abacus: { name: TT("Abacus"), calm: true, font: "Marcellus", size: 1.04, tone: ["#6a4a34", "#fff8ee"], text: ["#6a4a34", "#af8b73"], tint: "236,228,216", px: "50%", game: TT("Wooden beads, soft clicks"), picker: "abacus", title: TT("Last bead left buys"), go: TT("Let them slide"), win: TT("has the last bead and buys"), lift: [82, 60] },
   sand: { name: TT("Sand"), calm: true, font: "Quicksand", weight: 600, size: 0.98, tone: ["#4c5157", "#ffffff"], text: ["#4c5157", "#8e949a"], tint: "233,224,211", px: "50%", game: TT("A ball writes the name"), picker: "sand", title: TT("The sand picks a name"), go: TT("Let it roll"), win: TT("is written in the sand and buys"), lift: [70, 60] }
 };
@@ -1758,6 +1758,36 @@ const isoToday = () => new Date().toISOString().slice(0, 10);
 function whoUid(uid, fallback) { const p = uid && S.people.find(p => p.uid === uid); return p ? short(p.id) : (fallback || TT("someone in the trip")); }
 function timeAgo(t) { const m = Math.round((Date.now() - t) / 6e4); if (m < 1) return TT("just now"); if (m < 60) return TT("{0} min ago", [m]); const d = new Date(t); return d.toLocaleDateString(LOC, { month: "short", day: "numeric" }) + ", " + d.toLocaleTimeString(LOC, { hour: "numeric", minute: "2-digit" }); }
 function skinOf(t) { const k = t?.skin; return SKINS.some(x => x[0] === k) ? k : "passport"; }
+/* ---------- A new trip starts with a look that fits its name ----------
+   First what people do there (golf, camping, a cruise), then where it is, then who goes, then the season. Within one of these the word that
+   comes first in the name wins. If the name says nothing, the airport they fly to decides, and if that says nothing either, it is the view from
+   the airplane. English and Spanish, written here without accents. Nothing in this list is ever shown. */
+const LOOK_WORDS = [
+  { golf: "golf|golfing|golfers?|golfistas?|tee times?|scramble", alpine: "ski|skis|skiing|skiers?|snowboard|snowboarding|snowboarders?|apres ski|esqui|esquiar|slopes",
+    fishing: "fish|fishing|fly fishing|fishermen|anglers?|angling|walleye|trout|truchas?|salmon|steelhead|bass|pesca|pescar|pescadores", hunting: "hunt|hunting|hunters?|deer|elk|moose|whitetail|pheasants?|turkey hunt|duck hunt|caza|cazar|caceria|venados?",
+    safari: "safari|serengeti|masai mara|okavango|kruger|botswana|kenya|kenia|tanzania|namibia|zambia|south africa|sudafrica", cruise: "cruise|cruises|cruising|cruceros?", detroit: "woodward|dream cruise",
+    camping: "camp|camps|camping|campers?|campground|campsite|campfire|campamento|acampar|acampada|fogata|glamping|backpacking|hike|hikes|hiking|hikers?|senderismo|cabins?|cabanas?|tetons?|yellowstone|yosemite|national parks?|parques? nacional(?:es)?|smokies|smoky mountains|grand canyon|gran canon|up north|upper peninsula",
+    gameday: "tailgate|tailgating|tailgaters?|game ?day|away games?|home games?|home opener|opening day|football|futbol|soccer|baseball|beisbol|basketball|baloncesto|hockey|softball|lacrosse|stadium|estadio|ballpark|playoffs?|bowl game|partidos?",
+    roadtrip: "road ?trips?|route 66|ruta 66|rv|rv trip|motorhome|motorcycles?|motos?|carretera|coast to coast", arcade: "arcades?|gaming|gamers?|video ?games?|videojuegos|lan party|pinball|retro games" },
+  { vegas: "vegas|nevada", montecarlo: "monte ?carlo|monaco", london: "london|londres|england|inglaterra", detroit: "detroit|motor city|belle isle|dearborn", tokyo: "tokyo|tokio|japan|japon|kyoto|kioto|osaka",
+    riviera: "riviera|italy|italia|amalfi|positano|portofino|cinque terre|capri|cannes|antibes|(?:saint|st) tropez|cote d ?azur|costa azul|sicily|sicilia|sardinia|cerdena|greece|grecia|santorini|mykonos|mallorca|majorca|ibiza|provence|provenza",
+    tropical: "beach|beaches|playas?|hawaii|hawai|maui|oahu|kauai|honolulu|waikiki|caribbean|caribe|bahamas|aruba|curacao|bonaire|jamaica|barbados|bermudas?|cancun|cozumel|tulum|riviera maya|cabo|los cabos|puerto vallarta|punta cana|dominican|dominicana|puerto rico|san juan|(?:saint|st) (?:thomas|john|lucia|barts|martin|maarten|croix)|santa lucia|antigua|turks|caicos|cayman|key west|florida|miami|destin|tropical|tiki|luau|bali|phuket|thailand|tailandia|fiji|tahiti|bora bora|maldives|maldivas|costa rica|belize|belice|surf|surfing|snorkel|snorkeling|scuba|spring break",
+    alpine: "alps|alpes|alpine|swiss|switzerland|suiza|zermatt|chamonix|innsbruck|dolomites|dolomitas|aspen|vail|breckenridge|telluride|whistler|park city|steamboat|big sky|tahoe|boyne", camping: "jackson hole" },
+  { girls: "girls|girlfriends|gals|ladies|women|bachelorette|hen (?:do|party|weekend|night)|bridal|bridesmaids|galentines?|sisters|moms|chicas|amigas|mujeres|damas|hermanas|mamas|despedida de soltera|spa", guys: "guys|boys|dudes|bros|brothers|bachelor|stag (?:do|party|weekend|night)|groomsmen|dads|pub|pubs|darts|chicos|muchachos|amigos|hermanos|despedida de soltero", singles: "singles|solteros|solteras", montecarlo: "casinos?|roulette|ruleta|poker" },
+  { alpine: "christmas|xmas|navidad|navidades|nochebuena|winter|invierno|snow|snowy|nieve", tropical: "sunset|sunsets|sunshine" },
+].map(tier => Object.entries(tier).map(([k, w]) => [k, new RegExp(`(?:^|[^a-z0-9])(${w})(?![a-z0-9])`)]));
+const LOOK_CODES = { vegas: "LAS", montecarlo: "MCM", london: "LHR LGW STN LTN LCY LON", detroit: "DTW", tokyo: "HND NRT KIX TYO", riviera: "NCE GOA PSA NAP OLB CTA PMO JTR JMK PMI IBZ", safari: "NBO JRO MUB WDH MQP", camping: "JAC", alpine: "ASE EGE HDN MTJ GVA INN",
+  tropical: "HNL OGG KOA LIH CUN CZM TQO PUJ SJU STT STX MBJ NAS AUA CUR BGI GCM PLS UVF SXM ANU BDA SJD PVR EYW DPS HKT MLE PPT BOB NAN" };
+function lookFor(name, to = "") {
+  const s = String(name || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/['’`]s\b/g, "s").replace(/[^a-z0-9]+/g, " ").trim();
+  for (const tier of LOOK_WORDS) {
+    let best = null;
+    for (const [k, re] of tier) { const m = re.exec(s); if (!m) continue; const at = m.index + m[0].length - m[1].length, n = m[1].length; if (!best || at < best.at || at === best.at && n > best.n) best = { k, at, n }; }
+    if (best) return best.k;
+  }
+  const c = String(to || "").trim().toUpperCase(); if (/^[A-Z]{3}$/.test(c)) for (const k in LOOK_CODES) if (LOOK_CODES[k].split(" ").includes(c)) return k;
+  return "passport";
+}
 
 /* ===================== Claude (via Cloudflare relay) ===================== */
 const claudeReady = () => !!CFG.claudeProxy;
@@ -3474,10 +3504,12 @@ function openTripForm(t) {
   t = t ? { ...t } : { name: "", from: "", to: "", start: todayISO(), end: "", currency: "USD", skin: "passport" };
   const past = S.tripIds.filter(id => id !== S.tripId && S.trips[id]);
   const curLocked = editing && (!S.loaded.expenses || S.expenses.length > 0 || S.payAll.length > 0);
+  const lookField = `<div class="field"><span class="label">${TT("Look")}</span><button type="button" class="look-now" id="tLook">${lookNow(skinOf(t))}</button><span class="hint">${editing ? TT("Also the picture on your Home screen.") : TT("Follows the name of your trip, until you pick one.")}</span><input type="hidden" id="tSkin" value="${esc(skinOf(t))}"></div>`;
   openSheet(`${sheetHead(editing ? TT("Trip settings") : TT("New trip"))}
     <div class="stack">
       ${editing ? "" : `<label class="field"><span class="label">${TT("Your name")}</span><input class="input" id="tMe" maxlength="80" placeholder="${TT("e.g. Ted Brown")}" autocomplete="name"><span class="hint">${TT("You're the organizer. Add the crew next.")}</span></label>`}
       <label class="field"><span class="label">${TT("Trip name")}</span><input class="input" id="tName" maxlength="80" placeholder="${TT("Lisbon Golf 2026")}" value="${esc(t.name)}"></label>
+      ${editing ? "" : lookField}
       <div class="two"><label class="field"><span class="label">${TT("From")}</span><input class="input mono" id="tFrom" maxlength="4" placeholder="DTW" value="${esc(t.from || "")}" style="text-transform:uppercase"></label><label class="field"><span class="label">${TT("To")}</span><input class="input mono" id="tTo" maxlength="4" placeholder="LIS" value="${esc(t.to || "")}" style="text-transform:uppercase"></label></div>
       <div class="two dates"><label class="field"><span class="label">${TT("Start")}</span><input class="input" type="date" id="tStart" value="${esc(t.start || "")}"></label><label class="field"><span class="label">${TT("End")}</span><input class="input" type="date" id="tEnd" value="${esc(t.end || "")}"></label></div>
       <div class="group-h">${TT("Money")}</div>
@@ -3495,7 +3527,7 @@ function openTripForm(t) {
         <span class="hint">${TT("Clean is safe for anyone. Rude and Unhinged swear and get crude. Everyone sees the level on the Roast button, and anyone can leave themselves out on their own name.")}</span></div>
       ${Object.keys(roastScores()).length ? `<button type="button" class="btn small quiet" data-act="roast-scores" style="justify-self:start">${TT("Roast scores: see what landed")}</button>` : ""}
       <div class="field"><span class="label">${TT("Roast pack")}</span><div class="chips">${ROAST_PACKS.map(([k, n]) => `<button type="button" class="chip" aria-pressed="${(t.roast?.pack || "A") === k}" data-rpack="${k}">${n}</button>`).join("")}</div></div>
-      <div class="field"><span class="label">${TT("Look")}</span><button type="button" class="look-now" id="tLook">${lookNow(skinOf(t))}</button><span class="hint">${TT("Also the picture on your Home screen.")}</span><input type="hidden" id="tSkin" value="${esc(skinOf(t))}"></div>
+      ${editing ? lookField : ""}
       ${!editing && past.length ? `<label class="field"><span class="label">${TT("Bring the crew from")}</span><select class="input" id="tCrew"><option value="">${TT("Start fresh")}</option>${past.map(id => `<option value="${id}">${esc(S.trips[id].name)}</option>`).join("")}</select></label>` : ""}
       <div class="sheet-foot"><button class="btn primary block" id="tSave">${editing ? TT("Save") : TT("Create trip")}</button></div>
       ${editing ? `<div class="group-h">${TT("This trip")}</div><button class="btn ghost block" data-act="export">${ICON.sheet} ${TT("Export to spreadsheet")}</button>
@@ -3515,8 +3547,13 @@ function openTripForm(t) {
       sh.querySelectorAll("[data-pk]").forEach(b => b.onclick = () => { t.picker = b.dataset.pk; sh.querySelectorAll("[data-pk]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
       sh.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { t.rateMode = b.dataset.rm; sh.querySelectorAll("[data-rm]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
       $("#tMulti", sh).onclick = e => { t.multiCurrency = !t.multiCurrency; e.currentTarget.setAttribute("aria-checked", t.multiCurrency); };
-      $("#tLook", sh).onclick = () => openLooks(skinOf(t), k => { t.skin = k; sh.dataset.skin = k; $("#tSkin", sh).value = k; $("#tLook", sh).innerHTML = lookNow(k); $("#tPickF", sh).hidden = k !== "vegas" || games3d(); });
+      let picked = editing, wait; // true once somebody has picked a look by hand
+      const setLook = k => { if (k === t.skin) return; t.skin = k; sh.dataset.skin = k; $("#tSkin", sh).value = k; $("#tLook", sh).innerHTML = lookNow(k); $("#tPickF", sh).hidden = k !== "vegas" || games3d(); };
+      const follow = () => { clearTimeout(wait); if (!picked) setLook(lookFor($("#tName", sh).value, $("#tTo", sh).value)); };
+      if (!editing) for (const f of ["#tName", "#tTo"]) $(f, sh).addEventListener("input", () => { clearTimeout(wait); wait = setTimeout(follow, 250); });
+      $("#tLook", sh).onclick = () => openLooks(skinOf(t), k => { picked = true; setLook(k); });
       $("#tSave", sh).onclick = async () => {
+        follow();
         if ($("#tStart", sh).value && $("#tEnd", sh).value && $("#tEnd", sh).value < $("#tStart", sh).value) { const a = $("#tStart", sh).value; $("#tStart", sh).value = $("#tEnd", sh).value; $("#tEnd", sh).value = a; toast(TT("The end date was before the start, so I swapped them.")); }
         const myName = $("#tMe", sh)?.value.trim() || "";
         if (!editing && !myName && !$("#tCrew", sh)?.value) { toast(TT("Enter your name first.")); $("#tMe", sh)?.focus(); return; }
@@ -4032,7 +4069,7 @@ function openImport() {
           let id = tripCode(); while (await S.store.get("trips/" + id).catch(() => null)) id = tripCode();
           const base = "trips/" + id, cur = $("#imCur", sh).value, keepOrig = parsed.cur && parsed.cur === cur;
           const dates = parsed.rows.map(r => r.date).filter(Boolean).sort();
-          const ops = [{ op: "set", path: base, data: { name: ($("#imName", sh).value || TT("Imported trip")).slice(0, 80), from: "", to: "", start: dates[0] || null, end: dates.at(-1) || null, currency: cur, skin: "passport", createdBy: S.uid, createdAt: Date.now(), settleMode: "fewest", hub: null, rates: {}, imported: true, multiCurrency: keepOrig && parsed.rows.some(r => r.cur && r.cur !== cur) } }];
+          const ops = [{ op: "set", path: base, data: { name: ($("#imName", sh).value || TT("Imported trip")).slice(0, 80), from: "", to: "", start: dates[0] || null, end: dates.at(-1) || null, currency: cur, skin: lookFor($("#imName", sh).value), createdBy: S.uid, createdAt: Date.now(), settleMode: "fewest", hub: null, rates: {}, imported: true, multiCurrency: keepOrig && parsed.rows.some(r => r.cur && r.cur !== cur) } }];
           const pids = parsed.names.map((n, i) => { const pid = rid(8); const extra = parsed.people[i] || {}; ops.push({ op: "set", path: `${base}/people/${pid}`, data: { ...newPerson(n, i), nickname: extra.nickname || "", household: extra.household || "" } }); return pid; });
           parsed.rows.forEach((r, i) => {
             const split = {}; r.weights.forEach((w, j) => { if (w > 0) split[pids[j]] = w; });
@@ -4425,8 +4462,8 @@ function shaker(go) {
 /* ---------- Who's buying in 3D (v2.4.22) ----------
    Each picture look has its own full-screen game. The games live in the skins folder and load only when a trip needs them.
    If one cannot run (no signal the first time, an old phone, more than 12 people, Reduce Motion), the wheel opens instead. */
-const PLAY = "./skins/play-JOMZZCD5.js"; // the build writes the real file name here; it changes whenever the games change
-const PARTS = {"play":["play-JOMZZCD5.js","chunk-Q7N575TM.js","chunk-FXASZUI3.js","chunk-PH2R7MFO.js","chunk-2LJIVQHG.js","chunk-LE6MDBGY.js"],"signs":["tripsigns-DBKGOSR2.js","chunk-Q7N575TM.js","chunk-LE6MDBGY.js"],"voice":["voice-4MXOL7IP.js","chunk-FXASZUI3.js","chunk-LE6MDBGY.js"],"roulette":["roulette-7CI3HYLJ.js","chunk-PAUMHM5S.js","chunk-7L2JZYXG.js","chunk-VJENU7CQ.js","chunk-AQBJCNDL.js","chunk-KKSV4MJF.js"],"dice":["dice-Z4NXKYT5.js","chunk-AQBJCNDL.js","chunk-KKSV4MJF.js"],"bigwheel":["bigwheel-JHZ4E6V4.js","chunk-WJ3YGDME.js","chunk-FS4YYJYE.js","chunk-RHHKWHHR.js","chunk-KKSV4MJF.js"],"bottle":["bottle-QWCFQKWG.js","chunk-KKSV4MJF.js"],"pong":["pong-GWAB6HYE.js","chunk-WJ3YGDME.js","chunk-FS4YYJYE.js"],"golf":["golf-5B6QXL4F.js","chunk-4SCU2LQO.js","chunk-WJ3YGDME.js","chunk-FS4YYJYE.js","chunk-KKSV4MJF.js"],"tach":["tach-WXH5DCY4.js","chunk-KKSV4MJF.js"],"drop":["drop-KHZ3RZP2.js","chunk-RDNT4G4X.js","chunk-7L2JZYXG.js","wood-RJSUOFQZ.js","chunk-VJENU7CQ.js","kalimba-BJEPJ56Z.js"],"pachinko":["pachinko-OAF6HE3Z.js"],"pump":["pump-MWIOR5L5.js","chunk-KKSV4MJF.js"],"ski":["ski-ZACZEYRW.js","chunk-4SCU2LQO.js","chunk-RHHKWHHR.js"],"belt":["belt-3DXBSMMB.js","chunk-KKSV4MJF.js"],"petanque":["petanque-XMCLLTTP.js","chunk-KKSV4MJF.js"],"bobber":["bobber-WUXYKKWL.js","chunk-OCXOZONF.js","chunk-FS4YYJYE.js","chunk-KKSV4MJF.js"],"buck":["buck-7NXA6CYB.js","chunk-UYRTD655.js"],"elephant":["elephant-AK6DGDOE.js","chunk-OCXOZONF.js","chunk-FS4YYJYE.js","chunk-UYRTD655.js"],"claw":["claw-GW6QF5FG.js","chunk-UYRTD655.js","chunk-KKSV4MJF.js"],"nod":["nod-UUPRBT5R.js","chunk-RDNT4G4X.js","chunk-KKSV4MJF.js"],"ducks":["ducks-GEWEJ23B.js","chunk-3U6ENKSJ.js","chunk-R7YNSGVZ.js","chunk-OCXOZONF.js","chunk-FS4YYJYE.js","chunk-52KN4GA4.js","chunk-RDNT4G4X.js","chunk-KKSV4MJF.js"],"lights":["lights-PCASJTZB.js","chunk-MYBJ5RDA.js","chunk-7L2JZYXG.js","chunk-KKSV4MJF.js","kalimba-BJEPJ56Z.js"],"cupid":["cupid-QVR5VL3K.js","chunk-3U6ENKSJ.js","chunk-RDNT4G4X.js","chunk-KKSV4MJF.js"],"limbo":["limbo-5LIXSWTB.js","chunk-R7YNSGVZ.js","chunk-MYBJ5RDA.js","chunk-FZDGRT2A.js","chunk-RDNT4G4X.js","chunk-EK3ZO2RI.js","chunk-52KN4GA4.js","chunk-KKSV4MJF.js"],"abacus":["abacus-UQUEH26M.js","chunk-OAK2EVRW.js","chunk-PAUMHM5S.js","chunk-7L2JZYXG.js","chunk-VJENU7CQ.js"],"sand":["sand-EJLK3OFM.js","chunk-OAK2EVRW.js","chunk-PAUMHM5S.js","chunk-7L2JZYXG.js","chunk-VJENU7CQ.js"],"heard":["heard-4E3D7VCQ.js"]}; // and here the files each game needs
+const PLAY = "./skins/play-UQF3QVQ3.js"; // the build writes the real file name here; it changes whenever the games change
+const PARTS = {"play":["play-UQF3QVQ3.js","chunk-BVLEWOA3.js","chunk-ZZD422SB.js","chunk-PH2R7MFO.js","chunk-2LJIVQHG.js","chunk-LE6MDBGY.js"],"signs":["tripsigns-IQKFDGHP.js","chunk-BVLEWOA3.js","chunk-LE6MDBGY.js"],"voice":["voice-L3KADN5F.js","chunk-ZZD422SB.js","chunk-LE6MDBGY.js"],"roulette":["roulette-Y4CL2ZXA.js","chunk-PAUMHM5S.js","chunk-7L2JZYXG.js","chunk-VJENU7CQ.js","chunk-AQBJCNDL.js","chunk-OLDZRPLN.js"],"dice":["dice-NNVPBH3W.js","chunk-AQBJCNDL.js","chunk-OLDZRPLN.js"],"bigwheel":["bigwheel-GCU3FMLI.js","chunk-WJ3YGDME.js","chunk-FS4YYJYE.js","chunk-OLDZRPLN.js"],"bottle":["bottle-LGFCNHIV.js","chunk-OLDZRPLN.js"],"dart":["dart-FTKP5MHF.js"],"golf":["golf-DE2JD5AW.js","chunk-4SCU2LQO.js","chunk-WJ3YGDME.js","chunk-FS4YYJYE.js","chunk-OLDZRPLN.js"],"tach":["tach-G5RS3VXL.js","chunk-OLDZRPLN.js"],"drop":["drop-4AD2UBBP.js","chunk-RGQP4RU7.js","chunk-7L2JZYXG.js","wood-RJSUOFQZ.js","chunk-VJENU7CQ.js","kalimba-BJEPJ56Z.js"],"pachinko":["pachinko-OAF6HE3Z.js"],"pump":["pump-TVNPYGF4.js","chunk-OLDZRPLN.js"],"cross":["cross-A4YJUMLK.js","chunk-4SCU2LQO.js"],"belt":["belt-MUXXQCYW.js","chunk-OLDZRPLN.js"],"petanque":["petanque-4FGFNQRY.js","chunk-OLDZRPLN.js"],"bobber":["bobber-KRNLTBNC.js","chunk-OCXOZONF.js","chunk-FS4YYJYE.js","chunk-OLDZRPLN.js"],"buck":["buck-7NXA6CYB.js","chunk-UYRTD655.js"],"elephant":["elephant-AK6DGDOE.js","chunk-OCXOZONF.js","chunk-FS4YYJYE.js","chunk-UYRTD655.js"],"claw":["claw-OEYWSX2N.js","chunk-UYRTD655.js","chunk-OLDZRPLN.js"],"nod":["nod-I4FNYFUR.js","chunk-OLDZRPLN.js"],"ducks":["ducks-LLTFA5F4.js","chunk-52KN4GA4.js","chunk-3U6ENKSJ.js","chunk-Q7AMNUNU.js","chunk-OCXOZONF.js","chunk-FS4YYJYE.js","chunk-RGQP4RU7.js","chunk-OLDZRPLN.js"],"lights":["lights-56LW7P7T.js","chunk-7L2JZYXG.js","chunk-OLDZRPLN.js","kalimba-BJEPJ56Z.js"],"cupid":["cupid-QWH5OVXC.js","chunk-3U6ENKSJ.js","chunk-RGQP4RU7.js","chunk-OLDZRPLN.js"],"ring":["ring-NG2QNM2I.js","chunk-Q7AMNUNU.js","chunk-OLDZRPLN.js"],"abacus":["abacus-UQUEH26M.js","chunk-OAK2EVRW.js","chunk-PAUMHM5S.js","chunk-7L2JZYXG.js","chunk-VJENU7CQ.js"],"sand":["sand-EJLK3OFM.js","chunk-OAK2EVRW.js","chunk-PAUMHM5S.js","chunk-7L2JZYXG.js","chunk-VJENU7CQ.js"],"heard":["heard-HOHAK5EK.js"],"bob-caller":["caller-MKLCNJZ6.js"],"bob-sign":["sign-QIBFIY6Y.js"],"bob-fan":["fan-KRKUDUHS.js"],"bob-skater":["skater-YUAMEP55.js"],"bob-coach":["coach-Y66FQ2KN.js"],"bob-batter":["batter-UWJVSXMV.js"],"bob-hoops":["hoops-74AX3DXK.js"],"bob-ref":["ref-DGMZAVUF.js"],"bob-striker":["striker-NTIH6S3L.js"],"bob-scarf":["scarf-P3BY6LTP.js"],"bob-grill":["grill-ZCXDU6O5.js"],"bob-passer":["passer-TEXXGI22.js"]}; // and here the files each game needs
 let playMod = null, game3d = null, readied = "";
 // An iPhone remembers a failed import until the app restarts. So every file is fetched first, and imported only once it has arrived:
 // a bad signal at the bar costs one spin, not the whole evening.
@@ -4477,14 +4514,14 @@ function closeGame() { const g = game3d; game3d = null; behind(false); g.close(t
 // A few quiet seconds after a trip opens, its game is fetched, so the first tap on Spin does not wait. Skipped when the phone is saving data.
 function readyGame() {
   const k = skinOf(S.trip), id = S.tripId; if (!LOOKS[k] || readied === k) return; readied = k;
-  setTimeout(() => { if (S.tripId !== id || !games3d() || navigator.connection?.saveData || !can3d()) { if (S.tripId !== id) readied = ""; return; } Promise.all([playLoad(), need(pickerOf(LOOKS[k], gameKey(id))), lookFonts([k]), CFG.space && need("heard").catch(() => {})]).then(([m]) => m.prepare(k, LOOKS[k], gameKey(id), ART, S.settings.voice && recorded() ? speech(buyerPool().units) : null)).catch(() => { readied = ""; }); }, 2500);
+  setTimeout(() => { if (S.tripId !== id || !games3d() || navigator.connection?.saveData || !can3d()) { if (S.tripId !== id) readied = ""; return; } Promise.all([playLoad(), need(pickerOf(LOOKS[k], gameKey(id))), lookFonts([k]), CFG.space && need("heard").catch(() => {})]).then(([m]) => m.prepare(k, LOOKS[k], gameKey(id), ART, S.settings.voice && recorded() ? speech(buyerPool().units) : null, { people: buyerPool().units.length, need })).catch(() => { readied = ""; }); }, 2500);
 }
 
 /* ---------- Signs in the local language (v2.4.22) ----------
    Each picture look hangs a sign over the trip's picture in the language of the place: who just bought, who is up next, a welcome.
    A tap says what it means. A second tap on a sign in English says it out loud, in the recorded voice of the theme. The drawing code is its own small file in the skins folder, fetched once the
    trip is on screen. No file, no signal, or the switch in Settings off: no sign, and nothing else changes. */
-const SIGNS = "./skins/tripsigns-DBKGOSR2.js"; // the build writes the real file name here
+const SIGNS = "./skins/tripsigns-IQKFDGHP.js"; // the build writes the real file name here
 let signUp = null;
 const signsOn = () => S.settings.signs ?? true;
 const nick = id => [...short(id)].slice(0, 14).join("");
@@ -5282,15 +5319,15 @@ Object.assign(ACT, {
       const wr = wrap.getBoundingClientRect(), copies = [];
       for (const [sel, cls, o] of [[".nav-tabs", "gl-tabs", { edge: 24, pull: 34, tint: mix("var(--bg)", L.nav), blur: L.navBlur }], [".fab", "gl-fab", { edge: 26, pull: 30, tint: tone(L.play), blur: L.blur }]]) {
         const h = nav.querySelector(sel); if (!h) continue; const q = h.getBoundingClientRect(), d = document.createElement("div"), r = Math.min(32, q.height / 2); d.className = cls;
-        d.style.cssText = `left:${q.left}px;top:${q.top}px;width:${q.width}px;height:${q.height}px;border-radius:${r}px`; lay.append(d); h.classList.add("gl-host");
+        d.style.cssText = `left:${q.left}px;bottom:${nav.getBoundingClientRect().bottom - q.bottom}px;width:${q.width}px;height:${q.height}px;border-radius:${r}px`; lay.append(d); h.classList.add("gl-host");
         const c = document.createElement("div"); c.className = "gl-c"; c.style.width = wr.width + "px"; c.append(base.cloneNode(true));
-        const g = pane(d, q.width, q.height, r, c, { ...o, fringe: .1 }); copies.push([c, wr.left - q.left, q.top, g]);
+        const g = pane(d, q.width, q.height, r, c, { ...o, fringe: .1 }); copies.push([c, wr.left - q.left, h, g]);
         if (cls === "gl-tabs") { const on = h.querySelector("[aria-current=page]"); if (on) { const z = on.getBoundingClientRect(), b = document.createElement("div"), x = z.left - q.left; b.className = "gl-bead"; b.style.cssText = `left:${x}px;top:${z.top - q.top}px;width:${z.width}px;height:${z.height}px`; d.append(b);
           if (lastBead !== null && Math.abs(lastBead - x) > 2 && !still) b.animate([{ transform: `translateX(${lastBead - x}px)` }, { transform: `translateX(${(lastBead - x) * .35}px) scale(1.22,1.1)`, offset: .42 }, { transform: "translateX(0) scale(.97,1.02)", offset: .8 }, { transform: "none" }], { duration: 460, easing: "cubic-bezier(.3,.7,.3,1)" }); lastBead = x; } }
       }
       // Moved with left and top, not a transform: with a transform Safari shifts the bend and cuts the glass.
       const line = () => { if (big.length && Math.abs(scrollY - at) > innerHeight * .8) { at = scrollY; const b = copyPage(wrap, big); for (const [c] of copies) c.replaceChildren(b.cloneNode(true)); }
-        const t = wrap.getBoundingClientRect().top; for (const [c, x, y, g] of copies) { c.style.left = x + "px"; c.style.top = t - y + "px"; g.style.setProperty("--gla", (-45 + t * .12) + "deg"); } };
+        const t = wrap.getBoundingClientRect().top; const ys = copies.map(k => k[2].getBoundingClientRect().top); for (const [i, [c, x, , g]] of copies.entries()) { c.style.left = x + "px"; c.style.top = t - ys[i] + "px"; g.style.setProperty("--gla", (-45 + t * .12) + "deg"); } };
       line(); scrollers.push(line);
       wraps = new MutationObserver(ms => { if (ms.every(m => m.target.closest?.(".gl") || [...m.addedNodes, ...m.removedNodes].some(e => e.classList?.contains("gl")))) return; clearTimeout(again); again = setTimeout(dress, 160); });
       wraps.observe(wrap, { childList: true, subtree: true });
@@ -5302,7 +5339,7 @@ Object.assign(ACT, {
   const slow = d => { if (d > 4 && d < 150) times.push(d); if (times.length < 45) return; const avg = times.reduce((a, b) => a + b) / times.length; times = [];
     if (avg > 27 && level < 2 && root.dataset.glass && window.GLASS !== "keep") { level++; dress(); } };
   addEventListener("scroll", () => { if (ticking) return; ticking = true; requestAnimationFrame(t => { ticking = false; for (const f of scrollers) f(); if (prev && t - prev < 150) slow(t - prev); prev = t; }); }, { passive: true });
-  let rs = 0; addEventListener("resize", () => { clearTimeout(rs); rs = setTimeout(() => { lastBead = null; dress(); }, 180); });
+  let rs = 0; addEventListener("resize", () => { for (const f of scrollers) f(); clearTimeout(rs); rs = setTimeout(() => { lastBead = null; dress(); }, 180); });
   new MutationObserver(ms => { if (ms.some(m => [...m.addedNodes].some(e => e.classList?.contains("wrap")))) dress(); }).observe(app, { childList: true });
   addEventListener("toggle", e => { if (e.target.closest?.("#app>.wrap") && !e.target.closest(".gl")) { clearTimeout(again); again = setTimeout(dress, 60); } }, true);  // a fold opened or closed: the page behind the tab bar moved
   for (const q of [...quiet, matchMedia("(prefers-color-scheme: dark)")]) q.addEventListener?.("change", dress);
