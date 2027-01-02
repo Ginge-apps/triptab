@@ -1,5 +1,7 @@
 rules_version = '2';
-// Ted's Tab database rules, v12 (Jan 1, 2027). Simple start thread. base: v11 draft, so publishing this one covers both.
+// Ted's Tab database rules, v13 (Jan 1, 2027). Email for people on a trip. base: v12
+// v13: adds trips/{t}/mail/{person}, somebody's email address, private in the same way as the payment details in v12. It has a place of
+//     its own so an older app version can't wipe it out. Only adds to v12: today's app keeps working as it is.
 // v12: adds trips/{t}/pay/{person} (Venmo, Zelle, PayPal, Revolut, other, card last 4, mobile) which only the organizer and people who
 //     have joined the trip can read, and trips/{t}/members/{uid}, which says which name a phone has joined as. Freeing up a name takes the
 //     access away again. Only adds to v11: today's app keeps working as it is, and the details move over when an app version uses this.
@@ -77,6 +79,9 @@ service cloud.firestore {
       && okText(d, 'venmo', 200) && okText(d, 'revolut', 200) && okText(d, 'zelle', 200) && okText(d, 'paypal', 200) && okText(d, 'other', 200)
       && d.get('cards', '') is string && d.get('cards', '').matches('^([0-9]{4}( [0-9]{4}){0,3})?$')
       && okText(d, 'phone', 20) && d.get('phone', '').matches('^[+0-9 ()-]*$'); }
+    // v13: an email address and nothing else
+    function okMail(d) { return d.keys().hasOnly(['email']) && d.get('email', '') is string && d.get('email', '').size() <= 100
+      && d.get('email', '').matches('^[^ @]+@[^ @]+[.][^ @]+$'); }
 
     match /trips/{t} {
       allow get: if signedIn();
@@ -134,6 +139,13 @@ service cloud.firestore {
       match /pay/{p} {
         allow read: if signedIn() && (isOrganizer(t) || joined(t));
         allow create, update: if signedIn() && okId(p) && okPay(request.resource.data) && (isOrganizerAfter(t) || personUidAfter(t, p) == me());
+        allow delete: if signedIn() && (isOrganizer(t) || personUid(t, p) == me());
+      }
+
+      // v13: somebody's email. Read and written by the same people as the payment details above.
+      match /mail/{p} {
+        allow read: if signedIn() && (isOrganizer(t) || joined(t));
+        allow create, update: if signedIn() && okId(p) && okMail(request.resource.data) && (isOrganizerAfter(t) || personUidAfter(t, p) == me());
         allow delete: if signedIn() && (isOrganizer(t) || personUid(t, p) == me());
       }
 
