@@ -922,7 +922,7 @@ html[data-glass] .duo-b .btn.gl-on{overflow:visible}
 #iv .btn.primary{min-height:54px;border-radius:18px;font-size:17px}
 .iv-say{position:relative}.iv-say textarea.input{min-height:138px;border-radius:20px;padding:15px 62px 15px 16px;font-size:17px;line-height:1.45;resize:none}
 .iv-say .icon-btn{position:absolute;right:9px;bottom:9px;width:48px;height:48px;background:var(--fg);color:var(--bg);border:0}.iv-say .icon-btn.on{background:var(--bad);color:#fff;animation:ivp 1.2s infinite alternate}@keyframes ivp{to{box-shadow:0 0 0 9px color-mix(in srgb,var(--bad) 25%,transparent)}}
-.iv-say.small textarea.input{min-height:56px;height:56px;padding-block:16px}.iv-say.small .icon-btn{width:42px;height:42px;right:7px;bottom:7px}
+.iv-say.nomic textarea.input{padding-right:16px}.iv-key{margin:-4px 2px 0}.iv-say.small textarea.input{min-height:56px;height:56px;padding-block:16px}.iv-say.small .icon-btn{width:42px;height:42px;right:7px;bottom:7px}
 .iv-ex{display:grid;gap:8px}.iv-ex button{text-align:left;padding:12px 16px;border-radius:16px;background:var(--surface);font-size:15.5px;line-height:1.38}.iv-ex button b{display:block;font-size:14px;color:var(--muted);font-weight:600}
 .iv-opt{display:grid;gap:2px;width:100%;text-align:left;padding:15px 18px;border-radius:18px;background:var(--surface);min-height:58px;align-content:center}.iv-opt b{font-size:17px;font-weight:650;line-height:1.25}.iv-opt span{font-size:15px;color:var(--muted);line-height:1.35}.iv-opt[aria-pressed=true]{outline:2.5px solid var(--fg)}
 .iv-lines{display:grid}.iv-line{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:12px;align-items:start;width:100%;text-align:left;padding:13px 0;border-top:1px solid var(--line);min-height:52px;font-size:16.5px;line-height:1.38}.iv-line:first-child{border-top:0}.iv-line .k{color:var(--muted);font-size:15.5px}.iv-line .e{font-size:15px;font-weight:600;text-decoration:underline;text-underline-offset:4px}
@@ -1147,7 +1147,7 @@ const CFG = window.TRIPTAB_CONFIG || {};
 const APP = CFG.appName || "Ted's Tab";
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const VERSION = "2.4.50";
+const VERSION = "2.4.51";
 // Stop pinch zoom from the iPhone gesture system. Double-tap zoom is stopped by touch-action in the CSS.
 document.addEventListener("gesturestart", e => e.preventDefault(), { passive: false });
 // Everything in a trip is typed by people who hold the trip code, so nothing from the database goes on screen unchecked.
@@ -3057,16 +3057,20 @@ function haptic(ms = 10) {
     hapEl.click();
   } catch {}
 }
-const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-function dictateInto(input, append) {
-  if (!SpeechRec) { toast(TT("Tap the microphone on your keyboard to talk instead.")); input.focus(); return; }
+const SpeechRec = isIOS ? null : window.SpeechRecognition || window.webkitSpeechRecognition;
+let hearing = null;
+function dictateInto(input, append, btn) {
+  const no = t => { toast(t, 4500); if (input.isConnected) input.focus(); };
+  if (hearing) { const h = hearing; hearing = null; h.rec.stop(); if (h.input === input) return; }  // a second tap stops it
+  if (!SpeechRec) return no(TT("Tap the microphone on your keyboard to talk instead."));
   try {
-    const rec = new SpeechRec(); rec.lang = LOC || navigator.language || "en-US"; rec.interimResults = true; rec.continuous = false;
-    const base = append && input.value ? input.value + " " : "";
-    rec.onresult = ev => { input.value = base + Array.from(ev.results).map(r => r[0].transcript).join(""); input.dispatchEvent(new Event("input")); };
-    rec.onerror = () => toast(TT("Could not hear that. Try the microphone on your keyboard."));
-    rec.start(); toast(TT("Listening"));
-  } catch { toast(TT("Tap the microphone on your keyboard to talk instead.")); input.focus(); }
+    const rec = new SpeechRec(), me = { rec, input }; rec.lang = LOC || navigator.language || "en-US"; rec.interimResults = true; rec.continuous = false;
+    const base = append && input.value.trim() ? input.value.trim() + " " : ""; let heard = false, told = false;
+    rec.onresult = ev => { heard = true; input.value = base + Array.from(ev.results).map(r => r[0].transcript).join(""); input.dispatchEvent(new Event("input")); };
+    rec.onerror = e => { if (e.error === "aborted" || told) return; told = true; no(TT("Could not hear that. Try the microphone on your keyboard.")); };
+    rec.onend = () => { btn?.classList.remove("on"); btn?.removeAttribute("aria-pressed"); const mine = hearing === me; if (mine) hearing = null; if (mine && !heard && !told) no(TT("Could not hear that. Try the microphone on your keyboard.")); };
+    rec.start(); hearing = me; btn?.classList.add("on"); btn?.setAttribute("aria-pressed", "true"); toast(TT("Listening"));
+  } catch (e) { console.warn(e); btn?.classList.remove("on"); no(TT("Tap the microphone on your keyboard to talk instead.")); }
 }
 
 /* ---------- Add menu and intake ---------- */
@@ -3207,23 +3211,16 @@ function draftFromReceipt(r) {
   return d;
 }
 function openQuickText(prefill) {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   openSheet(`${sheetHead(TT("Paste or say it"))}
     <div class="stack">
       <textarea class="input" id="qt" placeholder="${TT("Paste a receipt email, a text, or write it out: For the charter tips today, 315 euros total. 35 from me, 130 from Amy and Scott, 150 from Jim and Dane.")}">${esc(prefill)}</textarea>
-      <div class="row">${SR ? `<button class="btn ghost" id="qtMic">${ICON.mic} ${TT("Talk")}</button>` : `<span class="muted" style="font-size:var(--fs-sm)">${TT("Tip: tap the microphone on your keyboard to dictate.")}</span>`}<div class="grow"></div><button class="btn primary" id="qtGo">${TT("Read it")}</button></div>
+      <div class="row">${SpeechRec ? `<button class="btn ghost" id="qtMic">${ICON.mic} ${TT("Talk")}</button>` : `<span class="muted" style="font-size:var(--fs-sm)">${TT("Tip: tap the microphone on your keyboard to dictate.")}</span>`}<div class="grow"></div><button class="btn primary" id="qtGo">${TT("Read it")}</button></div>
       <div id="qtOut"></div>
     </div>`, {
     skin: skinOf(S.trip),
     onMount(sh) {
       const ta = $("#qt", sh), out = $("#qtOut", sh);
-      if (SR) $("#qtMic", sh).onclick = () => {
-        const rec = new SR(); rec.lang = LOC || navigator.language || "en-US"; rec.interimResults = true; rec.continuous = false;
-        const base = ta.value ? ta.value + " " : "";
-        rec.onresult = ev => { ta.value = base + Array.from(ev.results).map(r => r[0].transcript).join(""); };
-        rec.onerror = () => toast(TT("Could not hear that. Try the keyboard microphone instead."));
-        rec.start(); toast(TT("Listening"));
-      };
+      if (SpeechRec) $("#qtMic", sh).onclick = e => dictateInto(ta, true, e.currentTarget);
       $("#qtGo", sh).onclick = async () => {
         const text = ta.value.trim(); if (!text) return;
         if (!claudeReady()) { toast(TT("Reading is off right now. You can type it in instead.")); return; }
@@ -3364,7 +3361,7 @@ function openExpenseForm(d, opts = {}) {
       ${doubts().length ? `<div class="warn-box" id="doubtBox">${TT("<b>Check {0} against the receipt</b>{1}", [doubts().length === 1 ? TT("one thing") : TT("{0} things", [doubts().length]), doubts().map(u => `<div class="row"><span class="grow"><b>${UNSURE[u.field]}:</b> ${esc(u.why)}</span><button type="button" class="btn small" data-sure="${u.field}">${TT("Looks right")}</button></div>`).join("")])}</div>` : ""}
       <div class="amt-top"><div class="amount-row">${multiCur() || nonTrip || d.forceCur ? `<select id="fCur" aria-label="${TT("Currency")}">${curOpts}</select>` : `<button type="button" class="cur-tag" id="fCurTag" title="${TT("Use another currency")}">${cur}</button>`}<input class="amount-in num${doubts().some(u => u.field === "total") ? TT(" unsure") : ""}" id="fAmt" inputmode="decimal" placeholder="0.00" value="${esc(d.amount)}" aria-label="${TT("Amount")}"></div></div>
       ${nonTrip ? `<div class="field"><span class="label">${TT("Rate: 1 {0} = ? {1}", [d.currency, cur])}</span><div class="row"><input class="input num" id="fRate" inputmode="decimal" value="${esc(d.rate)}" placeholder="${d.rateLoading ? TT("Getting today's rate") : TT("e.g. {0}", ["1.08"])}" style="max-width:140px"><span class="muted num" style="font-size:var(--fs-sm)">${+d.amount && +d.rate ? "= " + fmt(+d.amount * +d.rate, cur) : d.rateLoading ? '<span class="spinner" style="width:12px;height:12px;vertical-align:-2px"></span>' : TT("Locked when you save")}</span></div><span class="hint">${TT("{0} Converted amounts are estimates, not exact to what cards charge.", [esc(d.rateNote || (d.rateLoading ? "" : TT("Could not get today's rate. Type it in, or enter what your card actually billed in {0} and switch the currency to {1}.", [cur, cur])))])}</span></div>` : ""}
-      <div class="row desc-row"><input class="input grow" id="fDesc" maxlength="200" placeholder="${TT("What was it?")}" value="${esc(d.description)}"><button type="button" class="icon-btn" id="fDescMic" aria-label="${TT("Say what it was")}" style="flex:none;width:54px;height:54px">${ICON.mic}</button></div>
+      <div class="row desc-row"><input class="input grow" id="fDesc" maxlength="200" placeholder="${TT("What was it?")}" value="${esc(d.description)}">${SpeechRec ? `<button type="button" class="icon-btn" id="fDescMic" aria-label="${TT("Say what it was")}" style="flex:none;width:54px;height:54px">${ICON.mic}</button>` : ""}</div>
       ${d.refund ? `<div class="warn-box"><span>${TT("<b>Refund.</b> Money coming back to the group, so it lowers the totals.")} <button class="link" id="fRefundOff">${TT("Not a refund")}</button></span></div>` : ""}
       <div class="cats" role="group" aria-label="${TT("Category")}">${CATS.map(c => `<button type="button" class="cat-btn" aria-pressed="${d.category === c}" data-cat="${c}">${obj(c)}${CT(c)}</button>`).join("")}</div>
       <div class="field"><div class="section-head"><span class="label">${TT("Paid by")}</span><button class="link" id="fMulti" style="font-size:var(--fs-sm)">${d.multi ? TT("One payer") : TT("Several people paid")}</button></div>
@@ -3483,7 +3480,7 @@ function openExpenseForm(d, opts = {}) {
       else { $("#fDate", host).value = f.value; readInputs(); }
       draw(); if (d.rateRefresh) { d.rateRefresh = false; ensureRate(); }
     });
-    $("#fDescMic", host).onclick = () => dictateInto($("#fDesc", host), false);
+    if (SpeechRec) $("#fDescMic", host).onclick = () => dictateInto($("#fDesc", host), false);
     if ($("#fRate", host)) $("#fRate", host).oninput = () => { d.rateNote = TT("Rate you entered."); };
     if ($("#fDel", host)) $("#fDel", host).onclick = () => confirmBox(TT("Delete this expense?"), TT("This removes it for everyone."), TT("Delete"), () => {
       write(S.store.del(`trips/${S.tripId}/expenses/${d.id}`)); write(S.store.del(`trips/${S.tripId}/receipts/${d.id}`)); closeSheet(); closeSheet(); toast(TT("Deleted"));
@@ -3944,9 +3941,9 @@ function openPersonForm(p, claimSelf) {
   const hhNames = [...new Map(S.people.filter(x => x.id !== p.id).map(x => (x.household || "").trim()).filter(Boolean).map(h => [h.toLowerCase(), h])).values()];
   openSheet(`${sheetHead(editing ? p.name : claimSelf ? TT("Add yourself") : TT("Add person"))}
     <div class="stack">
-      <input class="input" id="pN" maxlength="80" placeholder="${TT("Name")}" value="${esc(p.name)}">
+      <input class="input" id="pN" maxlength="80" placeholder="${TT("Name")}" value="${esc(p.name)}"${editing ? "" : ' name="name" autocomplete="name"'}>${isIOS && !editing && !claimSelf ? `<span class="hint">${TT("In your contacts? Tap AutoFill Contact above the keyboard, then Other Contact.")}</span>` : ""}
       <input class="input" id="pNick" maxlength="40" placeholder="${TT("Nickname (Big Dog), optional")}" value="${esc(p.nickname || "")}">
-      <input class="input" id="pPh" type="tel" maxlength="20" inputmode="tel" placeholder="${TT("Mobile number, optional (for Text the crew)")}" value="${esc(p.phone || "")}">
+      <input class="input" id="pPh" type="tel" maxlength="20" inputmode="tel"${editing ? "" : ' name="tel" autocomplete="tel"'} placeholder="${TT("Mobile number, optional (for Text the crew)")}" value="${esc(p.phone || "")}">
       <span class="hint" style="margin-top:-4px">${payOn() ? TT("Only people who joined this trip can use it, for the Text the crew button. Leave it blank to skip.") : TT("Shared with everyone on this trip, only for the Text the crew button. Leave it blank to skip.")}</span>
       <div class="field"><span class="label">${TT("Household or couple (optional)")}</span>
         ${hhNames.length ? `<div class="chips" id="pHHchips">${hhNames.map(h => `<button type="button" class="chip" aria-pressed="${(p.household || "").trim().toLowerCase() === h.toLowerCase()}" data-hhpick="${esc(h)}">${esc(h)}</button>`).join("")}<button type="button" class="chip" aria-pressed="${!(p.household || "").trim()}" data-hhpick="">${TT("None")}</button></div>` : ""}
@@ -4145,15 +4142,50 @@ function openAddMany(use) { // use: hand the ticked people to somebody else inst
     ${use ? "" : way("amL", TT("Send the link to your group text"), TT("The quickest. Each person taps it and picks or adds their own name."))}
     ${navigator.contacts?.select ? way("amC", TT("Pick from contacts"), TT("Your phone shows your contacts. The app gets only the ones you tap.")) : ""}
     ${claudeReady() ? way("amP", TT("Use a picture of your group text"), TT("Open the group, tap the names at the top and take a screenshot of the list."), '<input type="file" accept="image/*" multiple hidden id="amPf">') : ""}
-    ${navigator.contacts?.select ? "" : way("amV", TT("Use a contacts file"), TT("On an iPhone, open Contacts, tap Lists, hold a list, tap Export and save it to Files. Then pick it here."), '<input type="file" accept=".vcf,text/vcard,text/x-vcard" hidden id="amVf">')}
-    ${use ? "" : way("amN", TT("Paste names"), TT("One per line, or with commas."))}</div>`, { skin: S.trip ? skinOf(S.trip) : undefined, onMount(sh) {
+    ${isIOS && !navigator.contacts?.select ? way("amK", TT("From my contacts, one at a time"), TT("Best for a few people. Your iPhone fills in the name and number.")) + way("amI", TT("From my contacts, many at once"), TT("Best for a big group. Takes about a minute, in the Contacts app.")) : navigator.contacts?.select ? "" : way("amV", TT("Use a contacts file"), TT("On an iPhone, open Contacts, tap Lists, hold a list, tap Export and save it to Files. Then pick it here."), '<input type="file" accept=".vcf,text/vcard,text/x-vcard" hidden id="amVf">')}
+    ${use ? "" : way("amN", TT("Paste names"), TT("One per line, or with commas."))}
+    ${isIOS && !navigator.contacts?.select ? `<p class="hint" style="margin:0">${TT("Apple doesn't let a web app open your whole contact list. These are the ways that work.")}</p>` : ""}</div>`, { skin: S.trip ? skinOf(S.trip) : undefined, onMount(sh) {
+    if ($("#amK", sh)) $("#amK", sh).onclick = () => { closeSheet(); openFromKeyboard(use); }, $("#amI", sh).onclick = () => { closeSheet(); openFromFile(use); };
     if (!use) $("#amL", sh).onclick = () => { closeSheet(); ACT.invite(); }, $("#amN", sh).onclick = () => { closeSheet(); openPasteNames(); };
-    if ($("#amC", sh)) $("#amC", sh).onclick = () => { closeSheet(); pickContacts(use); };
+    if ($("#amC", sh)) $("#amC", sh).onclick = () => pickContacts(use, () => { if (sh.isConnected) closeSheet(); });
     if ($("#amPf", sh)) $("#amPf", sh).onchange = async e => { const files = [...e.target.files].slice(0, 4); if (!files.length) return; const b = $("#amP b", sh); b.textContent = TT("Reading the picture"); $("#amPf", sh).disabled = true;
       try { const l = await readGroupPicture(files); if (!sh.isConnected) return; closeSheet(); l.length ? openPickPeople(l, false, use) : toast(TT("No names found in that picture."), 4500); }
       catch (x) { console.error(x); if (sh.isConnected) { b.textContent = TT("Use a picture of your group text"); $("#amPf", sh).disabled = false; } toast(x.message, 5000); } };
-    if ($("#amVf", sh)) $("#amVf", sh).onchange = async e => { const f = e.target.files[0]; if (!f) return; const l = f.size < 3e7 ? readVcards(await f.text()) : []; closeSheet(); l.length ? openPickPeople(l, true, use) : toast(TT("No contacts found in that file."), 4500); };
+    if ($("#amVf", sh)) $("#amVf", sh).onchange = e => contactsFile(e.target, use);
   } });
+}
+async function contactsFile(input, use) {
+  const f = input.files[0]; if (!f) return; if (f.size > 8e7) { input.value = ""; return toast(TT("That file is too big. Leave the photos out when you export, then try again."), 6000); }
+  let l = []; try { l = readVcards(await f.text()); } catch (e) { console.error(e); } input.value = "";
+  if (!l.length) return toast(TT("There are no contacts in that file. Look for one that ends in .vcf."), 6000);  // the sheet stays open for another try
+  closeSheet(); openPickPeople(l, true, use);
+}
+/* On an iPhone (v2.4.51). Safari has no contact picker for web pages, but its keyboard does: a name or phone box offers AutoFill Contact, and
+   Other Contact there opens the phone's own list. Nobody else can see that list, the app included. One person a time. */
+function openFromKeyboard(use) {
+  const got = [], have = new Set((use ? [] : S.people).map(p => p.name.trim().toLowerCase())), org = use || isOrganizer() || !payOn(), step = (n, t) => `<li style="padding-left:4px">${t}</li>`;
+  openSheet(`${sheetHead(TT("From my contacts"))}<form class="stack" id="fkF" autocomplete="on" novalidate>
+    <ol style="margin:0;padding-left:22px;display:grid;gap:6px">${step(1, TT("Tap the name box."))}${step(2, TT("Above the keyboard, tap <b>AutoFill Contact</b>."))}${step(3, TT("Tap <b>Other Contact</b> and pick somebody."))}</ol>
+    <input class="input" id="fkN" name="name" type="text" autocomplete="name" autocapitalize="words" maxlength="80" placeholder="${TT("Name")}" aria-label="${TT("Name")}">
+    <input class="input" id="fkP" name="tel" type="tel" autocomplete="tel" inputmode="tel" maxlength="24" placeholder="${TT("Mobile number, optional (for Text the crew)")}" aria-label="${TT("Mobile number")}"${org ? "" : " hidden style=\"display:none\""}>
+    <button class="btn primary block" type="submit" id="fkA">${TT("Add this person")}</button>
+    <p id="fkL" aria-live="polite" style="margin:0;font-weight:600" hidden></p>
+    <button class="btn ghost block" type="button" id="fkD">${TT("Done")}</button>
+    <details class="fold"><summary>${TT("I don't see AutoFill Contact")}</summary><p class="hint" style="margin:6px 0 0">${TT("In the Settings app, search for AutoFill and turn on Contact Info for Safari. If it still isn't there, open this page in Safari instead of from the Home Screen icon, or type the name.")}</p></details></form>`, { skin: S.trip ? skinOf(S.trip) : undefined, onMount(sh) {
+    const N = $("#fkN", sh), P = $("#fkP", sh);
+    const add = () => { const name = N.value.trim().slice(0, 80), phone = org ? P.value.replace(/[^+0-9 ()-]/g, "").trim().slice(0, 20) : ""; if (!name) { toast(TT("Pick or type a name first.")); return false; }
+      if (have.has(name.toLowerCase())) { N.value = P.value = ""; toast(TT("{0} is already in.", [name])); return true; } have.add(name.toLowerCase()); got.push({ name, phone });
+      if (!use) write(S.store.set(`trips/${S.tripId}/people/${rid(8)}`, { ...newPerson(name, S.people.length), ...(phone ? { phone } : {}) }));
+      N.value = P.value = ""; const L = $("#fkL", sh); L.hidden = false; L.textContent = TT("Added: {0}", [got.map(x => x.name).join(", ")]); return true; };
+    $("#fkF", sh).onsubmit = e => { e.preventDefault(); add(); };
+    $("#fkD", sh).onclick = () => { if (N.value.trim() && !add()) return; closeSheet(); };
+  }, onClose() { if (use && got.length) use(got); } });
+}
+function openFromFile(use) {
+  openSheet(`${sheetHead(TT("Many contacts at once"))}<div class="stack">
+    <ol style="margin:0;padding-left:22px;display:grid;gap:8px"><li>${TT("Open the <b>Contacts</b> app, not Phone.")}</li><li>${TT("Put <b>two fingers</b> on a name and drag down to select people. Do the same on any others.")}</li><li>${TT("Hold one of the selected names and tap <b>Share</b>.")}</li><li>${TT("Leave Name and Phone ticked, tap <b>Done</b>, then <b>Save to Files</b>.")}</li><li>${TT("Come back here and tap the button.")}</li></ol>
+    <label class="btn primary block">${TT("Choose the file I saved")}<input type="file" hidden id="ffI"></label>
+    <p class="hint" style="margin:0">${TT("If it asks, tap Choose File. You then tick who's going, and only those people are added.")}</p></div>`, { skin: S.trip ? skinOf(S.trip) : undefined, onMount(sh) { $("#ffI", sh).onchange = e => contactsFile(e.target, use); } });
 }
 async function readGroupPicture(files) {
   const pics = []; for (const f of files) pics.push({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: (await fileToJpeg(f)).split(",")[1] } });
@@ -4188,8 +4220,9 @@ function openPickPeople(list, many, use) {
   } });
 }
 ACT["add-many"] = () => openAddMany();
-async function pickContacts(use) {
-  let list; try { list = await navigator.contacts.select(["name", "tel"], { multiple: true }); } catch { return toast(TT("Contacts were not shared.")); }
+async function pickContacts(use, done) {
+  let list; try { list = await navigator.contacts.select(["name", "tel"], { multiple: true }); } catch (e) { console.warn(e); done?.(); return isIOS ? openFromKeyboard(use) : toast(TT("Contacts were not shared.")); }
+  done?.();
   const l = list.map(c => ({ name: str(c.name?.[0], 80).trim(), phone: str(c.tel?.[0], 20).replace(/[^+0-9 ()-]/g, "").trim() })).filter(x => x.name || x.phone); if (l.length) openPickPeople(l, false, use);
 }
 /* ===================== Little extras (v2.4.26, Ted Dec 25: "All twelve") =====================
@@ -6536,7 +6569,7 @@ async function ivHear(text, answer) {
   if (IVS.step === "check" && !IV.gap(Q)) ivDraw(); else ivNext();
 }
 const names = (on, attr = "data-n", skip = []) => `<div class="chips">${IVS.P.people.filter(n => !skip.includes(n)).map(n => `<button class="chip" ${attr}="${esc(n)}" aria-pressed="${on.includes(n)}">${esc(n)}</button>`).join("")}</div>`;
-const sayBox = (ph, small) => `<div class="iv-say${small ? " small" : ""}"><textarea class="input" id="ivText" placeholder="${esc(ph)}" aria-label="${esc(ph)}"></textarea><button class="icon-btn" id="ivMic" aria-label="Talk">${ICON.mic}</button></div>`;
+const sayBox = (ph, small) => `<div class="iv-say${small ? " small" : ""}${SpeechRec ? "" : " nomic"}"><textarea class="input" id="ivText" placeholder="${esc(ph)}" aria-label="${esc(ph)}"></textarea>${SpeechRec ? `<button class="icon-btn" id="ivMic" aria-label="Talk">${ICON.mic}</button></div>` : `</div><p class="hint iv-key">Want to talk? Tap the box, then the microphone on your keyboard.</p>`}`;
 const opt = (id, b, s = "", on) => `<button class="iv-opt" data-o="${id}"${on == null ? "" : ` aria-pressed="${on}"`}><b>${b}</b>${s ? `<span>${s}</span>` : ""}</button>`;
 /* People as the app stores them, so the examples run on the app's own math */
 function ivPeople(P) { return P.people.map((n, i) => ({ ...newPerson(n, i), id: "x" + i, guest: P.covered.includes(n), weight: P.split === "person" && +P.size[n] > 1 ? +P.size[n] : 1,
@@ -6628,7 +6661,7 @@ function ivDraw() {
   el.innerHTML = `<div class="iv-art pic">${artImg(k, "stage")}<div class="iv-top"><button class="icon-btn" id="ivB" aria-label="Back">${ICON.back}</button><button class="icon-btn" id="ivX" aria-label="Close">${ICON.close}</button></div>${nm ? `<div class="iv-name" style="--hz:${nameSize(nm)}">${esc(nm)}</div>` : ""}</div><div class="iv-body"><div class="iv-in"><h1>${h}</h1>${s ? `<p class="sub">${s}</p>` : ""}${b}</div></div>${foot ? `<div class="iv-foot"><div>${foot}</div></div>` : ""}`;
   $("#ivB").onclick = ivBack; $("#ivX").onclick = () => { closeIv(); render(); }; wire(); ivTalk(el);
 }
-function ivTalk(el) { const b = $("#ivMic", el); if (b) b.onclick = () => { $("#ivText", el).focus(); toast("Tap the microphone on your keyboard, then talk.", 4500); }; }
+function ivTalk(el) { const b = $("#ivMic", el); if (b) b.onclick = () => dictateInto($("#ivText", el), true, b); }
 async function ivMake() {
   const P = IVS.P, now = Date.now(), W = ivPeople(P), pid = n => W[P.people.indexOf(n)].id, go = $("#ivGo"); if (go.disabled) return;
   if (offlineNow()) return toast(TT("You're offline. Starting a trip needs a connection; try again when you have signal."), 5000);
