@@ -1147,7 +1147,7 @@ const CFG = window.TRIPTAB_CONFIG || {};
 const APP = CFG.appName || "Ted's Tab";
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const VERSION = "2.4.51";
+const VERSION = "2.4.52";
 // Stop pinch zoom from the iPhone gesture system. Double-tap zoom is stopped by touch-action in the CSS.
 document.addEventListener("gesturestart", e => e.preventDefault(), { passive: false });
 // Everything in a trip is typed by people who hold the trip code, so nothing from the database goes on screen unchecked.
@@ -3931,6 +3931,35 @@ function openGuestCard(p, turnOn) {
     ${turnOn ? `<button class="btn primary block" id="ghOn">${TT("Turn on")}</button><button class="btn ghost block" data-act="close">${TT("Cancel")}</button><span class="hint">${TT("Then tap Save on the crew entry. You can turn it off at any time and every split goes back.")}</span>` : ""}</div>`,
     { skin: skinOf(S.trip), onMount(sh) { if ($("#ghOn", sh)) $("#ghOn", sh).onclick = () => { closeSheet(); turnOn(); }; } });
 }
+/* Save to my contacts (v2.4.52). A web page can't write to the phone's contacts, so this makes a contact card and the phone asks where to put it.
+   Pay names go in as links with a label, because links come through when a card is added. Card digits and the free text (bank details) never go in. */
+function contactCard(p) {
+  const e = s => String(s).replace(/[\\;,]/g, "\\$&").replace(/[\r\n]+/g, " ").trim(), L = ["BEGIN:VCARD", "VERSION:3.0"], what = [], w = p.name.trim().split(/\s+/), last = w.length > 1 ? w.pop() : ""; let n = 0;
+  L.push(`N:${e(last)};${e(w.join(" "))};;;`, `FN:${e(p.name)}`);
+  const label = (line, t) => { n++; L.push(`item${n}.${line}`, `item${n}.X-ABLabel:${t}`); }, tel = s => s.replace(/[^+0-9]/g, "");
+  const handle = (s, host) => { const x = String(s || "").trim().replace(/^https?:\/\//i, "").replace(new RegExp("^(www\\.|account\\.)?" + host + "\\/(u\\/|paypalme\\/)?", "i"), "").replace(/^@/, "").replace(/[/?#].*$/, ""); return /^[\w.-]{1,60}$/.test(x) ? x : ""; };
+  if (tel(p.phone || "").length > 6) { L.push(`TEL;TYPE=CELL:${e(p.phone)}`); what.push([TT("Mobile number"), p.phone]); }
+  const v = handle(p.venmo, "venmo\\.com"), pp = handle(p.paypal, "paypal\\.(?:me|com)"), r = handle(p.revolut, "revolut\\.me"), z = String(p.zelle || "").trim();
+  if (v) { label(`URL:https://venmo.com/u/${v}`, "Venmo"); what.push(["Venmo", "@" + v]); }
+  if (pp) { label(`URL:https://paypal.me/${pp}`, "PayPal"); what.push(["PayPal", pp]); }
+  if (r) { label(`URL:https://revolut.me/${r}`, "Revolut"); what.push(["Revolut", r]); }
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(z)) { label(`EMAIL:${e(z)}`, "Zelle"); what.push(["Zelle", z]); } else if (tel(z).length > 6 && !/[a-z]/i.test(z)) { if (tel(z).slice(-10) !== tel(p.phone || "").slice(-10)) label(`TEL:${e(z)}`, "Zelle"); what.push(["Zelle", z]); }
+  return { text: L.concat("END:VCARD", "").join("\r\n"), what };
+}
+function openToContacts(p) {
+  const c = contactCard(p), who = esc(firstName(p.name)); if (!c.what.length) return toast(TT("Add a mobile number or a Venmo name first."), 4500);
+  const file = new File([c.text], (p.name.replace(/[^\p{L}\p{N} -]/gu, "").trim() || "contact") + ".vcf", { type: "text/vcard" });
+  openSheet(`${sheetHead(TT("Save to my contacts"))}<div class="stack">
+    <div class="card" style="display:grid;gap:4px;overflow-wrap:anywhere"><b>${esc(p.name)}</b>${c.what.map(([k, v]) => `<span><span class="muted">${esc(k)}:</span> ${esc(v)}</span>`).join("")}</div>
+    ${isIOS ? `<ol style="margin:0;padding-left:22px;display:grid;gap:6px"><li>${TT("Tap the button, then tap <b>Contacts</b> in the list that opens.")}</li><li>${TT("Scroll down. If {0} is already in your phone, tap <b>Add to Existing Contact</b> and pick them. If not, tap <b>Create New Contact</b>.", [who])}</li><li>${TT("Look it over and tap <b>Done</b>.")}</li></ol>` : `<p style="margin:0">${TT("This makes a contact card. Open it and your contacts app asks where to save it.")}</p>`}
+    <button class="btn primary block" id="tcGo">${isIOS ? TT("Open the contact card") : TT("Download the contact card")}</button>
+    ${isIOS ? `<p class="hint" style="margin:0">${TT("No Contacts in the list? Tap Save to Files, open the file there, and tap the share button.")}</p>` : ""}</div>`, { skin: S.trip ? skinOf(S.trip) : undefined, onMount(sh) {
+    $("#tcGo", sh).onclick = async () => {
+      if (isIOS && navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e?.name === "AbortError") return; console.warn(e); } }
+      const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 20000);
+    };
+  } });
+}
 function openPersonForm(p, claimSelf) {
   const editing = !!p; p = p ? { ...p } : newPerson("", S.people.length);
   const days = tripDays(S.trip);
@@ -3964,12 +3993,14 @@ function openPersonForm(p, claimSelf) {
       ${isOrganizer() ? `<label class="toggle card" style="padding:8px 12px;min-height:46px"><span>${TT("Guest of honor")}<br><span class="hint">${TT("Pays nothing. The rest of the group covers their costs.")}</span></span><button type="button" class="switch" role="switch" aria-checked="${!!p.guest}" id="pGuest" aria-label="${TT("Guest of honor")}"></button></label>` : ""}
       ${isOrganizer() && days.length ? `<div class="field"><span class="label">${TT("Days out (left off that day's expenses)")}</span><div class="chips">${days.map(d => `<button class="chip" aria-pressed="${p.away.includes(d)}" data-away="${d}">${esc(new Date(d + "T12:00:00").toLocaleDateString(LOC, { weekday: "short", day: "numeric" }))}</button>`).join("")}</div></div>` : ""}
       <button class="btn primary block" id="pSave">${TT("Save")}</button>
+      ${editing && !theirs && p.uid !== S.uid ? `<button class="btn ghost block" type="button" id="pToC">${ICON.users} ${TT("Save to my contacts")}</button>` : ""}
       ${editing && isOrganizer() && p.uid && p.uid !== S.uid ? `<button class="btn ghost block" id="pFree">${TT("Free up this name")}</button><span class="hint">${TT("Use this if {0} deleted and re-added the app or got a new phone. They tap their name again to get back in. Nothing they entered is lost.", [esc(dn(p))])}</span>` : ""}
       ${editing && isOrganizer() && !S.expenses.some(e => inExpense(e, p.id)) && !S.payAll.some(x => x.from === p.id || x.to === p.id) ? `<button class="btn danger block" id="pDel">${TT("Remove from trip")}</button>` : ""}
       ${editing && isOrganizer() && S.people.length > 1 ? `<button class="btn ghost block" id="pMerge">${TT("Merge with another name")}</button><span class="hint">${TT("Use this when the same person ended up on the crew twice. Everything under both names is combined into one.")}</span>` : ""}
     </div>`, {
     skin: skinOf(S.trip),
     onMount(sh) {
+      if ($("#pToC", sh)) $("#pToC", sh).onclick = () => { const v = s => $(s, sh).value.trim(); openToContacts({ name: v("#pN") || p.name, phone: v("#pPh"), venmo: v("#pV"), revolut: v("#pR"), zelle: v("#pZ"), paypal: v("#pP") }); };
       if ($("#pNoRoast", sh)) $("#pNoRoast", sh).onclick = e => { p.noRoast = !p.noRoast; e.currentTarget.setAttribute("aria-checked", p.noRoast); };
       if ($("#pGuest", sh)) $("#pGuest", sh).onclick = () => {
         const set = on => { p.guest = on; $("#pGuest", sh).setAttribute("aria-checked", on); };
