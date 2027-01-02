@@ -1755,7 +1755,16 @@ t: {
 "Come back here and tap the button.": "Vuelve aquí y toca el botón.",
 "Choose the file I saved": "Elegir el archivo que guardé",
 "If it asks, tap Choose File. You then tick who's going, and only those people are added.": "Si te pregunta, toca Seleccionar archivo. Luego marcas quién va, y solo se agregan esas personas.",
-"In your contacts? Tap AutoFill Contact above the keyboard, then Other Contact.": "¿Está en tus contactos? Toca Autorrellenar contacto arriba del teclado y luego Otro contacto."
+"In your contacts? Tap AutoFill Contact above the keyboard, then Other Contact.": "¿Está en tus contactos? Toca Autorrellenar contacto arriba del teclado y luego Otro contacto.",
+"Save to my contacts": "Guardar en mis contactos",
+"Add a mobile number or a Venmo name first.": "Primero agrega un celular o un nombre de Venmo.",
+"Tap the button, then tap <b>Contacts</b> in the list that opens.": "Toca el botón y luego <b>Contactos</b> en la lista que se abre.",
+"Scroll down. If {0} is already in your phone, tap <b>Add to Existing Contact</b> and pick them. If not, tap <b>Create New Contact</b>.": "Baja hasta el final. Si {0} ya está en tu teléfono, toca <b>Agregar a contacto existente</b> y elige el contacto. Si no, toca <b>Crear contacto nuevo</b>.",
+"Look it over and tap <b>Done</b>.": "Revisa y toca <b>OK</b>.",
+"This makes a contact card. Open it and your contacts app asks where to save it.": "Esto crea una tarjeta de contacto. Ábrela y tu app de contactos te pregunta dónde guardarla.",
+"Open the contact card": "Abrir la tarjeta de contacto",
+"Download the contact card": "Descargar la tarjeta de contacto",
+"No Contacts in the list? Tap Save to Files, open the file there, and tap the share button.": "¿No ves Contactos en la lista? Toca Guardar en Archivos, abre el archivo ahí y toca el botón de compartir."
 },
 // The roasts are rewritten, not translated word for word. {n} is the name, {a} the amount, {d} what was bought.
 roasts: {
