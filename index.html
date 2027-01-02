@@ -922,7 +922,7 @@ html[data-glass] .duo-b .btn.gl-on{overflow:visible}
 #iv .btn.primary{min-height:54px;border-radius:18px;font-size:17px}
 .iv-say{position:relative}.iv-say textarea.input{min-height:138px;border-radius:20px;padding:15px 62px 15px 16px;font-size:17px;line-height:1.45;resize:none}
 .iv-say .icon-btn{position:absolute;right:9px;bottom:9px;width:48px;height:48px;background:var(--fg);color:var(--bg);border:0}.iv-say .icon-btn.on{background:var(--bad);color:#fff;animation:ivp 1.2s infinite alternate}@keyframes ivp{to{box-shadow:0 0 0 9px color-mix(in srgb,var(--bad) 25%,transparent)}}
-.iv-say.small textarea.input{min-height:56px;height:56px;padding-block:16px}.iv-say.small .icon-btn{width:42px;height:42px;right:7px;bottom:7px}
+.iv-say.nomic textarea.input{padding-right:16px}.iv-key{margin:-4px 2px 0}.iv-say.small textarea.input{min-height:56px;height:56px;padding-block:16px}.iv-say.small .icon-btn{width:42px;height:42px;right:7px;bottom:7px}
 .iv-ex{display:grid;gap:8px}.iv-ex button{text-align:left;padding:12px 16px;border-radius:16px;background:var(--surface);font-size:15.5px;line-height:1.38}.iv-ex button b{display:block;font-size:14px;color:var(--muted);font-weight:600}
 .iv-opt{display:grid;gap:2px;width:100%;text-align:left;padding:15px 18px;border-radius:18px;background:var(--surface);min-height:58px;align-content:center}.iv-opt b{font-size:17px;font-weight:650;line-height:1.25}.iv-opt span{font-size:15px;color:var(--muted);line-height:1.35}.iv-opt[aria-pressed=true]{outline:2.5px solid var(--fg)}
 .iv-lines{display:grid}.iv-line{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:12px;align-items:start;width:100%;text-align:left;padding:13px 0;border-top:1px solid var(--line);min-height:52px;font-size:16.5px;line-height:1.38}.iv-line:first-child{border-top:0}.iv-line .k{color:var(--muted);font-size:15.5px}.iv-line .e{font-size:15px;font-weight:600;text-decoration:underline;text-underline-offset:4px}
@@ -3057,16 +3057,20 @@ function haptic(ms = 10) {
     hapEl.click();
   } catch {}
 }
-const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-function dictateInto(input, append) {
-  if (!SpeechRec) { toast(TT("Tap the microphone on your keyboard to talk instead.")); input.focus(); return; }
+const SpeechRec = isIOS ? null : window.SpeechRecognition || window.webkitSpeechRecognition;
+let hearing = null;
+function dictateInto(input, append, btn) {
+  const no = t => { toast(t, 4500); if (input.isConnected) input.focus(); };
+  if (hearing) { const h = hearing; hearing = null; h.rec.stop(); if (h.input === input) return; }  // a second tap stops it
+  if (!SpeechRec) return no(TT("Tap the microphone on your keyboard to talk instead."));
   try {
-    const rec = new SpeechRec(); rec.lang = LOC || navigator.language || "en-US"; rec.interimResults = true; rec.continuous = false;
-    const base = append && input.value ? input.value + " " : "";
-    rec.onresult = ev => { input.value = base + Array.from(ev.results).map(r => r[0].transcript).join(""); input.dispatchEvent(new Event("input")); };
-    rec.onerror = () => toast(TT("Could not hear that. Try the microphone on your keyboard."));
-    rec.start(); toast(TT("Listening"));
-  } catch { toast(TT("Tap the microphone on your keyboard to talk instead.")); input.focus(); }
+    const rec = new SpeechRec(), me = { rec, input }; rec.lang = LOC || navigator.language || "en-US"; rec.interimResults = true; rec.continuous = false;
+    const base = append && input.value.trim() ? input.value.trim() + " " : ""; let heard = false, told = false;
+    rec.onresult = ev => { heard = true; input.value = base + Array.from(ev.results).map(r => r[0].transcript).join(""); input.dispatchEvent(new Event("input")); };
+    rec.onerror = e => { if (e.error === "aborted" || told) return; told = true; no(TT("Could not hear that. Try the microphone on your keyboard.")); };
+    rec.onend = () => { btn?.classList.remove("on"); btn?.removeAttribute("aria-pressed"); const mine = hearing === me; if (mine) hearing = null; if (mine && !heard && !told) no(TT("Could not hear that. Try the microphone on your keyboard.")); };
+    rec.start(); hearing = me; btn?.classList.add("on"); btn?.setAttribute("aria-pressed", "true"); toast(TT("Listening"));
+  } catch (e) { console.warn(e); btn?.classList.remove("on"); no(TT("Tap the microphone on your keyboard to talk instead.")); }
 }
 
 /* ---------- Add menu and intake ---------- */
@@ -3207,23 +3211,16 @@ function draftFromReceipt(r) {
   return d;
 }
 function openQuickText(prefill) {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   openSheet(`${sheetHead(TT("Paste or say it"))}
     <div class="stack">
       <textarea class="input" id="qt" placeholder="${TT("Paste a receipt email, a text, or write it out: For the charter tips today, 315 euros total. 35 from me, 130 from Amy and Scott, 150 from Jim and Dane.")}">${esc(prefill)}</textarea>
-      <div class="row">${SR ? `<button class="btn ghost" id="qtMic">${ICON.mic} ${TT("Talk")}</button>` : `<span class="muted" style="font-size:var(--fs-sm)">${TT("Tip: tap the microphone on your keyboard to dictate.")}</span>`}<div class="grow"></div><button class="btn primary" id="qtGo">${TT("Read it")}</button></div>
+      <div class="row">${SpeechRec ? `<button class="btn ghost" id="qtMic">${ICON.mic} ${TT("Talk")}</button>` : `<span class="muted" style="font-size:var(--fs-sm)">${TT("Tip: tap the microphone on your keyboard to dictate.")}</span>`}<div class="grow"></div><button class="btn primary" id="qtGo">${TT("Read it")}</button></div>
       <div id="qtOut"></div>
     </div>`, {
     skin: skinOf(S.trip),
     onMount(sh) {
       const ta = $("#qt", sh), out = $("#qtOut", sh);
-      if (SR) $("#qtMic", sh).onclick = () => {
-        const rec = new SR(); rec.lang = LOC || navigator.language || "en-US"; rec.interimResults = true; rec.continuous = false;
-        const base = ta.value ? ta.value + " " : "";
-        rec.onresult = ev => { ta.value = base + Array.from(ev.results).map(r => r[0].transcript).join(""); };
-        rec.onerror = () => toast(TT("Could not hear that. Try the keyboard microphone instead."));
-        rec.start(); toast(TT("Listening"));
-      };
+      if (SpeechRec) $("#qtMic", sh).onclick = e => dictateInto(ta, true, e.currentTarget);
       $("#qtGo", sh).onclick = async () => {
         const text = ta.value.trim(); if (!text) return;
         if (!claudeReady()) { toast(TT("Reading is off right now. You can type it in instead.")); return; }
@@ -3364,7 +3361,7 @@ function openExpenseForm(d, opts = {}) {
       ${doubts().length ? `<div class="warn-box" id="doubtBox">${TT("<b>Check {0} against the receipt</b>{1}", [doubts().length === 1 ? TT("one thing") : TT("{0} things", [doubts().length]), doubts().map(u => `<div class="row"><span class="grow"><b>${UNSURE[u.field]}:</b> ${esc(u.why)}</span><button type="button" class="btn small" data-sure="${u.field}">${TT("Looks right")}</button></div>`).join("")])}</div>` : ""}
       <div class="amt-top"><div class="amount-row">${multiCur() || nonTrip || d.forceCur ? `<select id="fCur" aria-label="${TT("Currency")}">${curOpts}</select>` : `<button type="button" class="cur-tag" id="fCurTag" title="${TT("Use another currency")}">${cur}</button>`}<input class="amount-in num${doubts().some(u => u.field === "total") ? TT(" unsure") : ""}" id="fAmt" inputmode="decimal" placeholder="0.00" value="${esc(d.amount)}" aria-label="${TT("Amount")}"></div></div>
       ${nonTrip ? `<div class="field"><span class="label">${TT("Rate: 1 {0} = ? {1}", [d.currency, cur])}</span><div class="row"><input class="input num" id="fRate" inputmode="decimal" value="${esc(d.rate)}" placeholder="${d.rateLoading ? TT("Getting today's rate") : TT("e.g. {0}", ["1.08"])}" style="max-width:140px"><span class="muted num" style="font-size:var(--fs-sm)">${+d.amount && +d.rate ? "= " + fmt(+d.amount * +d.rate, cur) : d.rateLoading ? '<span class="spinner" style="width:12px;height:12px;vertical-align:-2px"></span>' : TT("Locked when you save")}</span></div><span class="hint">${TT("{0} Converted amounts are estimates, not exact to what cards charge.", [esc(d.rateNote || (d.rateLoading ? "" : TT("Could not get today's rate. Type it in, or enter what your card actually billed in {0} and switch the currency to {1}.", [cur, cur])))])}</span></div>` : ""}
-      <div class="row desc-row"><input class="input grow" id="fDesc" maxlength="200" placeholder="${TT("What was it?")}" value="${esc(d.description)}"><button type="button" class="icon-btn" id="fDescMic" aria-label="${TT("Say what it was")}" style="flex:none;width:54px;height:54px">${ICON.mic}</button></div>
+      <div class="row desc-row"><input class="input grow" id="fDesc" maxlength="200" placeholder="${TT("What was it?")}" value="${esc(d.description)}">${SpeechRec ? `<button type="button" class="icon-btn" id="fDescMic" aria-label="${TT("Say what it was")}" style="flex:none;width:54px;height:54px">${ICON.mic}</button>` : ""}</div>
       ${d.refund ? `<div class="warn-box"><span>${TT("<b>Refund.</b> Money coming back to the group, so it lowers the totals.")} <button class="link" id="fRefundOff">${TT("Not a refund")}</button></span></div>` : ""}
       <div class="cats" role="group" aria-label="${TT("Category")}">${CATS.map(c => `<button type="button" class="cat-btn" aria-pressed="${d.category === c}" data-cat="${c}">${obj(c)}${CT(c)}</button>`).join("")}</div>
       <div class="field"><div class="section-head"><span class="label">${TT("Paid by")}</span><button class="link" id="fMulti" style="font-size:var(--fs-sm)">${d.multi ? TT("One payer") : TT("Several people paid")}</button></div>
@@ -3483,7 +3480,7 @@ function openExpenseForm(d, opts = {}) {
       else { $("#fDate", host).value = f.value; readInputs(); }
       draw(); if (d.rateRefresh) { d.rateRefresh = false; ensureRate(); }
     });
-    $("#fDescMic", host).onclick = () => dictateInto($("#fDesc", host), false);
+    if (SpeechRec) $("#fDescMic", host).onclick = () => dictateInto($("#fDesc", host), false);
     if ($("#fRate", host)) $("#fRate", host).oninput = () => { d.rateNote = TT("Rate you entered."); };
     if ($("#fDel", host)) $("#fDel", host).onclick = () => confirmBox(TT("Delete this expense?"), TT("This removes it for everyone."), TT("Delete"), () => {
       write(S.store.del(`trips/${S.tripId}/expenses/${d.id}`)); write(S.store.del(`trips/${S.tripId}/receipts/${d.id}`)); closeSheet(); closeSheet(); toast(TT("Deleted"));
@@ -6572,7 +6569,7 @@ async function ivHear(text, answer) {
   if (IVS.step === "check" && !IV.gap(Q)) ivDraw(); else ivNext();
 }
 const names = (on, attr = "data-n", skip = []) => `<div class="chips">${IVS.P.people.filter(n => !skip.includes(n)).map(n => `<button class="chip" ${attr}="${esc(n)}" aria-pressed="${on.includes(n)}">${esc(n)}</button>`).join("")}</div>`;
-const sayBox = (ph, small) => `<div class="iv-say${small ? " small" : ""}"><textarea class="input" id="ivText" placeholder="${esc(ph)}" aria-label="${esc(ph)}"></textarea><button class="icon-btn" id="ivMic" aria-label="Talk">${ICON.mic}</button></div>`;
+const sayBox = (ph, small) => `<div class="iv-say${small ? " small" : ""}${SpeechRec ? "" : " nomic"}"><textarea class="input" id="ivText" placeholder="${esc(ph)}" aria-label="${esc(ph)}"></textarea>${SpeechRec ? `<button class="icon-btn" id="ivMic" aria-label="Talk">${ICON.mic}</button></div>` : `</div><p class="hint iv-key">Want to talk? Tap the box, then the microphone on your keyboard.</p>`}`;
 const opt = (id, b, s = "", on) => `<button class="iv-opt" data-o="${id}"${on == null ? "" : ` aria-pressed="${on}"`}><b>${b}</b>${s ? `<span>${s}</span>` : ""}</button>`;
 /* People as the app stores them, so the examples run on the app's own math */
 function ivPeople(P) { return P.people.map((n, i) => ({ ...newPerson(n, i), id: "x" + i, guest: P.covered.includes(n), weight: P.split === "person" && +P.size[n] > 1 ? +P.size[n] : 1,
@@ -6664,7 +6661,7 @@ function ivDraw() {
   el.innerHTML = `<div class="iv-art pic">${artImg(k, "stage")}<div class="iv-top"><button class="icon-btn" id="ivB" aria-label="Back">${ICON.back}</button><button class="icon-btn" id="ivX" aria-label="Close">${ICON.close}</button></div>${nm ? `<div class="iv-name" style="--hz:${nameSize(nm)}">${esc(nm)}</div>` : ""}</div><div class="iv-body"><div class="iv-in"><h1>${h}</h1>${s ? `<p class="sub">${s}</p>` : ""}${b}</div></div>${foot ? `<div class="iv-foot"><div>${foot}</div></div>` : ""}`;
   $("#ivB").onclick = ivBack; $("#ivX").onclick = () => { closeIv(); render(); }; wire(); ivTalk(el);
 }
-function ivTalk(el) { const b = $("#ivMic", el); if (b) b.onclick = () => { $("#ivText", el).focus(); toast("Tap the microphone on your keyboard, then talk.", 4500); }; }
+function ivTalk(el) { const b = $("#ivMic", el); if (b) b.onclick = () => dictateInto($("#ivText", el), true, b); }
 async function ivMake() {
   const P = IVS.P, now = Date.now(), W = ivPeople(P), pid = n => W[P.people.indexOf(n)].id, go = $("#ivGo"); if (go.disabled) return;
   if (offlineNow()) return toast(TT("You're offline. Starting a trip needs a connection; try again when you have signal."), 5000);
