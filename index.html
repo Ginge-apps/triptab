@@ -241,6 +241,13 @@ textarea.input{min-height:110px;resize:vertical}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .two>*,.row>*,.toggle>*,.field>*{min-width:0}
 .sheet{overflow-x:hidden}
+/* From and To: type a city, pick its airport. The line under each box is always there, so nothing moves under a finger. */
+.two.city{position:relative}.city .hint{min-height:1.35em;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.city-list{position:absolute;z-index:3;left:0;right:0;top:0;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 34px rgba(0,0,0,.28);overflow:hidden}.city-list[hidden]{display:none}
+.city-list button{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:10px;align-items:center;width:100%;min-height:48px;padding:6px 14px;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.city-list button:first-child{border-top:0}.city-list button[aria-selected="true"]{background:var(--bg)}.city-list b{font-weight:700;letter-spacing:.03em}
+.city-list span span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.city-list span span+span{font-size:var(--fs-sm);color:var(--muted)}
+.route{min-width:0}.route span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* iPhone Safari zooms into any text box under 16px; keep them at 16 so screens never end up wider than the phone */
 input,select,textarea,.input{font-size:16px}
 .hint{font-size:var(--fs-sm);color:var(--muted)}
@@ -1147,7 +1154,7 @@ const CFG = window.TRIPTAB_CONFIG || {};
 const APP = CFG.appName || "Ted's Tab";
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const VERSION = "2.4.52";
+const VERSION = "2.4.53";
 // Stop pinch zoom from the iPhone gesture system. Double-tap zoom is stopped by touch-action in the CSS.
 document.addEventListener("gesturestart", e => e.preventDefault(), { passive: false });
 // Everything in a trip is typed by people who hold the trip code, so nothing from the database goes on screen unchecked.
@@ -3769,6 +3776,42 @@ function openLookOf(id) {
     setTimeout(() => $("#tLook")?.scrollIntoView({ block: "center" }), 60);
   })();
 }
+/* From and To take a city (v2.4.53). airports.js holds the list and is saved on the phone, so this works without signal and sends nothing out.
+   If it can't load, the boxes take a code or a name as typed. Returns { ready, settle, code }. */
+let airMod; const airLoad = () => airMod ??= import("./airports.js").catch(e => { airMod = null; throw e; });
+function cityBoxes(sh, changed) {
+  const list = $("#tCities", sh), boxes = ["#tFrom", "#tTo"].map(s => ({ el: $(s, sh), hint: $(s + "H", sh), typed: "", touched: false })); let M = null, open = null, rows = [], at = -1;
+  const val = b => b.el.value.trim(), shut = () => { list.hidden = true; rows = []; at = -1; if (open) { open.el.setAttribute("aria-expanded", "false"); open.el.removeAttribute("aria-activedescendant"); } open = null; };
+  const say = b => { const v = val(b), a = M?.byCode(v), w = a ? "" : M?.wholeCity(v); b.hint.textContent = !M || !v ? "" : a ? M.where(a) : w ? TT("{0}, any airport", [w]) : !b.touched || document.activeElement === b.el ? "" : M.find(v).list.length ? TT("Pick one from the list") : TT("No airport by that name"); };
+  const mark = i => { at = i; [...list.children].forEach((x, j) => x.setAttribute("aria-selected", j === i)); if (i >= 0) open.el.setAttribute("aria-activedescendant", "tCity" + i); else open.el.removeAttribute("aria-activedescendant"); };
+  const fill = (b, a) => { const was = b.el.value; b.el.value = a.code; say(b); if (was !== a.code) changed(); };
+  const pick = a => { const b = open; fill(b, a); shut(); b.el.blur(); };
+  const draw = b => {
+    const v = b.typed || val(b); rows = M && v ? M.find(v).list : []; if (rows.length === 1 && rows[0].code === val(b)) rows = [];
+    if (!rows.length) return shut();
+    if (open && open !== b) shut(), rows = M.find(v).list;
+    open = b; list.innerHTML = rows.map((a, i) => `<button type="button" role="option" id="tCity${i}" tabindex="-1" aria-selected="false"><b>${esc(a.code)}</b><span><span>${esc(M.where(a))}</span>${a.name ? `<span>${esc(a.name)}</span>` : ""}</span></button>`).join("");
+    [...list.children].forEach((x, i) => x.onclick = () => pick(rows[i]));
+    list.style.top = b.el.offsetTop + b.el.offsetHeight + 4 + "px"; list.hidden = false; at = -1; b.el.setAttribute("aria-expanded", "true"); b.el.removeAttribute("aria-activedescendant");
+    const vv = window.visualViewport, low = vv ? vv.offsetTop + vv.height : innerHeight, over = Math.min(list.getBoundingClientRect().bottom + 10 - low, b.el.getBoundingClientRect().top - sh.getBoundingClientRect().top - 90); if (over > 0) sh.scrollTop += over;  // keep it above the keyboard
+  };
+  const settle = b => { const v = val(b); if (M && v && b.touched) { const s = M.find(v).sure; if (s) fill(b, s); } say(b); };
+  list.addEventListener("pointerdown", e => e.preventDefault()); list.addEventListener("mousedown", e => e.preventDefault());  // the box keeps the keyboard while somebody picks
+  for (const b of boxes) {
+    b.el.addEventListener("input", () => { b.typed = val(b); b.touched = true; say(b); draw(b); });
+    b.el.addEventListener("focus", () => { b.el.select(); if (b.typed) draw(b); });   // back in the box: the other airports of that city
+    b.el.addEventListener("blur", () => { if (open === b) shut(); settle(b); });
+    b.el.addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); if (open === b && at >= 0) pick(rows[at]); else b.el.blur(); }
+      else if (open !== b) return;
+      else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); shut(); }
+      else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); mark(e.key === "ArrowDown" ? (at + 1) % rows.length : (at <= 0 ? rows.length : at) - 1); }
+    });
+  }
+  const load = airLoad().then(m => { M = m; for (const b of boxes) { say(b); if (document.activeElement === b.el && b.touched) draw(b); } }).catch(e => console.warn("airports", e));
+  return { ready: () => M || !boxes.some(b => b.touched && val(b).length > 3) ? null : Promise.race([load, new Promise(r => setTimeout(r, 1500))]), settle: () => { shut(); boxes.forEach(settle); },
+    code: i => { const v = val(boxes[i]); return (M && M.find(v).sure?.code) || v; } };
+}
 function openTripForm(t) {
   if (t && !isOrganizer()) return openTripInfo(t);
   const editing = !!t;
@@ -3781,7 +3824,7 @@ function openTripForm(t) {
       ${editing ? "" : `<label class="field"><span class="label">${TT("Your name")}</span><input class="input" id="tMe" maxlength="80" placeholder="${TT("e.g. Ted Brown")}" autocomplete="name"><span class="hint">${TT("You're the organizer. Add the crew next.")}</span></label>`}
       <label class="field"><span class="label">${TT("Trip name")}</span><input class="input" id="tName" maxlength="80" placeholder="${TT("Lisbon Golf 2026")}" value="${esc(t.name)}"></label>
       ${editing ? "" : lookField}
-      <div class="two"><label class="field"><span class="label">${TT("From")}</span><input class="input mono" id="tFrom" maxlength="4" placeholder="DTW" value="${esc(t.from || "")}" style="text-transform:uppercase"></label><label class="field"><span class="label">${TT("To")}</span><input class="input mono" id="tTo" maxlength="4" placeholder="LIS" value="${esc(t.to || "")}" style="text-transform:uppercase"></label></div>
+      <div class="two city">${[["tFrom", TT("From"), t.from], ["tTo", TT("To"), t.to]].map(([id, label, v]) => `<div class="field"><label class="label" for="${id}">${label}</label><input class="input" id="${id}" maxlength="40" placeholder="${TT("City or code")}" value="${esc(v || "")}" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="tCities" aria-describedby="${id}H" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"><span class="hint" id="${id}H" aria-live="polite"></span></div>`).join("")}<div class="city-list" id="tCities" role="listbox" aria-label="${TT("Airports")}" hidden></div></div>
       <div class="two dates"><label class="field"><span class="label">${TT("Start")}</span><input class="input" type="date" id="tStart" value="${esc(t.start || "")}"></label><label class="field"><span class="label">${TT("End")}</span><input class="input" type="date" id="tEnd" value="${esc(t.end || "")}"></label></div>
       <div class="group-h">${TT("Money")}</div>
       <label class="field"><span class="label">${TT("Settle up currency")}</span><select class="input" id="tCur"${curLocked ? " disabled" : ""}>${CURRENCIES.map(c => `<option ${c === t.currency ? "selected" : ""}>${c}</option>`).join("")}</select>${curLocked ? `<span class="hint">${TT("Locked, because this trip already has expenses or payments in {0}. You can still enter an expense in any currency.", [esc(t.currency)])}</span>` : ""}</label>
@@ -3820,11 +3863,14 @@ function openTripForm(t) {
       $("#tMulti", sh).onclick = e => { t.multiCurrency = !t.multiCurrency; e.currentTarget.setAttribute("aria-checked", t.multiCurrency); };
       let picked = editing, wait; // true once somebody has picked a look by hand
       const setLook = k => { if (k === t.skin) return; t.skin = k; sh.dataset.skin = k; $("#tSkin", sh).value = k; $("#tLook", sh).innerHTML = lookNow(k); $("#tPickF", sh).hidden = k !== "vegas" || games3d(); };
-      const follow = () => { clearTimeout(wait); if (!picked) setLook(lookFor($("#tName", sh).value, $("#tTo", sh).value)); };
+      const follow = () => { clearTimeout(wait); if (!picked) setLook(lookFor($("#tName", sh).value, city.code(1))); };
+      const city = cityBoxes(sh, () => follow());
       if (!editing) for (const f of ["#tName", "#tTo"]) $(f, sh).addEventListener("input", () => { clearTimeout(wait); wait = setTimeout(follow, 250); });
       $("#tLook", sh).onclick = () => openLooks(skinOf(t), k => { picked = true; setLook(k); });
+      let saving = false;
       $("#tSave", sh).onclick = async () => {
-        follow();
+        if (saving) return; const wait = city.ready(); if (wait) { saving = true; await wait; saving = false; }
+        city.settle(); follow();
         if ($("#tStart", sh).value && $("#tEnd", sh).value && $("#tEnd", sh).value < $("#tStart", sh).value) { const a = $("#tStart", sh).value; $("#tStart", sh).value = $("#tEnd", sh).value; $("#tEnd", sh).value = a; toast(TT("The end date was before the start, so I swapped them.")); }
         const myName = $("#tMe", sh)?.value.trim() || "";
         if (!editing && !myName && !$("#tCrew", sh)?.value) { toast(TT("Enter your name first.")); $("#tMe", sh)?.focus(); return; }

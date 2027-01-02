@@ -1764,7 +1764,12 @@ t: {
 "This makes a contact card. Open it and your contacts app asks where to save it.": "Esto crea una tarjeta de contacto. Ábrela y tu app de contactos te pregunta dónde guardarla.",
 "Open the contact card": "Abrir la tarjeta de contacto",
 "Download the contact card": "Descargar la tarjeta de contacto",
-"No Contacts in the list? Tap Save to Files, open the file there, and tap the share button.": "¿No ves Contactos en la lista? Toca Guardar en Archivos, abre el archivo ahí y toca el botón de compartir."
+"No Contacts in the list? Tap Save to Files, open the file there, and tap the share button.": "¿No ves Contactos en la lista? Toca Guardar en Archivos, abre el archivo ahí y toca el botón de compartir.",
+"City or code": "Ciudad o código",
+"Airports": "Aeropuertos",
+"{0}, any airport": "{0}, cualquier aeropuerto",
+"Pick one from the list": "Elige uno de la lista",
+"No airport by that name": "No hay aeropuerto con ese nombre"
 },
 // The roasts are rewritten, not translated word for word. {n} is the name, {a} the amount, {d} what was bought.
 roasts: {
