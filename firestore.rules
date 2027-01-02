@@ -1,5 +1,10 @@
 rules_version = '2';
-// Ted's Tab database rules, v10 (Nov 15, 2026). Trip plan and group text. base: v9
+// Ted's Tab database rules, v12 (Jan 1, 2027). Simple start thread. base: v11 draft, so publishing this one covers both.
+// v12: adds trips/{t}/pay/{person} (Venmo, Zelle, PayPal, Revolut, other, card last 4, mobile) which only the organizer and people who
+//     have joined the trip can read, and trips/{t}/members/{uid}, which says which name a phone has joined as. Freeing up a name takes the
+//     access away again. Only adds to v11: today's app keeps working as it is, and the details move over when an app version uses this.
+//     Limit: a person with the trip code can still join by tapping a free name or adding one. This keeps out people who only look.
+// v11: only the organizer can mark someone as guest of honor (people.guest), because it moves money. Nothing else changes from v10.
 // v10: adds trips/{t}/plan (the published itinerary: everyone in the trip reads, only the organizer writes) and trips/{t}/planDraft
 //     (the organizer's draft, visible to the organizer only). Plan items are shape-checked. People may carry an optional mobile number
 //     (digits, +, spaces, brackets, dashes; up to 20 characters) for the Text the crew button. Nothing else changes from v9.
@@ -42,7 +47,8 @@ service cloud.firestore {
       && okText(d, 'paypal', 200) && okText(d, 'other', 200) && okText(d, 'cards', 40)
       && okText(d, 'phone', 20) && (d.get('phone', '') == '' || d.get('phone', '').matches('^[+0-9 ()-]*$'))
       && d.get('color', '#888') is string && d.get('color', '#888').matches('^#[0-9a-fA-F]{3,8}$')
-      && d.get('weight', 1) is number && d.get('weight', 1) > 0 && d.get('weight', 1) <= 20 && d.get('away', []) is list && d.get('away', []).size() <= 60; }
+      && d.get('weight', 1) is number && d.get('weight', 1) > 0 && d.get('weight', 1) <= 20 && d.get('away', []) is list && d.get('away', []).size() <= 60
+      && d.get('guest', false) is bool; }
     function okExpense(d) { return okText(d, 'description', 300) && okText(d, 'note', 1000) && okText(d, 'category', 40) && okCur(d) && okDate(d)
       && (d.get('rate', null) == null || (d.get('rate', 0) is number && d.get('rate', 0) >= 0))
       && (d.get('paidBy', null) == null || (d.get('paidBy', '') is string && okId(d.get('paidBy', 'x'))))
@@ -62,6 +68,16 @@ service cloud.firestore {
     function isAdmin() { return request.auth != null && request.auth.token.firebase.sign_in_provider == 'google.com'
       && request.auth.token.email_verified == true && request.auth.token.email == 'ted.brownn@gmail.com'; }
 
+    // v12: joined = this phone has a members entry, and the name in it still belongs to this phone
+    function personUid(t, p) { return get(/databases/$(database)/documents/trips/$(t)/people/$(p)).data.get('uid', null); }
+    function personUidAfter(t, p) { return getAfter(/databases/$(database)/documents/trips/$(t)/people/$(p)).data.get('uid', null); }
+    function joined(t) { return exists(/databases/$(database)/documents/trips/$(t)/members/$(request.auth.uid))
+      && personUid(t, get(/databases/$(database)/documents/trips/$(t)/members/$(request.auth.uid)).data.pid) == me(); }
+    function okPay(d) { return d.keys().hasOnly(['venmo', 'revolut', 'zelle', 'paypal', 'other', 'cards', 'phone'])
+      && okText(d, 'venmo', 200) && okText(d, 'revolut', 200) && okText(d, 'zelle', 200) && okText(d, 'paypal', 200) && okText(d, 'other', 200)
+      && d.get('cards', '') is string && d.get('cards', '').matches('^([0-9]{4}( [0-9]{4}){0,3})?$')
+      && okText(d, 'phone', 20) && d.get('phone', '').matches('^[+0-9 ()-]*$'); }
+
     match /trips/{t} {
       allow get: if signedIn();
       allow list: if isAdmin();  // trip codes cannot be browsed by the crew; only the help-desk admin can list trips
@@ -74,7 +90,8 @@ service cloud.firestore {
       match /people/{p} {
         allow read: if signedIn();
         // New people are unclaimed, or claimed by me; the organizer can also bring over a crew from a past trip
-        allow create: if signedIn() && okId(p) && okPerson(request.resource.data) && (request.resource.data.get('uid', null) == null || request.resource.data.uid == me() || isOrganizerAfter(t));
+        allow create: if signedIn() && okId(p) && okPerson(request.resource.data) && (request.resource.data.get('uid', null) == null || request.resource.data.uid == me() || isOrganizerAfter(t))
+          && (request.resource.data.get('guest', false) == false || isOrganizerAfter(t));
         // Organizer edits anyone, and can free up a claimed name (uid back to null) when someone reinstalls.
         // v5: crew edit ONLY their own entry, and never 'Pays for' (weight) or days out, which move money.
         // A name nobody has claimed can only be claimed (uid null -> me, nothing else changed); its details stay with the organizer.
@@ -82,7 +99,8 @@ service cloud.firestore {
           || (resource.data.get('uid', null) == me()
               && request.resource.data.get('uid', null) == me()
               && request.resource.data.get('weight', 1) == resource.data.get('weight', 1)
-              && request.resource.data.get('away', []) == resource.data.get('away', []))
+              && request.resource.data.get('away', []) == resource.data.get('away', [])
+              && request.resource.data.get('guest', false) == resource.data.get('guest', false))
           || (resource.data.get('uid', null) == null
               && request.resource.data.get('uid', null) == me()
               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uid'])));
@@ -103,6 +121,20 @@ service cloud.firestore {
         allow create: if signedIn() && okId(x) && request.resource.data.createdBy == me() && okAmount(request.resource.data.amount) && okPayment(request.resource.data);
         allow update: if false;
         allow delete: if signedIn() && (addedByMe() || isOrganizer(t));
+      }
+
+      // v12: which name this phone joined as. Each phone writes only its own, and only for a name that is already its own.
+      match /members/{u} {
+        allow read: if signedIn() && (u == me() || isOrganizer(t));
+        allow create, update: if signedIn() && u == me() && request.resource.data.keys().hasOnly(['pid', 'at'])
+          && request.resource.data.pid is string && okId(request.resource.data.pid) && personUidAfter(t, request.resource.data.pid) == me();
+        allow delete: if signedIn() && (u == me() || isOrganizer(t));
+      }
+      // v12: how to pay somebody. Read by the organizer and people who joined; written by the person it is about, or the organizer.
+      match /pay/{p} {
+        allow read: if signedIn() && (isOrganizer(t) || joined(t));
+        allow create, update: if signedIn() && okId(p) && okPay(request.resource.data) && (isOrganizerAfter(t) || personUidAfter(t, p) == me());
+        allow delete: if signedIn() && (isOrganizer(t) || personUid(t, p) == me());
       }
 
       // v8: "get back in on a new phone". The request's id is the asker's own sign-in, so each phone has at most one.

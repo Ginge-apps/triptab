@@ -241,6 +241,13 @@ textarea.input{min-height:110px;resize:vertical}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .two>*,.row>*,.toggle>*,.field>*{min-width:0}
 .sheet{overflow-x:hidden}
+/* From and To: type a city, pick its airport. The line under each box is always there, so nothing moves under a finger. */
+.two.city{position:relative}.city .hint{min-height:1.35em;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.city-list{position:absolute;z-index:3;left:0;right:0;top:0;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 34px rgba(0,0,0,.28);overflow:hidden}.city-list[hidden]{display:none}
+.city-list button{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:10px;align-items:center;width:100%;min-height:48px;padding:6px 14px;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.city-list button:first-child{border-top:0}.city-list button[aria-selected="true"]{background:var(--bg)}.city-list b{font-weight:700;letter-spacing:.03em}
+.city-list span span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.city-list span span+span{font-size:var(--fs-sm);color:var(--muted)}
+.route{min-width:0}.route span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* iPhone Safari zooms into any text box under 16px; keep them at 16 so screens never end up wider than the phone */
 input,select,textarea,.input{font-size:16px}
 .hint{font-size:var(--fs-sm);color:var(--muted)}
@@ -1147,7 +1154,7 @@ const CFG = window.TRIPTAB_CONFIG || {};
 const APP = CFG.appName || "Ted's Tab";
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const VERSION = "2.4.52";
+const VERSION = "2.4.54";
 // Stop pinch zoom from the iPhone gesture system. Double-tap zoom is stopped by touch-action in the CSS.
 document.addEventListener("gesturestart", e => e.preventDefault(), { passive: false });
 // Everything in a trip is typed by people who hold the trip code, so nothing from the database goes on screen unchecked.
@@ -1160,7 +1167,7 @@ const okDoc = d => ID_RE.test(d.id);
 const numMap = o => o && typeof o === "object" ? Object.fromEntries(Object.entries(o).filter(([k]) => ID_RE.test(k)).map(([k, v]) => [k, +v || 0])) : null;
 function cleanPerson(p) {
   return { ...p, name: str(p.name, 80) || "?", nickname: str(p.nickname, 40), household: str(p.household, 60), color: safeColor(p.color),
-    venmo: str(p.venmo), revolut: str(p.revolut), zelle: str(p.zelle), paypal: str(p.paypal), other: str(p.other), cards: cleanCards(p.cards),
+    venmo: str(p.venmo), revolut: str(p.revolut), zelle: str(p.zelle), paypal: str(p.paypal), other: str(p.other), cards: cleanCards(p.cards), email: cleanMail(p.email),
     uid: typeof p.uid === "string" ? p.uid : null, weight: +p.weight > 0 ? +p.weight : 1, away: Array.isArray(p.away) ? p.away.filter(d => ISO_RE.test(d)) : [], guest: p.guest === true };
 }
 function cleanExpense(e) {
@@ -1473,10 +1480,21 @@ const S = {
 const PAYF = ["venmo", "revolut", "zelle", "paypal", "other", "cards", "phone"];
 const payOn = () => S.store?.mode === "cloud" && LS.get("payRules", false) === true, payText = v => typeof v === "string" ? v.trim() : "";
 const pickPay = o => Object.fromEntries(PAYF.map(k => [k, k === "cards" ? cleanCards(o[k]) : k === "phone" ? payText(o[k]).replace(/[^+0-9 ()-]/g, "").slice(0, 20) : payText(o[k]).slice(0, 200)]).filter(([, v]) => v));
+/* Email (v2.4.54, Ted Jan 1, 2027). Kept in trips/{t}/mail/{person}, readable by the same people as the payment details. Not among them, because an
+   older version of the app writes those as a whole and would drop it. Being allowed to list that place is how the app knows rules v13 are in force. */
+const MAIL_RE = /^[^ @]+@[^ @]+[.][^ @]+$/, cleanMail = v => { const s = payText(v).replace(/^mailto:/i, "").slice(0, 100); return MAIL_RE.test(s) ? s : ""; };
+const mailOn = () => S.store?.mode !== "cloud" || (payOn() && LS.get("mailRules", false) === true);
 const hasPayText = o => PAYF.some(k => payText(o?.[k]));
 function payStore(raw) {
   const mine = (t, x, now) => t === S.tripId && (S.people.find(p => p.id === x)?.uid === raw.uid) || now === raw.uid;
-  const split = ops => { if (!payOn()) return ops;
+  const mail = ops => ops.flatMap(o => {
+    const m = o.path.match(/^trips\/([^/]+)\/people\/([^/]+)$/); if (!m || (o.op !== "del" && !("email" in o.data))) return [o];
+    const [, t, x] = m, had = t === S.tripId && !!S.mail?.[x], path = `trips/${t}/mail/${x}`;
+    if (o.op === "del") return had && mailOn() ? [{ op: "del", path }, o] : [o];
+    const { email, ...data } = o.data, v = cleanMail(email), may = ops.some(y => y.path === "trips/" + t && y.op !== "del") || S.trips[t]?.createdBy === raw.uid || mine(t, x, data.uid);
+    return [...(o.op === "set" || Object.keys(data).length ? [{ ...o, data }] : []), ...(may && mailOn() ? v ? [{ op: "set", path, data: { email: v } }] : had ? [{ op: "del", path }] : [] : [])];
+  });
+  const split = ops0 => { const ops = mail(ops0); if (!payOn()) return ops;
     return ops.flatMap(o => {
       const m = o.path.match(/^trips\/([^/]+)\/people\/([^/]+)$/); if (!m) return [o];
       const [, t, x] = m, here = t === S.tripId, had = here && !!S.pay[x], path = `trips/${t}/pay/${x}`;
@@ -1498,7 +1516,7 @@ function payStore(raw) {
 function setPeople(docs) {
   if (docs) S.peopleDocs = docs.filter(okDoc);
   S.payRaw = new Set(S.peopleDocs.filter(hasPayText).map(d => d.id));
-  S.people = S.peopleDocs.map(d => { const x = S.pay[d.id]; return cleanPerson(x ? { ...d, ...Object.fromEntries(PAYF.filter(k => payText(x[k]) && !payText(d[k])).map(k => [k, x[k]])) } : d); }).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+  S.people = S.peopleDocs.map(d0 => { const d = S.mail?.[d0.id] ? { ...d0, email: S.mail[d0.id].email } : d0, x = S.pay[d.id]; return cleanPerson(x ? { ...d, ...Object.fromEntries(PAYF.filter(k => payText(x[k]) && !payText(d[k])).map(k => [k, x[k]])) } : d); }).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 }
 const canSeePay = () => !payOn() || isOrganizer() || S.people.some(p => p.uid && p.uid === S.uid);
 // Called when the crew list arrives or changes: tells the database which name this phone joined as, then listens to the details.
@@ -1506,11 +1524,11 @@ function payWatch() {
   const t = S.tripId; if (!t || S.store?.mode !== "cloud" || !S.trip) return;
   const raw = S.store.raw, me = S.people.find(p => p.uid && p.uid === S.uid)?.id || null, org = isOrganizer(), key = org ? "org" : me ? "me:" + me : null;
   if (S.payFor !== t + key) {
-    S.payUnsub?.(); S.payUnsub = null; S.payFor = t + key; if (Object.keys(S.pay).length) { S.pay = {}; setPeople(); }
+    S.payUnsub?.(); S.payUnsub = null; S.mailUnsub?.(); S.mailUnsub = null; S.payFor = t + key; if (Object.keys(S.pay).length || Object.keys(S.mail || {}).length) { S.pay = {}; S.mail = {}; setPeople(); }
     if (key) {
       const still = () => S.tripId === t && S.payFor === t + key;
-      const listen = retry => { if (!still()) return; S.payUnsub = raw.sub(`trips/${t}/pay`, docs => { if (!still()) return; LS.set("payRules", true); S.pay = Object.fromEntries(docs.filter(okDoc).map(d => [d.id, d])); setPeople(); payMove(); render(); }, e => {
-        if (!still()) return; S.payUnsub = null;
+      const listen = retry => { if (!still()) return; S.payUnsub = raw.sub(`trips/${t}/pay`, docs => { if (!still()) return; LS.set("payRules", true); S.pay = Object.fromEntries(docs.filter(okDoc).map(d => [d.id, d])); setPeople(); payMove(); render(); mailWatch(); }, e => {
+        if (!still()) return; S.payUnsub = null; S.mailUnsub?.(); S.mailUnsub = null; S.mail = {};
         if (org) return refused(e) && LS.set("payRules", false);   // rules v12 are not in force yet
         LS.set("joined:" + t, null); if (retry) join(false); }); };
       const join = retry => raw.set(`trips/${t}/members/${S.uid}`, { pid: me, at: Date.now() }).then(() => { LS.set("payRules", true); LS.set("joined:" + t, me); listen(retry); }, e => console.warn("not joined yet", e));
@@ -1518,6 +1536,12 @@ function payWatch() {
     }
   }
   payMove();
+}
+function mailWatch() {
+  if (S.mailUnsub) return; const t = S.tripId, key = S.payFor, still = () => S.tripId === t && S.payFor === key; S.mailUnsub = () => {};
+  const un = S.store.raw.sub(`trips/${t}/mail`, docs => { if (!still()) return; LS.set("mailRules", true); S.mail = Object.fromEntries(docs.filter(okDoc).filter(d => cleanMail(d.email)).map(d => [d.id, d])); setPeople(); render(); },
+    e => { if (still() && refused(e)) LS.set("mailRules", false); });   // rules v13 are not in force yet: everything else works as before
+  S.mailUnsub = un || (() => {});
 }
 // Details saved before this version, or by a phone still on an older one, move to the private place. Each phone moves its own; the organizer's moves everybody's.
 function payMove() {
@@ -2188,7 +2212,7 @@ function openTrip(id) {
   if (!S.histTrip) { S.histTrip = true; histPush(); }
   S.unsubTrip.forEach(u => u()); S.unsubTrip = [];
   if (id !== LS.get("lastTrip", null)) { S.tab = "feed"; LS.set("tab", "feed"); }  // WS9: a different trip opens on Expenses, with the boarding pass
-  S.tripId = id; S.trip = S.trips[id] || null; S.view = "trip"; S.people = []; S.peopleDocs = []; S.pay = {}; S.payRaw = new Set(); S.payFor = null; S.payUnsub?.(); S.payUnsub = null; S.expenses = []; setPayments([]); S.paySeen = null; S.requests = []; S.reqSubFor = null; S.loaded = { expenses: false }; S.plan = []; S.planDraft = []; S.planQ = [];
+  S.tripId = id; S.trip = S.trips[id] || null; S.view = "trip"; S.people = []; S.peopleDocs = []; S.pay = {}; S.payRaw = new Set(); S.payFor = null; S.payUnsub?.(); S.payUnsub = null; S.mail = {}; S.mailUnsub?.(); S.mailUnsub = null; S.expenses = []; setPayments([]); S.paySeen = null; S.requests = []; S.reqSubFor = null; S.loaded = { expenses: false }; S.plan = []; S.planDraft = []; S.planQ = [];
   LS.set("lastTrip", id);
   const base = "trips/" + id;
   S.unsubTrip.push(S.store.sub(base + "/plan", docs => { S.plan = docs.filter(okDoc).map(cleanPlan); render(); }, e => console.warn(e)));
@@ -2759,6 +2783,7 @@ function renderCrew(bal) {
       <button class="num lr-amt amt-btn ${(C[p.id] ?? 0) > 0 ? "good" : (C[p.id] ?? 0) < 0 ? "bad" : "muted"}" data-act="statement" data-pid="${p.id}" aria-label="${TT("What makes up {0}'s share", [esc(dn(p))])}">${sfmt((C[p.id] ?? 0) / 100, cur)}</button>
       ${canEditPerson(p) ? `<button class="icon-btn chev" data-act="edit-person" data-pid="${p.id}" aria-label="${TT("Edit {0}", [esc(dn(p))])}">${ICON.chev}</button>` : `<span class="chev-gap"></span>`}</div>`).join("") || '<span class="muted">' + TT("No one yet.") + '</span>'}</div>
     <div class="two"><button class="btn primary" data-act="add-person">${ICON.plus} ${TT("Add person")}</button><button class="btn ghost" data-act="add-many">${TT("Add several")}</button></div>
+    ${isOrganizer() && S.people.length > 1 && S.people.some(lacks) ? `<button class="btn ghost block" data-act="fill-in">${TT("Fill in from my contacts")}</button>` : ""}
     <button class="btn ghost block" data-act="invite">${TT("Invite with code or QR")}</button>
     <button class="btn ghost block" data-act="text-crew">${TT("Text the crew")}</button>
     <p class="hint" style="margin:0">${TT("Couples and families: give them the same household name and they settle as one.{0}", [isOrganizer() ? "" : TT(" You can edit only your own details.")])}</p>
@@ -3769,6 +3794,42 @@ function openLookOf(id) {
     setTimeout(() => $("#tLook")?.scrollIntoView({ block: "center" }), 60);
   })();
 }
+/* From and To take a city (v2.4.53). airports.js holds the list and is saved on the phone, so this works without signal and sends nothing out.
+   If it can't load, the boxes take a code or a name as typed. Returns { ready, settle, code }. */
+let airMod; const airLoad = () => airMod ??= import("./airports.js").catch(e => { airMod = null; throw e; });
+function cityBoxes(sh, changed) {
+  const list = $("#tCities", sh), boxes = ["#tFrom", "#tTo"].map(s => ({ el: $(s, sh), hint: $(s + "H", sh), typed: "", touched: false })); let M = null, open = null, rows = [], at = -1;
+  const val = b => b.el.value.trim(), shut = () => { list.hidden = true; rows = []; at = -1; if (open) { open.el.setAttribute("aria-expanded", "false"); open.el.removeAttribute("aria-activedescendant"); } open = null; };
+  const say = b => { const v = val(b), a = M?.byCode(v), w = a ? "" : M?.wholeCity(v); b.hint.textContent = !M || !v ? "" : a ? M.where(a) : w ? TT("{0}, any airport", [w]) : !b.touched || document.activeElement === b.el ? "" : M.find(v).list.length ? TT("Pick one from the list") : TT("No airport by that name"); };
+  const mark = i => { at = i; [...list.children].forEach((x, j) => x.setAttribute("aria-selected", j === i)); if (i >= 0) open.el.setAttribute("aria-activedescendant", "tCity" + i); else open.el.removeAttribute("aria-activedescendant"); };
+  const fill = (b, a) => { const was = b.el.value; b.el.value = a.code; say(b); if (was !== a.code) changed(); };
+  const pick = a => { const b = open; fill(b, a); shut(); b.el.blur(); };
+  const draw = b => {
+    const v = b.typed || val(b); rows = M && v ? M.find(v).list : []; if (rows.length === 1 && rows[0].code === val(b)) rows = [];
+    if (!rows.length) return shut();
+    if (open && open !== b) shut(), rows = M.find(v).list;
+    open = b; list.innerHTML = rows.map((a, i) => `<button type="button" role="option" id="tCity${i}" tabindex="-1" aria-selected="false"><b>${esc(a.code)}</b><span><span>${esc(M.where(a))}</span>${a.name ? `<span>${esc(a.name)}</span>` : ""}</span></button>`).join("");
+    [...list.children].forEach((x, i) => x.onclick = () => pick(rows[i]));
+    list.style.top = b.el.offsetTop + b.el.offsetHeight + 4 + "px"; list.hidden = false; at = -1; b.el.setAttribute("aria-expanded", "true"); b.el.removeAttribute("aria-activedescendant");
+    const vv = window.visualViewport, low = vv ? vv.offsetTop + vv.height : innerHeight, over = Math.min(list.getBoundingClientRect().bottom + 10 - low, b.el.getBoundingClientRect().top - sh.getBoundingClientRect().top - 90); if (over > 0) sh.scrollTop += over;  // keep it above the keyboard
+  };
+  const settle = b => { const v = val(b); if (M && v && b.touched) { const s = M.find(v).sure; if (s) fill(b, s); } say(b); };
+  list.addEventListener("pointerdown", e => e.preventDefault()); list.addEventListener("mousedown", e => e.preventDefault());  // the box keeps the keyboard while somebody picks
+  for (const b of boxes) {
+    b.el.addEventListener("input", () => { b.typed = val(b); b.touched = true; say(b); draw(b); });
+    b.el.addEventListener("focus", () => { b.el.select(); if (b.typed) draw(b); });   // back in the box: the other airports of that city
+    b.el.addEventListener("blur", () => { if (open === b) shut(); settle(b); });
+    b.el.addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); if (open === b && at >= 0) pick(rows[at]); else b.el.blur(); }
+      else if (open !== b) return;
+      else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); shut(); }
+      else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); mark(e.key === "ArrowDown" ? (at + 1) % rows.length : (at <= 0 ? rows.length : at) - 1); }
+    });
+  }
+  const load = airLoad().then(m => { M = m; for (const b of boxes) { say(b); if (document.activeElement === b.el && b.touched) draw(b); } }).catch(e => console.warn("airports", e));
+  return { ready: () => M || !boxes.some(b => b.touched && val(b).length > 3) ? null : Promise.race([load, new Promise(r => setTimeout(r, 1500))]), settle: () => { shut(); boxes.forEach(settle); },
+    code: i => { const v = val(boxes[i]); return (M && M.find(v).sure?.code) || v; } };
+}
 function openTripForm(t) {
   if (t && !isOrganizer()) return openTripInfo(t);
   const editing = !!t;
@@ -3781,7 +3842,7 @@ function openTripForm(t) {
       ${editing ? "" : `<label class="field"><span class="label">${TT("Your name")}</span><input class="input" id="tMe" maxlength="80" placeholder="${TT("e.g. Ted Brown")}" autocomplete="name"><span class="hint">${TT("You're the organizer. Add the crew next.")}</span></label>`}
       <label class="field"><span class="label">${TT("Trip name")}</span><input class="input" id="tName" maxlength="80" placeholder="${TT("Lisbon Golf 2026")}" value="${esc(t.name)}"></label>
       ${editing ? "" : lookField}
-      <div class="two"><label class="field"><span class="label">${TT("From")}</span><input class="input mono" id="tFrom" maxlength="4" placeholder="DTW" value="${esc(t.from || "")}" style="text-transform:uppercase"></label><label class="field"><span class="label">${TT("To")}</span><input class="input mono" id="tTo" maxlength="4" placeholder="LIS" value="${esc(t.to || "")}" style="text-transform:uppercase"></label></div>
+      <div class="two city">${[["tFrom", TT("From"), t.from], ["tTo", TT("To"), t.to]].map(([id, label, v]) => `<div class="field"><label class="label" for="${id}">${label}</label><input class="input" id="${id}" maxlength="40" placeholder="${TT("City or code")}" value="${esc(v || "")}" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="tCities" aria-describedby="${id}H" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"><span class="hint" id="${id}H" aria-live="polite"></span></div>`).join("")}<div class="city-list" id="tCities" role="listbox" aria-label="${TT("Airports")}" hidden></div></div>
       <div class="two dates"><label class="field"><span class="label">${TT("Start")}</span><input class="input" type="date" id="tStart" value="${esc(t.start || "")}"></label><label class="field"><span class="label">${TT("End")}</span><input class="input" type="date" id="tEnd" value="${esc(t.end || "")}"></label></div>
       <div class="group-h">${TT("Money")}</div>
       <label class="field"><span class="label">${TT("Settle up currency")}</span><select class="input" id="tCur"${curLocked ? " disabled" : ""}>${CURRENCIES.map(c => `<option ${c === t.currency ? "selected" : ""}>${c}</option>`).join("")}</select>${curLocked ? `<span class="hint">${TT("Locked, because this trip already has expenses or payments in {0}. You can still enter an expense in any currency.", [esc(t.currency)])}</span>` : ""}</label>
@@ -3820,11 +3881,14 @@ function openTripForm(t) {
       $("#tMulti", sh).onclick = e => { t.multiCurrency = !t.multiCurrency; e.currentTarget.setAttribute("aria-checked", t.multiCurrency); };
       let picked = editing, wait; // true once somebody has picked a look by hand
       const setLook = k => { if (k === t.skin) return; t.skin = k; sh.dataset.skin = k; $("#tSkin", sh).value = k; $("#tLook", sh).innerHTML = lookNow(k); $("#tPickF", sh).hidden = k !== "vegas" || games3d(); };
-      const follow = () => { clearTimeout(wait); if (!picked) setLook(lookFor($("#tName", sh).value, $("#tTo", sh).value)); };
+      const follow = () => { clearTimeout(wait); if (!picked) setLook(lookFor($("#tName", sh).value, city.code(1))); };
+      const city = cityBoxes(sh, () => follow());
       if (!editing) for (const f of ["#tName", "#tTo"]) $(f, sh).addEventListener("input", () => { clearTimeout(wait); wait = setTimeout(follow, 250); });
       $("#tLook", sh).onclick = () => openLooks(skinOf(t), k => { picked = true; setLook(k); });
+      let saving = false;
       $("#tSave", sh).onclick = async () => {
-        follow();
+        if (saving) return; const wait = city.ready(); if (wait) { saving = true; await wait; saving = false; }
+        city.settle(); follow();
         if ($("#tStart", sh).value && $("#tEnd", sh).value && $("#tEnd", sh).value < $("#tStart", sh).value) { const a = $("#tStart", sh).value; $("#tStart", sh).value = $("#tEnd", sh).value; $("#tEnd", sh).value = a; toast(TT("The end date was before the start, so I swapped them.")); }
         const myName = $("#tMe", sh)?.value.trim() || "";
         if (!editing && !myName && !$("#tCrew", sh)?.value) { toast(TT("Enter your name first.")); $("#tMe", sh)?.focus(); return; }
@@ -3847,7 +3911,8 @@ function openTripForm(t) {
         if (from) {
           const src = await new Promise(res => { const un = S.store.sub(`trips/${from}/people`, docs => { setTimeout(() => un()); res(docs); }); });
           if (payOn()) { const old = Object.fromEntries((await listOnce(`trips/${from}/pay`)).map(d => [d.id, d])); src.forEach(p => PAYF.forEach(k => { if (!payText(p[k]) && payText(old[p.id]?.[k])) p[k] = old[p.id][k]; })); }
-          src.forEach((p, i) => ops.push({ op: "set", path: `trips/${id}/people/${p.id}`, data: { ...newPerson(p.name, i), nickname: p.nickname || "", household: p.household || "", color: p.color, venmo: p.venmo || "", revolut: p.revolut || "", zelle: p.zelle || "", paypal: p.paypal || "", other: p.other || "", cards: p.cards || "", uid: p.uid || null, weight: p.weight || 1 } }));
+          if (mailOn() && S.store.mode === "cloud") { const old = Object.fromEntries((await listOnce(`trips/${from}/mail`)).map(d => [d.id, d.email])); src.forEach(p => { p.email = old[p.id] || ""; }); }
+          src.forEach((p, i) => ops.push({ op: "set", path: `trips/${id}/people/${p.id}`, data: { ...newPerson(p.name, i), nickname: p.nickname || "", household: p.household || "", color: p.color, venmo: p.venmo || "", revolut: p.revolut || "", zelle: p.zelle || "", paypal: p.paypal || "", other: p.other || "", cards: p.cards || "", ...(payText(p.phone) ? { phone: payText(p.phone).replace(/[^+0-9 ()-]/g, "").slice(0, 20) } : {}), ...(cleanMail(p.email) ? { email: cleanMail(p.email) } : {}), uid: p.uid || null, weight: p.weight || 1 } }));
         }
         if (myName) { // put the organizer in the crew, claimed; reuse a brought-over name that matches
           const hit = ops.find(o => o.path.startsWith(`trips/${id}/people/`) && o.data.name.trim().toLowerCase() === myName.toLowerCase());
@@ -3866,7 +3931,7 @@ function openTripForm(t) {
         const id = S.tripId, base = "trips/" + id, name = S.trip.name || TT("The trip");
         if (offlineNow()) return toast(TT("You're offline. Deleting a trip needs a connection; try again when you have signal."), 5000);
         if (S.deleting) return toast(TT("Another trip is still being deleted. Try again in a moment."));
-        const extra = payOn() ? (await Promise.all(["pay", "members"].map(async c => (await listOnce(`${base}/${c}`)).map(d => ({ op: "del", path: `${base}/${c}/${d.id}` }))))).flat() : [];
+        const extra = payOn() ? (await Promise.all(["pay", "members", ...(mailOn() ? ["mail"] : [])].map(async c => (await listOnce(`${base}/${c}`)).map(d => ({ op: "del", path: `${base}/${c}/${d.id}` }))))).flat() : [];
         const ops = [...extra, ...S.expenses.map(e => ({ op: "del", path: `${base}/expenses/${e.id}` })), ...S.expenses.filter(e => e.hasReceipt).map(e => ({ op: "del", path: `${base}/receipts/${e.id}` })), ...S.payAll.map(p => ({ op: "del", path: `${base}/payments/${p.id}` })), ...S.people.map(p => ({ op: "del", path: `${base}/people/${p.id}` })), ...(S.requests || []).map(r => ({ op: "del", path: `${base}/requests/${r.id}` })), ...S.plan.map(p => ({ op: "del", path: `${base}/plan/${p.id}` })), ...S.planDraft.map(p => ({ op: "del", path: `${base}/planDraft/${p.id}` })), { op: "del", path: base }];
         S.deleting = id; closeSheet(); goHome();
         // "Deleted" only once the server says so. A refusal brings everything back.
@@ -3939,6 +4004,7 @@ function contactCard(p) {
   const label = (line, t) => { n++; L.push(`item${n}.${line}`, `item${n}.X-ABLabel:${t}`); }, tel = s => s.replace(/[^+0-9]/g, "");
   const handle = (s, host) => { const x = String(s || "").trim().replace(/^https?:\/\//i, "").replace(new RegExp("^(www\\.|account\\.)?" + host + "\\/(u\\/|paypalme\\/)?", "i"), "").replace(/^@/, "").replace(/[/?#].*$/, ""); return /^[\w.-]{1,60}$/.test(x) ? x : ""; };
   if (tel(p.phone || "").length > 6) { L.push(`TEL;TYPE=CELL:${e(p.phone)}`); what.push([TT("Mobile number"), p.phone]); }
+  if (p.email && p.email !== String(p.zelle || "").trim()) { L.push(`EMAIL;TYPE=HOME:${e(p.email)}`); what.push([TT("Email"), p.email]); }
   const v = handle(p.venmo, "venmo\\.com"), pp = handle(p.paypal, "paypal\\.(?:me|com)"), r = handle(p.revolut, "revolut\\.me"), z = String(p.zelle || "").trim();
   if (v) { label(`URL:https://venmo.com/u/${v}`, "Venmo"); what.push(["Venmo", "@" + v]); }
   if (pp) { label(`URL:https://paypal.me/${pp}`, "PayPal"); what.push(["PayPal", pp]); }
@@ -3974,6 +4040,8 @@ function openPersonForm(p, claimSelf) {
       <input class="input" id="pNick" maxlength="40" placeholder="${TT("Nickname (Big Dog), optional")}" value="${esc(p.nickname || "")}">
       <input class="input" id="pPh" type="tel" maxlength="20" inputmode="tel"${editing ? "" : ' name="tel" autocomplete="tel"'} placeholder="${TT("Mobile number, optional (for Text the crew)")}" value="${esc(p.phone || "")}">
       <span class="hint" style="margin-top:-4px">${payOn() ? TT("Only people who joined this trip can use it, for the Text the crew button. Leave it blank to skip.") : TT("Shared with everyone on this trip, only for the Text the crew button. Leave it blank to skip.")}</span>
+      ${theirs ? "" : mailOn() ? `<input class="input" id="pEm" type="email" maxlength="100" inputmode="email" autocapitalize="off"${editing ? "" : ' name="email" autocomplete="email"'} placeholder="${TT("Email, optional")}" aria-label="${TT("Email, optional")}" value="${esc(p.email || "")}">` : ""}
+      ${editing && !theirs ? `<button class="btn ghost block" type="button" id="pFill">${ICON.users} ${TT("Fill in from my contacts")}</button>` : ""}
       <div class="field"><span class="label">${TT("Household or couple (optional)")}</span>
         ${hhNames.length ? `<div class="chips" id="pHHchips">${hhNames.map(h => `<button type="button" class="chip" aria-pressed="${(p.household || "").trim().toLowerCase() === h.toLowerCase()}" data-hhpick="${esc(h)}">${esc(h)}</button>`).join("")}<button type="button" class="chip" aria-pressed="${!(p.household || "").trim()}" data-hhpick="">${TT("None")}</button></div>` : ""}
         <input class="input" id="pHH" maxlength="60" placeholder="${hhNames.length ? TT("Or type a new one") : TT("e.g. The Browns")}" value="${esc(p.household || "")}">
@@ -4000,7 +4068,8 @@ function openPersonForm(p, claimSelf) {
     </div>`, {
     skin: skinOf(S.trip),
     onMount(sh) {
-      if ($("#pToC", sh)) $("#pToC", sh).onclick = () => { const v = s => $(s, sh).value.trim(); openToContacts({ name: v("#pN") || p.name, phone: v("#pPh"), venmo: v("#pV"), revolut: v("#pR"), zelle: v("#pZ"), paypal: v("#pP") }); };
+      if ($("#pFill", sh)) $("#pFill", sh).onclick = () => openFillIn({ ...p, name: $("#pN", sh).value.trim() || p.name, phone: $("#pPh", sh).value.trim(), email: $("#pEm", sh)?.value.trim() || "" }, r => { $("#pPh", sh).value = r.phone; if ($("#pEm", sh)) $("#pEm", sh).value = r.email; toast(TT("Filled in. Tap Save to keep it."), 4500); });
+      if ($("#pToC", sh)) $("#pToC", sh).onclick = () => { const v = s => $(s, sh).value.trim(); openToContacts({ name: v("#pN") || p.name, phone: v("#pPh"), email: cleanMail($("#pEm", sh)?.value), venmo: v("#pV"), revolut: v("#pR"), zelle: v("#pZ"), paypal: v("#pP") }); };
       if ($("#pNoRoast", sh)) $("#pNoRoast", sh).onclick = e => { p.noRoast = !p.noRoast; e.currentTarget.setAttribute("aria-checked", p.noRoast); };
       if ($("#pGuest", sh)) $("#pGuest", sh).onclick = () => {
         const set = on => { p.guest = on; $("#pGuest", sh).setAttribute("aria-checked", on); };
@@ -4014,7 +4083,8 @@ function openPersonForm(p, claimSelf) {
       sh.querySelectorAll("[data-away]").forEach(b => b.onclick = () => { const d = b.dataset.away, i = p.away.indexOf(d); i >= 0 ? p.away.splice(i, 1) : p.away.push(d); b.setAttribute("aria-pressed", i < 0); });
       $("#pSave", sh).onclick = () => {
         const name = $("#pN", sh).value.trim(); if (!name) return toast(TT("Enter a name."));
-        const rec = { ...p, name, phone: $("#pPh", sh).value.replace(/[^+0-9 ()-]/g, "").trim().slice(0, 20), nickname: $("#pNick", sh).value.trim(), household: $("#pHH", sh).value.trim(), venmo: $("#pV", sh).value.trim(), revolut: $("#pR", sh).value.trim().replace(/^https?:\/\/(www\.)?revolut\.me\//i, ""), zelle: $("#pZ", sh).value.trim(), paypal: $("#pP", sh).value.trim(), other: $("#pO", sh).value.trim(), cards: cleanCards($("#pCard", sh).value) };
+        const mailBox = $("#pEm", sh), em = mailBox ? mailBox.value.trim() : ""; if (em && !cleanMail(em)) { mailBox.focus(); return toast(TT("That email doesn't look right."), 4500); }
+        const rec = { ...p, name, phone: $("#pPh", sh).value.replace(/[^+0-9 ()-]/g, "").trim().slice(0, 20), nickname: $("#pNick", sh).value.trim(), household: $("#pHH", sh).value.trim(), venmo: $("#pV", sh).value.trim(), revolut: $("#pR", sh).value.trim().replace(/^https?:\/\/(www\.)?revolut\.me\//i, ""), zelle: $("#pZ", sh).value.trim(), paypal: $("#pP", sh).value.trim(), other: $("#pO", sh).value.trim(), cards: cleanCards($("#pCard", sh).value), ...(mailBox ? { email: em } : {}) };
         if (claimSelf && !editing && !p._twinOk) {
           const low = name.toLowerCase(), f = firstName(name).toLowerCase();
           const twin = S.people.find(x => x.name.trim().toLowerCase() === low || (x.nickname || "").trim().toLowerCase() === low || firstName(x.name).toLowerCase() === f);
@@ -4082,7 +4152,7 @@ function planMerge(dropId, keepId, data, uid, signer) {
   }
   const drop = people.find(x => x.id === dropId) || {}, keep = people.find(x => x.id === keepId) || {};
   const { id: _k, ...kp } = structuredClone(keep);
-  for (const f of ["nickname", "household", "venmo", "revolut", "zelle", "paypal", "other"]) if (!String(kp[f] || "").trim() && drop[f]) kp[f] = drop[f];
+  for (const f of ["nickname", "household", "venmo", "revolut", "zelle", "paypal", "other", "phone", "email"]) if (!String(kp[f] || "").trim() && drop[f]) kp[f] = drop[f];
   kp.cards = cleanCards([kp.cards, drop.cards].filter(Boolean).join(" "));
   if (!kp.uid && drop.uid) kp.uid = drop.uid;
   if (drop.guest) kp.guest = true;
@@ -4170,6 +4240,7 @@ function openPasteNames() {
 function openAddMany(use) { // use: hand the ticked people to somebody else instead of adding them to this trip
   const way = (id, b, d, attr = "") => `<${attr ? "label" : "button"} class="btn ghost block" style="height:auto;padding:13px 16px;text-align:left;display:grid;justify-items:start;justify-content:stretch;gap:3px;white-space:normal" id="${id}"><b>${b}</b><span class="hint">${d}</span>${attr}</${attr ? "label" : "button"}>`;
   openSheet(`${sheetHead(TT("Add several people"))}<div class="stack">
+    ${!use && isOrganizer() && S.people.some(lacks) ? way("amF", TT("Fill in people already here"), TT("Add mobile numbers and emails from your contacts to names on this trip.")) : ""}
     ${use ? "" : way("amL", TT("Send the link to your group text"), TT("The quickest. Each person taps it and picks or adds their own name."))}
     ${navigator.contacts?.select ? way("amC", TT("Pick from contacts"), TT("Your phone shows your contacts. The app gets only the ones you tap.")) : ""}
     ${claudeReady() ? way("amP", TT("Use a picture of your group text"), TT("Open the group, tap the names at the top and take a screenshot of the list."), '<input type="file" accept="image/*" multiple hidden id="amPf">') : ""}
@@ -4177,6 +4248,7 @@ function openAddMany(use) { // use: hand the ticked people to somebody else inst
     ${use ? "" : way("amN", TT("Paste names"), TT("One per line, or with commas."))}
     ${isIOS && !navigator.contacts?.select ? `<p class="hint" style="margin:0">${TT("Apple doesn't let a web app open your whole contact list. These are the ways that work.")}</p>` : ""}</div>`, { skin: S.trip ? skinOf(S.trip) : undefined, onMount(sh) {
     if ($("#amK", sh)) $("#amK", sh).onclick = () => { closeSheet(); openFromKeyboard(use); }, $("#amI", sh).onclick = () => { closeSheet(); openFromFile(use); };
+    if ($("#amF", sh)) $("#amF", sh).onclick = () => { closeSheet(); openFillIn(); };
     if (!use) $("#amL", sh).onclick = () => { closeSheet(); ACT.invite(); }, $("#amN", sh).onclick = () => { closeSheet(); openPasteNames(); };
     if ($("#amC", sh)) $("#amC", sh).onclick = () => pickContacts(use, () => { if (sh.isConnected) closeSheet(); });
     if ($("#amPf", sh)) $("#amPf", sh).onchange = async e => { const files = [...e.target.files].slice(0, 4); if (!files.length) return; const b = $("#amP b", sh); b.textContent = TT("Reading the picture"); $("#amPf", sh).disabled = true;
@@ -4194,7 +4266,7 @@ async function contactsFile(input, use) {
 /* On an iPhone (v2.4.51). Safari has no contact picker for web pages, but its keyboard does: a name or phone box offers AutoFill Contact, and
    Other Contact there opens the phone's own list. Nobody else can see that list, the app included. One person a time. */
 function openFromKeyboard(use) {
-  const got = [], have = new Set((use ? [] : S.people).map(p => p.name.trim().toLowerCase())), org = use || isOrganizer() || !payOn(), step = (n, t) => `<li style="padding-left:4px">${t}</li>`;
+  const got = [], notSame = new Set(), have = new Set((use ? [] : S.people).map(p => p.name.trim().toLowerCase())), org = use || isOrganizer() || !payOn(), step = (n, t) => `<li style="padding-left:4px">${t}</li>`;
   openSheet(`${sheetHead(TT("From my contacts"))}<form class="stack" id="fkF" autocomplete="on" novalidate>
     <ol style="margin:0;padding-left:22px;display:grid;gap:6px">${step(1, TT("Tap the name box."))}${step(2, TT("Above the keyboard, tap <b>AutoFill Contact</b>."))}${step(3, TT("Tap <b>Other Contact</b> and pick somebody."))}</ol>
     <input class="input" id="fkN" name="name" type="text" autocomplete="name" autocapitalize="words" maxlength="80" placeholder="${TT("Name")}" aria-label="${TT("Name")}">
@@ -4205,7 +4277,11 @@ function openFromKeyboard(use) {
     <details class="fold"><summary>${TT("I don't see AutoFill Contact")}</summary><p class="hint" style="margin:6px 0 0">${TT("In the Settings app, search for AutoFill and turn on Contact Info for Safari. If it still isn't there, open this page in Safari instead of from the Home Screen icon, or type the name.")}</p></details></form>`, { skin: S.trip ? skinOf(S.trip) : undefined, onMount(sh) {
     const N = $("#fkN", sh), P = $("#fkP", sh);
     const add = () => { const name = N.value.trim().slice(0, 80), phone = org ? P.value.replace(/[^+0-9 ()-]/g, "").trim().slice(0, 20) : ""; if (!name) { toast(TT("Pick or type a name first.")); return false; }
-      if (have.has(name.toLowerCase())) { N.value = P.value = ""; toast(TT("{0} is already in.", [name])); return true; } have.add(name.toLowerCase()); got.push({ name, phone });
+      if (have.has(name.toLowerCase())) { N.value = P.value = ""; toast(TT("{0} is already in.", [name])); return true; } const twin = !use && isOrganizer() && !notSame.has(name) && aloneLike(name);
+      if (twin) { openSheet(`${sheetHead(TT("Is this {0}?", [esc(twin.name)]))}<div class="stack"><p style="margin:0">${TT("<b>{0}</b> is already on this trip. Is <b>{1}</b> the same person?", [esc(twin.name), esc(name)])}</p><button class="btn primary block" id="snY">${TT("Yes, fill in {0}", [esc(twin.name)])}</button><button class="btn ghost block" id="snN">${TT("No, add {0}", [esc(name)])}</button></div>`, { skin: skinOf(S.trip), onMount(s2) {
+        $("#snY", s2).onclick = () => { const ops = fillOps([[twin, { phone }]]); if (ops.length) write(S.store.batch(ops)); closeSheet(); N.value = P.value = ""; toast(ops.length ? TT("Saved for {0}", [twin.name]) : TT("{0} is already in.", [twin.name])); };
+        $("#snN", s2).onclick = () => { notSame.add(name); closeSheet(); add(); }; } }); return false; }
+      have.add(name.toLowerCase()); got.push({ name, phone });
       if (!use) write(S.store.set(`trips/${S.tripId}/people/${rid(8)}`, { ...newPerson(name, S.people.length), ...(phone ? { phone } : {}) }));
       N.value = P.value = ""; const L = $("#fkL", sh); L.hidden = false; L.textContent = TT("Added: {0}", [got.map(x => x.name).join(", ")]); return true; };
     $("#fkF", sh).onsubmit = e => { e.preventDefault(); add(); };
@@ -4228,29 +4304,80 @@ function readVcards(text) { // the contact cards iPhone, Mac, Android and Google
     const all = k => card.split("\n").map(l => l.match(/^(?:[\w-]+\.)?([A-Z-]+)((?:;[^:]*)?):(.*)$/i)).filter(m => m && m[1].toUpperCase() === k).map(m => {
       let v = m[3]; if (/QUOTED-PRINTABLE/i.test(m[2])) try { v = decodeURIComponent(v.replace(/%/g, "%25").replace(/=([0-9A-F]{2})/gi, "%$1")); } catch {}
       return { t: m[2].toLowerCase(), v: v.replace(/\\n/gi, " ").replace(/\\([,;\\])/g, "$1").trim() }; });
-    const n = all("N")[0]?.v.split(";") || [], name = (all("FN")[0]?.v || [n[1], n[0]].filter(Boolean).join(" ")).trim().slice(0, 80), tel = all("TEL"), best = tel.find(x => /cell|mobile|iphone/.test(x.t)) || tel[0];
-    if (name) out.push({ name, phone: (best?.v || "").replace(/^tel:/i, "").replace(/[^+0-9 ()-]/g, "").trim().slice(0, 20) });
+    const n = all("N")[0]?.v.split(";") || [], name = (all("FN")[0]?.v || [n[1], n[0]].filter(Boolean).join(" ")).trim().slice(0, 80), tel = all("TEL"), best = tel.find(x => /cell|mobile|iphone/.test(x.t)) || tel[0], mails = all("EMAIL"), em = mails.find(x => /pref/.test(x.t)) || mails[0];
+    if (name) out.push({ name, email: cleanMail(em?.v), phone: (best?.v || "").replace(/^tel:/i, "").replace(/[^+0-9 ()-]/g, "").trim().slice(0, 20) });
   }
   return out.slice(0, 5000).sort((a, b) => a.name.localeCompare(b.name));
 }
 function openPickPeople(list, many, use) {
   const have = new Set((use ? [] : S.people).map(p => p.name.trim().toLowerCase())), rows = list.map(x => ({ ...x, was: !!x.name && have.has(x.name.toLowerCase()) })).map(x => ({ ...x, on: !many && !x.was && !!x.name }));
   const org = use || isOrganizer() || !payOn();
+  for (const r of use || !isOrganizer() ? [] : rows) { const p = r.was ? S.people.find(p => p.name.trim().toLowerCase() === r.name.toLowerCase()) : aloneLike(r.name); if (!p) continue;
+    const gets = (r.phone && !payText(p.phone)) || (r.email && !p.email && mailOn()); r.same = plainName(p.name) === plainName(r.name); r.was = r.same && !gets; if (!r.was) { r.fill = p; r.useFill = r.same || !!gets; } }
   openSheet(`${sheetHead(TT("Who's going?"))}<div class="stack"><p class="muted" style="margin:0">${many ? TT("This list stays on your phone. Only the people you tick are added.") : TT("Untick anybody who isn't going, and fix any name.")}</p>
     ${rows.length > 12 ? `<input class="input" type="search" id="ppQ" placeholder="${TT("Find a name")}" aria-label="${TT("Find a name")}" autocomplete="off">` : ""}<div id="ppL" style="display:grid"></div><div class="sheet-foot"><button class="btn primary block" id="ppGo"></button></div></div>`, { skin: S.trip ? skinOf(S.trip) : undefined, onMount(sh) {
-    const words = () => { const n = rows.filter(r => r.on && r.name.trim()).length; $("#ppGo", sh).textContent = n ? TT("Add {0}", [n]) : TT("Tick who's going"); $("#ppGo", sh).disabled = !n; };
+    const words = () => { const n = rows.filter(r => r.on && r.name.trim()).length; const f = rows.filter(r => r.on && r.name.trim() && r.fill && r.useFill).length; $("#ppGo", sh).textContent = n ? f === n ? TT("Fill in {0}", [f]) : f ? TT("Add {0}, fill in {1}", [n - f, f]) : TT("Add {0}", [n]) : TT("Tick who's going"); $("#ppGo", sh).disabled = !n; };
     const draw = () => { const q = ($("#ppQ", sh)?.value || "").trim().toLowerCase(), hit = rows.map((r, i) => [r, i]).filter(([r]) => !q || r.name.toLowerCase().includes(q)), top = many && !q ? [...hit].sort((a, b) => b[0].on - a[0].on) : hit;
-      $("#ppL", sh).innerHTML = top.slice(0, 80).map(([r, i]) => `<div class="row" style="min-height:52px;padding:5px 0;gap:12px;border-top:1px solid var(--line)"><input type="checkbox" style="width:24px;height:24px;flex:none;accent-color:var(--fg)" data-pp="${i}" ${r.on ? "checked" : ""} ${r.was ? "disabled" : ""} aria-label="${esc(r.name || r.phone)}"><span class="grow">${many || r.was ? `<b style="font-weight:600">${esc(r.name)}</b>` : `<input class="input" data-pn="${i}" maxlength="80" value="${esc(r.name)}" placeholder="${TT("Who is this?")}" aria-label="${TT("Name")}">`}</span><span class="muted num" style="font-size:var(--fs-sm)">${r.was ? TT("Already in") : org ? esc(r.phone) : ""}</span></div>`).join("") + (top.length > 80 ? `<p class="hint">${TT("Type a name to find the rest.")}</p>` : ""); words(); };
-    $("#ppL", sh).onchange = e => { const i = e.target.dataset.pp; if (i != null) { rows[i].on = e.target.checked; words(); } };
+      $("#ppL", sh).innerHTML = top.slice(0, 80).map(([r, i]) => `<div class="row" style="min-height:52px;padding:5px 0;gap:12px;border-top:1px solid var(--line)"><input type="checkbox" style="width:24px;height:24px;flex:none;accent-color:var(--fg)" data-pp="${i}" ${r.on ? "checked" : ""} ${r.was ? "disabled" : ""} aria-label="${esc(r.name || r.phone)}"><span class="grow">${many || r.was ? `<b style="font-weight:600">${esc(r.name)}</b>` : `<input class="input" data-pn="${i}" maxlength="80" value="${esc(r.name)}" placeholder="${TT("Who is this?")}" aria-label="${TT("Name")}">`}${r.fill ? r.same ? `<br><span class="hint">${TT("Already on the trip. Tick to fill in the details.")}</span>` : `<br><label class="hint" style="display:inline-flex;gap:8px;align-items:center;min-height:36px"><input type="checkbox" style="width:20px;height:20px;accent-color:var(--fg)" data-pf="${i}" ${r.useFill ? "checked" : ""}>${TT("Same person as {0}, already on the trip", [esc(r.fill.name)])}</label>` : ""}</span><span class="muted num" style="font-size:var(--fs-sm)">${r.was ? TT("Already in") : org ? esc(r.phone) : ""}</span></div>`).join("") + (top.length > 80 ? `<p class="hint">${TT("Type a name to find the rest.")}</p>` : ""); words(); };
+    $("#ppL", sh).onchange = e => { const fi = e.target.dataset.pf; if (fi != null) { rows[fi].useFill = e.target.checked; return words(); } const i = e.target.dataset.pp; if (i != null) { rows[i].on = e.target.checked; words(); } };
     $("#ppL", sh).oninput = e => { const i = e.target.dataset.pn; if (i == null) return; const r = rows[i], had = !!r.name.trim(); r.name = e.target.value; if (!had && r.name.trim()) { r.on = true; $(`[data-pp="${i}"]`, sh).checked = true; } words(); };
     if ($("#ppQ", sh)) $("#ppQ", sh).oninput = draw;
-    $("#ppGo", sh).onclick = () => { const seen = new Set(have), add = rows.filter(r => r.on && r.name.trim() && !seen.has(r.name.trim().toLowerCase()) && seen.add(r.name.trim().toLowerCase())); if (!add.length) return toast(TT("No new names found."));
+    $("#ppGo", sh).onclick = () => { const once = new Set(), fill = rows.filter(r => r.on && r.fill && r.useFill && !once.has(r.fill.id) && once.add(r.fill.id)), seen = new Set(have), add = rows.filter(r => r.on && r.name.trim() && !fill.includes(r) && !(r.fill && r.same) && !seen.has(r.name.trim().toLowerCase()) && seen.add(r.name.trim().toLowerCase())); if (!add.length && !fill.length) return toast(TT("No new names found."));
       if (use) { closeSheet(); return use(add.map(r => ({ name: r.name.trim(), phone: r.phone }))); }
-      write(S.store.batch(add.map((r, i) => ({ op: "set", path: `trips/${S.tripId}/people/${rid(8)}`, data: { ...newPerson(r.name, S.people.length + i), ...(org && r.phone ? { phone: r.phone } : {}) } })))); closeSheet(); toast(TT("Added {0}", [add.length])); };
+      write(S.store.batch(add.map((r, i) => ({ op: "set", path: `trips/${S.tripId}/people/${rid(8)}`, data: { ...newPerson(r.name, S.people.length + i), ...(org && r.phone ? { phone: r.phone } : {}), ...(org && r.email && mailOn() ? { email: r.email } : {}) } })).concat(fillOps(fill.map(r => [r.fill, r]))))); closeSheet(); toast([add.length ? TT("Added {0}", [add.length]) : "", fill.length ? TT("Filled in {0}", [fill.length]) : ""].filter(Boolean).join(". ")); };
     draw();
   } });
 }
-ACT["add-many"] = () => openAddMany();
+ACT["add-many"] = () => openAddMany(); ACT["fill-in"] = () => openFillIn();
+/* Fill in people who are on the trip by name only (v2.4.54). One box pair per person, each its own form, so the iPhone's AutoFill Contact fills only
+   that person. A contacts file is matched by name: the same full name is filled in for you, a likely one waits for a tap. What is there stays. */
+const lacks = p => !payText(p.phone) || (mailOn() && !p.email), plainName = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+function nameLike(a, b) { const x = plainName(a).split(" "), y = plainName(b).split(" "), l = z => z.length > 1 ? z.at(-1) : ""; return !!x[0] && x[0] === y[0] && (!l(x) || !l(y) || l(x).startsWith(l(y)) || l(y).startsWith(l(x))); }
+// The one person on the trip who could be this contact: the same name but for accents, or the same first name, and one of the two has no last name or just an initial
+function aloneLike(name) { const l = S.people.filter(p => nameLike(p.name, name)); const same = l.filter(p => plainName(p.name) === plainName(name)); return same[0] || (l.length === 1 ? l[0] : null); }
+function fillOps(list) { return list.map(([p, r]) => { const d = {}; if (r.phone && !payText(p.phone)) d.phone = r.phone; if (r.email && !p.email && mailOn()) d.email = r.email; return { op: "update", path: `trips/${S.tripId}/people/${p.id}`, data: d }; }).filter(o => Object.keys(o.data).length); }
+function openFillIn(only, give) {
+  if (!only && !isOrganizer()) return; const pick = !!navigator.contacts?.select, mail = mailOn();
+  const rows = (only ? [only] : S.people.filter(lacks)).map(p => ({ p, phone: payText(p.phone), email: p.email || "", from: null, likely: [] })); let file = null;
+  if (!rows.length) return toast(TT("Everybody already has their details."), 4500);
+  const ways = `<details class="fold" id="fiD"${rows.length > 3 && !pick ? " open" : ""}><summary>${TT("Use a contacts file")}</summary><div class="stack" style="margin-top:8px">${isIOS ? `<ol style="margin:0;padding-left:22px;display:grid;gap:8px"><li>${TT("Open the <b>Contacts</b> app, not Phone.")}</li><li>${TT("Put <b>two fingers</b> on a name and drag down to select people. Do the same on any others.")}</li><li>${TT("Hold one of the selected names and tap <b>Share</b>.")}</li><li>${mail ? TT("Leave Name, Phone and Email ticked, tap <b>Done</b>, then <b>Save to Files</b>.") : TT("Leave Name and Phone ticked, tap <b>Done</b>, then <b>Save to Files</b>.")}</li><li>${TT("Come back here and tap the button.")}</li></ol>` : ""}<label class="btn block">${TT("Choose the contacts file")}<input type="file" hidden id="fiF"></label></div></details>`;
+  openSheet(`${sheetHead(only ? TT("Fill in {0}", [esc(only.name)]) : TT("Fill in from my contacts"))}<div class="stack">
+    ${isIOS && !pick ? `<p style="margin:0">${TT("Tap a number box, tap <b>AutoFill Contact</b> above the keyboard, then <b>Other Contact</b>, and pick the person.")}</p>` : ""}
+    ${mail ? "" : `<p class="hint" style="margin:0">${TT("Emails can't be saved yet. They need a database update first. Mobile numbers work now.")}</p>`}
+    ${ways}<div id="fiL" class="stack"></div><div class="sheet-foot"><button class="btn primary block" id="fiS">${only ? TT("Use these") : TT("Save")}</button></div></div>`, { skin: S.trip ? skinOf(S.trip) : undefined, onMount(sh) {
+    const note = r => r.from ? `<span class="hint" style="margin:0">${TT("From your contacts: {0}", [`<b>${esc(r.from.name)}</b>`])} <button type="button" class="link" data-fo>${TT("Not them")}</button></span>` : !file ? "" : `${r.likely.length ? `<span class="hint" style="margin:0">${TT("Is it one of these?")}</span><div class="chips">${r.likely.map((c, k) => `<button type="button" class="chip" data-fc="${k}">${esc(c.name)}${c.phone ? " · " + esc(c.phone) : ""}</button>`).join("")}</div>` : ""}<button type="button" class="link" style="justify-self:start" data-fa>${r.likely.length ? TT("Somebody else in the file") : TT("No match. Look in the file")}</button>`;
+    $("#fiL", sh).innerHTML = rows.map((r, i) => `<form class="stack card" style="gap:8px;padding:12px" autocomplete="on" novalidate data-fi="${i}"><div class="row" style="justify-content:space-between;gap:8px"><b style="overflow-wrap:anywhere;min-width:0">${esc(r.p.name)}</b>${pick ? `<button type="button" class="btn small" data-fp>${TT("Pick from contacts")}</button>` : ""}</div>
+      <input class="input" data-k="phone" name="tel" type="tel" autocomplete="tel" inputmode="tel" maxlength="24" placeholder="${TT("Mobile number")}" aria-label="${TT("Mobile number")}: ${esc(r.p.name)}" value="${esc(r.phone)}">
+      ${mail ? `<input class="input" data-k="email" name="email" type="email" autocomplete="email" inputmode="email" autocapitalize="off" maxlength="100" placeholder="${TT("Email")}" aria-label="${TT("Email")}: ${esc(r.p.name)}" value="${esc(r.email)}">` : ""}<div data-fn style="display:grid;gap:8px" hidden></div></form>`).join("");
+    const el = i => $(`[data-fi="${i}"]`, sh), box = (i, k) => $(`[data-k="${k}"]`, el(i)), draw = i => { const n = $("[data-fn]", el(i)); n.innerHTML = note(rows[i]); n.hidden = !n.innerHTML; };
+    const unpick = i => { const r = rows[i]; if (r.from) for (const k of ["phone", "email"]) { const b = box(i, k); if (b && r.put?.[k] && b.value === r.put[k]) b.value = ""; } r.from = r.put = null; };
+    const take = (i, c) => { unpick(i); const r = rows[i]; r.from = c; r.put = {}; for (const k of ["phone", "email"]) { const b = box(i, k); if (b && c[k] && !b.value.trim()) b.value = r.put[k] = c[k]; } draw(i); };
+    $("#fiF", sh).onchange = async e => { const f = e.target.files[0]; if (!f) return; if (f.size > 8e7) { e.target.value = ""; return toast(TT("That file is too big. Leave the photos out when you export, then try again."), 6000); }
+      let l = []; try { l = readVcards(await f.text()).filter(c => c.phone || (mail && c.email)); } catch (x) { console.error(x); } $("#fiF", sh).value = ""; if (!sh.isConnected) return;
+      if (!l.length) return toast(TT("There are no contacts in that file. Look for one that ends in .vcf."), 6000);
+      file = l; let n = 0; rows.forEach((r, i) => { const same = l.filter(c => plainName(c.name) === plainName(r.p.name)); r.likely = (same.length ? same : l.filter(c => nameLike(c.name, r.p.name))).slice(0, 4);
+        if (r.from) return void n++;   // already picked
+        if (same.length === 1 && plainName(r.p.name).includes(" ")) { take(i, same[0]); n++; } else { unpick(i); draw(i); } });
+      $("#fiD", sh).open = false; toast(n ? TT("Matched {0} of {1}. Check them, then save.", [n, rows.length]) : TT("No exact match. Tap the right person under each name."), 5000); };
+    $("#fiL", sh).onclick = async e => { const f = e.target.closest("[data-fi]"); if (!f) return; const i = +f.dataset.fi, r = rows[i], c = e.target.closest("[data-fc]");
+      if (c) take(i, r.likely[+c.dataset.fc]); else if (e.target.closest("[data-fo]")) { unpick(i); draw(i); } else if (e.target.closest("[data-fa]")) openFindIn(file, r.p.name, x => take(i, x));
+      else if (e.target.closest("[data-fp]")) { let l; try { l = await navigator.contacts.select(mail ? ["name", "tel", "email"] : ["name", "tel"], { multiple: false }); } catch (x) { console.warn(x); return toast(TT("Contacts were not shared.")); }
+        const x = l?.[0]; if (x) take(i, { name: str(x.name?.[0], 80).trim() || r.p.name, phone: str(x.tel?.[0], 20).replace(/[^+0-9 ()-]/g, "").trim(), email: cleanMail(x.email?.[0]) }); } };
+    $("#fiL", sh).onsubmit = e => { e.preventDefault(); document.activeElement?.blur(); };
+    $("#fiS", sh).onclick = () => { const ops = [];
+      for (let i = 0; i < rows.length; i++) { const r = rows[i], phone = box(i, "phone").value.replace(/[^+0-9 ()-]/g, "").trim().slice(0, 20), raw = mail ? box(i, "email").value.trim() : r.email;
+        if (raw && mail && !cleanMail(raw)) { box(i, "email").focus(); return toast(TT("That email doesn't look right."), 4500); }
+        if (only) { closeSheet(); return give({ phone, email: raw }); }
+        const d = {}; if (phone !== r.phone) d.phone = phone; if (raw !== r.email) d.email = raw; if (Object.keys(d).length && S.people.some(p => p.id === r.p.id)) ops.push({ op: "update", path: `trips/${S.tripId}/people/${r.p.id}`, data: d }); }
+      if (!ops.length) return toast(TT("Nothing filled in yet.")); write(S.store.batch(ops)); closeSheet(); toast(TT("Filled in {0}", [ops.length])); };
+  } });
+}
+function openFindIn(list, name, use) {
+  openSheet(`${sheetHead(TT("Who is {0}?", [esc(name)]))}<div class="stack"><input class="input" type="search" id="foQ" placeholder="${TT("Find a name")}" aria-label="${TT("Find a name")}" autocomplete="off"><div id="foL" style="display:grid"></div></div>`, { skin: S.trip ? skinOf(S.trip) : undefined, onMount(sh) {
+    const draw = () => { const q = plainName($("#foQ", sh).value), hit = list.map((c, i) => [c, i]).filter(([c]) => !q || plainName(c.name).includes(q)); $("#foL", sh).innerHTML = hit.slice(0, 80).map(([c, i]) => `<button type="button" class="row" style="min-height:52px;gap:12px;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:start;width:100%" data-fx="${i}"><span class="grow" style="font-weight:600;overflow-wrap:anywhere">${esc(c.name)}</span><span class="muted num" style="font-size:var(--fs-sm)">${esc(c.phone || c.email)}</span></button>`).join("") + (hit.length > 80 ? `<p class="hint">${TT("Type a name to find the rest.")}</p>` : ""); };
+    $("#foQ", sh).oninput = draw; $("#foL", sh).onclick = e => { const b = e.target.closest("[data-fx]"); if (b) { closeSheet(); use(list[+b.dataset.fx]); } }; draw();
+  } });
+}
 async function pickContacts(use, done) {
   let list; try { list = await navigator.contacts.select(["name", "tel"], { multiple: true }); } catch (e) { console.warn(e); done?.(); return isIOS ? openFromKeyboard(use) : toast(TT("Contacts were not shared.")); }
   done?.();
@@ -6500,7 +6627,7 @@ claimPerson = pid => { wasClaim(pid); if (SIM.simple) setTimeout(() => { if (myP
 const svg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 Object.assign(ICON, { trophy: svg('<path d="M8 4h8v6a4 4 0 01-8 0zM8 6H5c0 3 1 5 3.500 5M16 6h3c0 3-1 5-3.500 5M12 14v4M8.500 20h7"/>'), shield: svg('<path d="M12 3.500l7 2.500v5.500c0 4.500-3 7.500-7 9-4-1.500-7-4.500-7-9V6z"/><path d="M9 12l2.200 2.200L15.200 10"/>'), grid: svg('<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'), find: svg('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.500 4.500"/>'), pot: svg('<path d="M7 4h10M8 4v3c-3 1.500-4 4-4 7 0 4 2 6 4 6h8c2 0 4-2 4-6 0-3-1-5.500-4-7V4"/>'), flame: svg('<path d="M12 3c1 4 5 5.500 5 11a5 5 0 01-10 0c0-2 1-3.500 2-4.500.500 1.500 1.500 2 2 2C11.500 9 11 6 12 3z"/>'), star: svg('<path d="M12 4l2.400 5 5.600.700-4.100 3.800 1.100 5.500-5-2.800-5 2.800 1.100-5.500L4 9.700 9.600 9z"/>'), chat: svg('<path d="M5 5h14a1 1 0 011 1v9a1 1 0 01-1 1h-7l-5 4v-4H5a1 1 0 01-1-1V6a1 1 0 011-1z"/>') });
 const MORE = () => { const org = isOrganizer(), pot = kittyOn(); return [
-  ["People", [["tab:crew", ICON.users, "Who's going", "Names, couples, payment details, days away", "crew people add person remove couple family household guest honor cover late early leave"], ["sim-many", ICON.plus, "Add people", "From contacts, or a picture of your group text", "add people person contacts contact phone group text names list import screenshot"], ["invite", ICON.invite, "Invite people", "A link, a code or a QR", "link share join code qr"], ["text-crew", ICON.chat, "Text everybody", "Opens your own messages app", "message sms group"]]],
+  ["People", [["tab:crew", ICON.users, "Who's going", "Names, couples, payment details, days away", "crew people add person remove couple family household guest honor cover late early leave"], ["sim-many", ICON.plus, "Add people", "From contacts, or a picture of your group text", "add people person contacts contact phone group text names list import screenshot"], ...(org && S.people.some(lacks) ? [["fill-in", ICON.users, "Fill in numbers and emails", "From your contacts, for people already on the trip", "contacts phone mobile number email details missing fill match"]] : []), ["invite", ICON.invite, "Invite people", "A link, a code or a QR", "link share join code qr"], ["text-crew", ICON.chat, "Text everybody", "Opens your own messages app", "message sms group"]]],
   ["Money", [myPid() ? ["sim-pay", ICON.swap || ICON.scale, "How people pay you back", "Your Venmo, Zelle and card", "venmo zelle paypal revolut iban card last digits payment details account handle"] : null, pot ? ["kitty-topup", ICON.pot, `Top up the ${esc(potName())}`, "Put more cash in, or see what's left", "pot kitty slush fund cash"] : org ? ["kitty-setup", ICON.pot, "Start a shared pot", "Everybody puts cash in, one person holds it", "pot kitty slush fund cash"] : null, ["tab:stats", ICON.chart, "Totals and charts", "What the trip cost and where it went", "stats spending budget total per person"], ...(typeof foundOn === "function" && foundOn() && S.expenses.length ? [["found", ICON.find, "Is anything of yours missing?", "Check your card against the bills", "found money card statement missing forgot screenshot"]] : []), ["export", ICON.sheet, "Save as a spreadsheet", "Every bill and who owes whom", "excel export download"]]],
   ["Fun", [["spin", ICON.dice, "Pick who buys next", "The game that goes with this trip's look", "spin wheel dice game round drinks"], ["sim-games", ICON.trophy, "Side games", "Points for golf, euchre, anything. Kept apart from the bills", "score points game golf euchre mahjong cards cornhole tournament standings"], S.settings.tease && S.expenses.length ? ["tease-worst", ICON.flame, "Roast somebody", "Whoever owes the most has it coming", "roast tease joke"] : null, S.expenses.length ? ["wrapped", ICON.star, "Trip recap", "Cards to drop in the group chat", "wrapped awards summary"] : null]],
   ["This trip", [["tab:plan", ICON.cal, "Schedule", "Flights, tee times, dinners", "plan itinerary calendar"], org ? ["sim-look", ICON.photos, "Change the picture", "Pick another look for this trip", "photo background theme skin look image cover"] : null, ["trip-settings", ICON.gear, org ? "Trip settings" : "Trip details", org ? "Name, dates, currency, roast level" : "Dates, currency and how it settles", "currency euros foreign name dates delete"], ["settings", ICON.gear, "Sounds and this phone", "Only changes things for you", "mute voice vibration language spanish"]]]
