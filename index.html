@@ -1147,7 +1147,7 @@ const CFG = window.TRIPTAB_CONFIG || {};
 const APP = CFG.appName || "Ted's Tab";
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const VERSION = "2.4.50";
+const VERSION = "2.4.51";
 // Stop pinch zoom from the iPhone gesture system. Double-tap zoom is stopped by touch-action in the CSS.
 document.addEventListener("gesturestart", e => e.preventDefault(), { passive: false });
 // Everything in a trip is typed by people who hold the trip code, so nothing from the database goes on screen unchecked.
@@ -3944,9 +3944,9 @@ function openPersonForm(p, claimSelf) {
   const hhNames = [...new Map(S.people.filter(x => x.id !== p.id).map(x => (x.household || "").trim()).filter(Boolean).map(h => [h.toLowerCase(), h])).values()];
   openSheet(`${sheetHead(editing ? p.name : claimSelf ? TT("Add yourself") : TT("Add person"))}
     <div class="stack">
-      <input class="input" id="pN" maxlength="80" placeholder="${TT("Name")}" value="${esc(p.name)}">
+      <input class="input" id="pN" maxlength="80" placeholder="${TT("Name")}" value="${esc(p.name)}"${editing ? "" : ' name="name" autocomplete="name"'}>${isIOS && !editing && !claimSelf ? `<span class="hint">${TT("In your contacts? Tap AutoFill Contact above the keyboard, then Other Contact.")}</span>` : ""}
       <input class="input" id="pNick" maxlength="40" placeholder="${TT("Nickname (Big Dog), optional")}" value="${esc(p.nickname || "")}">
-      <input class="input" id="pPh" type="tel" maxlength="20" inputmode="tel" placeholder="${TT("Mobile number, optional (for Text the crew)")}" value="${esc(p.phone || "")}">
+      <input class="input" id="pPh" type="tel" maxlength="20" inputmode="tel"${editing ? "" : ' name="tel" autocomplete="tel"'} placeholder="${TT("Mobile number, optional (for Text the crew)")}" value="${esc(p.phone || "")}">
       <span class="hint" style="margin-top:-4px">${payOn() ? TT("Only people who joined this trip can use it, for the Text the crew button. Leave it blank to skip.") : TT("Shared with everyone on this trip, only for the Text the crew button. Leave it blank to skip.")}</span>
       <div class="field"><span class="label">${TT("Household or couple (optional)")}</span>
         ${hhNames.length ? `<div class="chips" id="pHHchips">${hhNames.map(h => `<button type="button" class="chip" aria-pressed="${(p.household || "").trim().toLowerCase() === h.toLowerCase()}" data-hhpick="${esc(h)}">${esc(h)}</button>`).join("")}<button type="button" class="chip" aria-pressed="${!(p.household || "").trim()}" data-hhpick="">${TT("None")}</button></div>` : ""}
@@ -4145,15 +4145,50 @@ function openAddMany(use) { // use: hand the ticked people to somebody else inst
     ${use ? "" : way("amL", TT("Send the link to your group text"), TT("The quickest. Each person taps it and picks or adds their own name."))}
     ${navigator.contacts?.select ? way("amC", TT("Pick from contacts"), TT("Your phone shows your contacts. The app gets only the ones you tap.")) : ""}
     ${claudeReady() ? way("amP", TT("Use a picture of your group text"), TT("Open the group, tap the names at the top and take a screenshot of the list."), '<input type="file" accept="image/*" multiple hidden id="amPf">') : ""}
-    ${navigator.contacts?.select ? "" : way("amV", TT("Use a contacts file"), TT("On an iPhone, open Contacts, tap Lists, hold a list, tap Export and save it to Files. Then pick it here."), '<input type="file" accept=".vcf,text/vcard,text/x-vcard" hidden id="amVf">')}
-    ${use ? "" : way("amN", TT("Paste names"), TT("One per line, or with commas."))}</div>`, { skin: S.trip ? skinOf(S.trip) : undefined, onMount(sh) {
+    ${isIOS && !navigator.contacts?.select ? way("amK", TT("From my contacts, one at a time"), TT("Best for a few people. Your iPhone fills in the name and number.")) + way("amI", TT("From my contacts, many at once"), TT("Best for a big group. Takes about a minute, in the Contacts app.")) : navigator.contacts?.select ? "" : way("amV", TT("Use a contacts file"), TT("On an iPhone, open Contacts, tap Lists, hold a list, tap Export and save it to Files. Then pick it here."), '<input type="file" accept=".vcf,text/vcard,text/x-vcard" hidden id="amVf">')}
+    ${use ? "" : way("amN", TT("Paste names"), TT("One per line, or with commas."))}
+    ${isIOS && !navigator.contacts?.select ? `<p class="hint" style="margin:0">${TT("Apple doesn't let a web app open your whole contact list. These are the ways that work.")}</p>` : ""}</div>`, { skin: S.trip ? skinOf(S.trip) : undefined, onMount(sh) {
+    if ($("#amK", sh)) $("#amK", sh).onclick = () => { closeSheet(); openFromKeyboard(use); }, $("#amI", sh).onclick = () => { closeSheet(); openFromFile(use); };
     if (!use) $("#amL", sh).onclick = () => { closeSheet(); ACT.invite(); }, $("#amN", sh).onclick = () => { closeSheet(); openPasteNames(); };
-    if ($("#amC", sh)) $("#amC", sh).onclick = () => { closeSheet(); pickContacts(use); };
+    if ($("#amC", sh)) $("#amC", sh).onclick = () => pickContacts(use, () => { if (sh.isConnected) closeSheet(); });
     if ($("#amPf", sh)) $("#amPf", sh).onchange = async e => { const files = [...e.target.files].slice(0, 4); if (!files.length) return; const b = $("#amP b", sh); b.textContent = TT("Reading the picture"); $("#amPf", sh).disabled = true;
       try { const l = await readGroupPicture(files); if (!sh.isConnected) return; closeSheet(); l.length ? openPickPeople(l, false, use) : toast(TT("No names found in that picture."), 4500); }
       catch (x) { console.error(x); if (sh.isConnected) { b.textContent = TT("Use a picture of your group text"); $("#amPf", sh).disabled = false; } toast(x.message, 5000); } };
-    if ($("#amVf", sh)) $("#amVf", sh).onchange = async e => { const f = e.target.files[0]; if (!f) return; const l = f.size < 3e7 ? readVcards(await f.text()) : []; closeSheet(); l.length ? openPickPeople(l, true, use) : toast(TT("No contacts found in that file."), 4500); };
+    if ($("#amVf", sh)) $("#amVf", sh).onchange = e => contactsFile(e.target, use);
   } });
+}
+async function contactsFile(input, use) {
+  const f = input.files[0]; if (!f) return; if (f.size > 8e7) { input.value = ""; return toast(TT("That file is too big. Leave the photos out when you export, then try again."), 6000); }
+  let l = []; try { l = readVcards(await f.text()); } catch (e) { console.error(e); } input.value = "";
+  if (!l.length) return toast(TT("There are no contacts in that file. Look for one that ends in .vcf."), 6000);  // the sheet stays open for another try
+  closeSheet(); openPickPeople(l, true, use);
+}
+/* On an iPhone (v2.4.51). Safari has no contact picker for web pages, but its keyboard does: a name or phone box offers AutoFill Contact, and
+   Other Contact there opens the phone's own list. Nobody else can see that list, the app included. One person a time. */
+function openFromKeyboard(use) {
+  const got = [], have = new Set((use ? [] : S.people).map(p => p.name.trim().toLowerCase())), org = use || isOrganizer() || !payOn(), step = (n, t) => `<li style="padding-left:4px">${t}</li>`;
+  openSheet(`${sheetHead(TT("From my contacts"))}<form class="stack" id="fkF" autocomplete="on" novalidate>
+    <ol style="margin:0;padding-left:22px;display:grid;gap:6px">${step(1, TT("Tap the name box."))}${step(2, TT("Above the keyboard, tap <b>AutoFill Contact</b>."))}${step(3, TT("Tap <b>Other Contact</b> and pick somebody."))}</ol>
+    <input class="input" id="fkN" name="name" type="text" autocomplete="name" autocapitalize="words" maxlength="80" placeholder="${TT("Name")}" aria-label="${TT("Name")}">
+    <input class="input" id="fkP" name="tel" type="tel" autocomplete="tel" inputmode="tel" maxlength="24" placeholder="${TT("Mobile number, optional (for Text the crew)")}" aria-label="${TT("Mobile number")}"${org ? "" : " hidden style=\"display:none\""}>
+    <button class="btn primary block" type="submit" id="fkA">${TT("Add this person")}</button>
+    <p id="fkL" aria-live="polite" style="margin:0;font-weight:600" hidden></p>
+    <button class="btn ghost block" type="button" id="fkD">${TT("Done")}</button>
+    <details class="fold"><summary>${TT("I don't see AutoFill Contact")}</summary><p class="hint" style="margin:6px 0 0">${TT("In the Settings app, search for AutoFill and turn on Contact Info for Safari. If it still isn't there, open this page in Safari instead of from the Home Screen icon, or type the name.")}</p></details></form>`, { skin: S.trip ? skinOf(S.trip) : undefined, onMount(sh) {
+    const N = $("#fkN", sh), P = $("#fkP", sh);
+    const add = () => { const name = N.value.trim().slice(0, 80), phone = org ? P.value.replace(/[^+0-9 ()-]/g, "").trim().slice(0, 20) : ""; if (!name) { toast(TT("Pick or type a name first.")); return false; }
+      if (have.has(name.toLowerCase())) { N.value = P.value = ""; toast(TT("{0} is already in.", [name])); return true; } have.add(name.toLowerCase()); got.push({ name, phone });
+      if (!use) write(S.store.set(`trips/${S.tripId}/people/${rid(8)}`, { ...newPerson(name, S.people.length), ...(phone ? { phone } : {}) }));
+      N.value = P.value = ""; const L = $("#fkL", sh); L.hidden = false; L.textContent = TT("Added: {0}", [got.map(x => x.name).join(", ")]); return true; };
+    $("#fkF", sh).onsubmit = e => { e.preventDefault(); add(); };
+    $("#fkD", sh).onclick = () => { if (N.value.trim() && !add()) return; closeSheet(); };
+  }, onClose() { if (use && got.length) use(got); } });
+}
+function openFromFile(use) {
+  openSheet(`${sheetHead(TT("Many contacts at once"))}<div class="stack">
+    <ol style="margin:0;padding-left:22px;display:grid;gap:8px"><li>${TT("Open the <b>Contacts</b> app, not Phone.")}</li><li>${TT("Put <b>two fingers</b> on a name and drag down to select people. Do the same on any others.")}</li><li>${TT("Hold one of the selected names and tap <b>Share</b>.")}</li><li>${TT("Leave Name and Phone ticked, tap <b>Done</b>, then <b>Save to Files</b>.")}</li><li>${TT("Come back here and tap the button.")}</li></ol>
+    <label class="btn primary block">${TT("Choose the file I saved")}<input type="file" hidden id="ffI"></label>
+    <p class="hint" style="margin:0">${TT("If it asks, tap Choose File. You then tick who's going, and only those people are added.")}</p></div>`, { skin: S.trip ? skinOf(S.trip) : undefined, onMount(sh) { $("#ffI", sh).onchange = e => contactsFile(e.target, use); } });
 }
 async function readGroupPicture(files) {
   const pics = []; for (const f of files) pics.push({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: (await fileToJpeg(f)).split(",")[1] } });
@@ -4188,8 +4223,9 @@ function openPickPeople(list, many, use) {
   } });
 }
 ACT["add-many"] = () => openAddMany();
-async function pickContacts(use) {
-  let list; try { list = await navigator.contacts.select(["name", "tel"], { multiple: true }); } catch { return toast(TT("Contacts were not shared.")); }
+async function pickContacts(use, done) {
+  let list; try { list = await navigator.contacts.select(["name", "tel"], { multiple: true }); } catch (e) { console.warn(e); done?.(); return isIOS ? openFromKeyboard(use) : toast(TT("Contacts were not shared.")); }
+  done?.();
   const l = list.map(c => ({ name: str(c.name?.[0], 80).trim(), phone: str(c.tel?.[0], 20).replace(/[^+0-9 ()-]/g, "").trim() })).filter(x => x.name || x.phone); if (l.length) openPickPeople(l, false, use);
 }
 /* ===================== Little extras (v2.4.26, Ted Dec 25: "All twelve") =====================
