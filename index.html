@@ -1147,7 +1147,7 @@ const CFG = window.TRIPTAB_CONFIG || {};
 const APP = CFG.appName || "Ted's Tab";
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const VERSION = "2.4.49";
+const VERSION = "2.4.50";
 // Stop pinch zoom from the iPhone gesture system. Double-tap zoom is stopped by touch-action in the CSS.
 document.addEventListener("gesturestart", e => e.preventDefault(), { passive: false });
 // Everything in a trip is typed by people who hold the trip code, so nothing from the database goes on screen unchecked.
@@ -4803,6 +4803,19 @@ function buyerPool() {
   };
   return { units, weights, draw };
 }
+/* A game has room for 12 (SEATS). A bigger crew is drawn first, everybody at their usual odds, and the game then shows the people who were drawn
+   plus others to fill the seats. Four draws are made ahead for each of the three ways to choose, which is never more than 12 people, so "Spin again"
+   works four times before the seats are filled afresh. The number of draws is fixed on purpose: stopping when the seats run out would bend the odds. */
+const SEATS = 12, AHEAD = 4;
+function castPool(pool) {
+  if (pool.units.length <= SEATS) return { ...pool, left: () => 1 };
+  const q = Object.fromEntries(BUY_MODES.map(([m]) => [m, Array.from({ length: AHEAD }, () => pool.draw(m))])), at = {}, on = new Set(Object.values(q).flat());
+  const turn = pool.weights("rotation"), rest = pool.units.map((u, i) => [i, (turn[i] >= 1 ? 0 : 1) + Math.random()]).filter(([i]) => !on.has(i)).sort((a, b) => a[1] - b[1]);
+  for (const [i] of rest) { if (on.size >= SEATS) break; on.add(i); }
+  const seats = [...on].sort((a, b) => a - b), left = m => AHEAD - (at[m] || 0);
+  return { units: seats.map(i => pool.units[i]), weights: m => { const w = pool.weights(m); return seats.map(i => w[i]); }, left,
+    draw: m => { let i; if (left(m) > 0) i = q[m][at[m] = (at[m] || 0) + 1, at[m] - 1]; else do i = pool.draw(m); while (!on.has(i)); return seats.indexOf(i); } };
+}
 const MODE_SAYS = { behind: TT("The more you owe, the better your odds of buying."), luck: TT("Everybody has the same odds."), rotation: TT("Drawn from whoever has bought the fewest rounds.") };
 const BUY_MODES = [["behind", TT("Who's behind")], ["luck", TT("Pure luck")], ["rotation", TT("Take turns")]];
 const roundLog = () => LOOKS[skinOf(S.trip)]?.log || ["Drinks", TT("Round")];  // a family camp plays for breakfast
@@ -4827,7 +4840,7 @@ function shaker(go) {
 
 /* ---------- Who's buying in 3D (v2.4.22) ----------
    Each picture look has its own full-screen game. The games live in the skins folder and load only when a trip needs them.
-   If one cannot run (no signal the first time, an old phone, more than 12 people, Reduce Motion), the wheel opens instead. */
+   If one cannot run (no signal the first time, an old phone, Reduce Motion), the wheel opens instead. */
 const PLAY = "./skins/play-GQV22LW7.js"; // the build writes the real file name here; it changes whenever the games change
 const PARTS = {"play":["play-GQV22LW7.js","chunk-BVLEWOA3.js","chunk-SEZE37YD.js","chunk-PH2R7MFO.js","chunk-2LJIVQHG.js","chunk-LE6MDBGY.js"],"signs":["tripsigns-IQKFDGHP.js","chunk-BVLEWOA3.js","chunk-LE6MDBGY.js"],"voice":["voice-DQK2KMM6.js","chunk-SEZE37YD.js","chunk-LE6MDBGY.js"],"roulette":["roulette-CU2FQLQC.js","chunk-PAUMHM5S.js","chunk-7L2JZYXG.js","chunk-VJENU7CQ.js","chunk-AQBJCNDL.js","chunk-XGLKJYF6.js"],"dice":["dice-3JMPFXYP.js","chunk-AQBJCNDL.js","chunk-XGLKJYF6.js"],"bigwheel":["bigwheel-MX7GRIED.js","chunk-WJ3YGDME.js","chunk-FS4YYJYE.js","chunk-XGLKJYF6.js"],"bottle":["bottle-N5NYAGCS.js","chunk-XGLKJYF6.js"],"dart":["dart-7ORSCJ4C.js"],"golf":["golf-BOEYYV4Z.js","chunk-4SCU2LQO.js","chunk-WJ3YGDME.js","chunk-FS4YYJYE.js","chunk-XGLKJYF6.js"],"tach":["tach-52DN3UF5.js","chunk-XGLKJYF6.js"],"drop":["drop-4AD2UBBP.js","chunk-RGQP4RU7.js","chunk-7L2JZYXG.js","wood-RJSUOFQZ.js","chunk-VJENU7CQ.js","kalimba-BJEPJ56Z.js"],"pachinko":["pachinko-OAF6HE3Z.js"],"pump":["pump-DEIWDXXJ.js","chunk-XGLKJYF6.js"],"cross":["cross-A4YJUMLK.js","chunk-4SCU2LQO.js"],"belt":["belt-MZMV6XPE.js","chunk-XGLKJYF6.js"],"petanque":["petanque-UGXNTRES.js","chunk-XGLKJYF6.js"],"bobber":["bobber-GCNOBG37.js","chunk-OCXOZONF.js","chunk-FS4YYJYE.js","chunk-XGLKJYF6.js"],"buck":["buck-7NXA6CYB.js","chunk-UYRTD655.js"],"elephant":["elephant-AK6DGDOE.js","chunk-OCXOZONF.js","chunk-FS4YYJYE.js","chunk-UYRTD655.js"],"claw":["claw-WIFXITG2.js","chunk-UYRTD655.js","chunk-XGLKJYF6.js"],"nod":["nod-HTRPSBL7.js","chunk-XGLKJYF6.js"],"shuffle":["shuffle-GVRXTWFO.js","chunk-ECKL2HIC.js","chunk-XGLKJYF6.js"],"lights":["lights-EJX6KAJH.js","chunk-7L2JZYXG.js","chunk-XGLKJYF6.js","kalimba-BJEPJ56Z.js"],"cupid":["cupid-AJX6DFAC.js","chunk-RGQP4RU7.js","chunk-XGLKJYF6.js"],"ring":["ring-LALUONQU.js","chunk-ECKL2HIC.js","chunk-XGLKJYF6.js"],"abacus":["abacus-UQUEH26M.js","chunk-OAK2EVRW.js","chunk-PAUMHM5S.js","chunk-7L2JZYXG.js","chunk-VJENU7CQ.js"],"sand":["sand-EJLK3OFM.js","chunk-OAK2EVRW.js","chunk-PAUMHM5S.js","chunk-7L2JZYXG.js","chunk-VJENU7CQ.js"],"heard":["heard-KQO7WLU3.js"],"bob-caller":["caller-MKLCNJZ6.js"],"bob-sign":["sign-QIBFIY6Y.js"],"bob-fan":["fan-5NQ7N5KY.js"],"bob-skater":["skater-YUAMEP55.js"],"bob-coach":["coach-Y66FQ2KN.js"],"bob-batter":["batter-UWJVSXMV.js"],"bob-hoops":["hoops-74AX3DXK.js"],"bob-ref":["ref-DGMZAVUF.js"],"bob-striker":["striker-NTIH6S3L.js"],"bob-scarf":["scarf-P3BY6LTP.js"],"bob-grill":["grill-ZCXDU6O5.js"],"bob-passer":["passer-TEXXGI22.js"]}; // and here the files each game needs
 let playMod = null, game3d = null, readied = "";
@@ -4846,10 +4859,10 @@ const can3d = () => webgl2 ??= (() => { try { const g = document.createElement("
 const lessMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const games3d = () => S.settings.games3d ?? !lessMotion();
 const gameKey = id => Math.min(LS.get("game:" + id, 0), (LOOKS[skinOf(S.trips[id])]?.games?.length || 1) - 1);
-async function openSpin(btn) {
-  const k = skinOf(S.trip), look = LOOKS[k], id = S.tripId, pool = buyerPool(), units = pool.units;
+async function openSpin(btn, again) {
+  const k = skinOf(S.trip), id = S.tripId, crew = buyerPool(), all = crew.units.length, pool = castPool(crew), units = pool.units, big = all > SEATS;
+  const inIt = { title: TT("All {0} are in the draw", [all]) }, look = big && LOOKS[k] ? { ...LOOKS[k], ...inIt, games: LOOKS[k].games?.map(g => ({ ...g, ...inIt })) } : LOOKS[k];
   if (!look || units.length < 2) return openWheel();
-  if (games3d() && units.length > 12) return openWheel(TT("The 3D games hold up to 12 people. With a bigger crew, the wheel picks."));
   if (!games3d()) return openWheel(S.settings.games3d == null ? TT("Reduce Motion is on, so this is the simple wheel. Settings, 3D games, has the full version.") : "");
   if (game3d) return;
   if (!can3d()) return openWheel(TT("This phone's browser cannot run the 3D game, so here is the wheel."));
@@ -4861,9 +4874,12 @@ async function openSpin(btn) {
   if (S.tripId !== id || game3d || sheetStack.length) return;
   const noSignal = TT("The 3D game needs a signal the first time. Here is the wheel for now.");
   if (!mod) return openWheel(noSignal);
-  histPush(); behind(true);
+  if (again !== true) histPush(); behind(true);
   const over = () => { game3d = null; behind(false); histBack(); $("[data-act=spin]")?.focus({ preventScroll: true }); };
-  const flip = shaker(() => game3d?.spin(.8));
+  // A big crew that has used up the draws made ahead gets new seats, with everybody back in
+  const used = () => big && game3d?.state === "win" && !pool.left(LS.get("wheelMode", "behind"));
+  const reseat = () => { const g = game3d; game3d = null; g.close(true); behind(false); openSpin(null, true); };
+  const flip = shaker(() => used() ? reseat() : game3d?.spin(.8));
   game3d = mod.play({
     skin: k, look, game: gameKey(id), need: name => within(20000, need(name)), art: ART, fonts: lookFonts([k]), signs: signsOn() && !look.calm, test: !!CFG.space, set: LS.get("dropSound", ""), setSet: id => LS.set("dropSound", id), units: units.map(u => ({ key: u.key, label: [...String(u.label)].slice(0, 14).join(""), name: String(u.label), color: u.color })),
     modes: BUY_MODES, mode: LS.get("wheelMode", "behind"), weights: pool.weights, draw: pool.draw,
@@ -4873,14 +4889,20 @@ async function openSpin(btn) {
     log: i => logRound(units[i]), close: over,
     fail: e => { over(); openWheel(/no signal|import/i.test(e?.message) ? noSignal : TT("The 3D game would not run on this phone, so here is the wheel.")); }
   });
+  if (big) {
+    const root = game3d.host.shadowRoot, stop = e => { e.stopPropagation(); e.preventDefault(); };
+    root.addEventListener("click", e => { if (used() && e.target.closest("[data-a=again]")) { stop(e); reseat(); } }, true);
+    root.addEventListener("pointerdown", e => { if (used() && e.target.closest("canvas")) stop(e); }, true);
+    if (again !== true) { toast(TT("All {0} are in the draw. The game shows {1} at a time.", [all, SEATS]), 4500); $("#toast").classList.add("top"); }
+  }
 }
-window.__skins = { get game() { return game3d; }, pool: () => buyerPool(), looks: LOOKS }; // test hook, like window.__math
+window.__skins = { get game() { return game3d; }, pool: () => buyerPool(), cast: castPool, looks: LOOKS }; // test hook, like window.__math
 const behind = on => { $("#app").inert = on; document.body.style.overflow = on ? "hidden" : ""; };  // while a game is up, nothing under it scrolls or takes a tap
 function closeGame() { const g = game3d; game3d = null; behind(false); g.close(true); }  // the phone's Back button
 // A few quiet seconds after a trip opens, its game is fetched, so the first tap on Spin does not wait. Skipped when the phone is saving data.
 function readyGame() {
   const k = skinOf(S.trip), id = S.tripId; if (!LOOKS[k] || readied === k) return; readied = k;
-  setTimeout(() => { if (S.tripId !== id || !games3d() || navigator.connection?.saveData || !can3d()) { if (S.tripId !== id) readied = ""; return; } Promise.all([playLoad(), need(pickerOf(LOOKS[k], gameKey(id))), lookFonts([k]), CFG.space && need("heard").catch(() => {})]).then(([m]) => m.prepare(k, LOOKS[k], gameKey(id), ART, S.settings.voice && recorded() ? speech(buyerPool().units) : null, { people: buyerPool().units.length, need })).catch(() => { readied = ""; }); }, 2500);
+  setTimeout(() => { if (S.tripId !== id || !games3d() || navigator.connection?.saveData || !can3d()) { if (S.tripId !== id) readied = ""; return; } Promise.all([playLoad(), need(pickerOf(LOOKS[k], gameKey(id))), lookFonts([k]), CFG.space && need("heard").catch(() => {})]).then(([m]) => m.prepare(k, LOOKS[k], gameKey(id), ART, S.settings.voice && recorded() ? speech(buyerPool().units) : null, { people: Math.min(SEATS, buyerPool().units.length), need })).catch(() => { readied = ""; }); }, 2500);
 }
 
 /* ---------- Signs in the local language (v2.4.22) ----------
